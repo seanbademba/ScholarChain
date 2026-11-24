@@ -1,6 +1,6 @@
 # Phase 01 Human Gate
 
-> Status: **RATIFIED BY THE HUMAN ARCHITECT** on 2026-11-23 (verbatim statement below and in `prompt.md` §3.11). The ratified proposal is the round 10 cumulative patch, sha256 `61730bc8b647a37492c42021ca49191d51b9ebeea2eee446c3bcb396fd00e20a`. The accepted commit is PENDING until the human commits. **Phase 2 is on hold** until the human confirms that all six official checks passed after restart. This file records the human architect's Phase 1 decisions (verbatim source: `prompt.md` Part 3).
+> Status: **RATIFIED BY THE HUMAN ARCHITECT** on 2026-11-23 (verbatim statement below and in `prompt.md` §3.11). The ratified proposal is the round 10 cumulative patch, sha256 `61730bc8b647a37492c42021ca49191d51b9ebeea2eee446c3bcb396fd00e20a`. The accepted commit is `0b9eb44e3e05a9b6d84695a91f13791ac1522170`. **Phase 2 is on hold** until the human confirms that all six official checks passed after restart. This file records the human architect's Phase 1 decisions (verbatim source: `prompt.md` Part 3).
 
 ## Review
 - [x] The human architect reviewed the first factory-engineer proposal and supplied decisions 1-11 (`prompt.md` Part 3.1) and plan amendments (`prompt.md` Part 3.2).
@@ -98,7 +98,7 @@ Every result in this table is **PRE-RATIFICATION VERIFICATION — NOT FINAL RATI
 - [x] Review and implementation are separated (code-reviewer has no write tools; factory-engineer implements).
 - [x] Destructive commands are structurally blocked, with the documented limitations in `docs/agents.md` §8 and `review-report.md` §9.1.
 - [ ] Probes pass. Post-restart results go in `test-report.md` §C.
-- [ ] Ratification statement and commit hash recorded. The statement is recorded; the commit hash is PENDING the human's commit.
+- [x] Ratification statement and commit hash recorded (`0b9eb44e3e05a9b6d84695a91f13791ac1522170`).
 - [ ] Restart before Phase 2.
 
 ## Manual Changes
@@ -111,7 +111,15 @@ Every result in this table is **PRE-RATIFICATION VERIFICATION — NOT FINAL RATI
 - Phase 13 and Phase 17 README wording conflicts with decisions 6 and 7. This is handled through `docs/agents.md` and future phase addenda; README.md is not edited.
 
 ## Accepted Commit
-PENDING: to be made by the human, then recorded in `commit.txt`.
+`0b9eb44e3e05a9b6d84695a91f13791ac1522170`: "phase-01 human: ratify agent control plane", committed by the human architect. Also recorded in `commit.txt`.
+
+Verification by the orchestrator, after the commit:
+- The working tree was clean.
+- The commit has 153 files, including the 33 control-plane files (diff against `94e0f3e`).
+- Both archives are in the commit: `archive/rounds-7-10/` (9 files) and `archive/round-7/` (105 files).
+- The archive `SHA256SUMS` checks 8/8 OK.
+- README.md and LICENSE are unchanged.
+- The validator reports 0 failures.
 
 ## Human Ratification
 Given by the human architect on 2026-11-23, verbatim (recorded by the orchestrator; source `prompt.md` §3.11):
