@@ -1,3 +1,7 @@
 0b9eb44e3e05a9b6d84695a91f13791ac1522170
 phase-01 human: ratify agent control plane
 Committed by the human architect (seanbademba). Full hash recorded by the orchestrator from `git rev-parse HEAD`.
+
+956155cba6eba01bb5b83471e6e28be0e42e549a
+phase-01 human: record official probe results (check 5 FAIL accepted)
+Post-ratification evidence commit (official probe results; check 5 FAIL accepted temporarily by the human on 2026-11-24). Committed on the human's explicit authorization; hash from `git rev-parse HEAD`.
