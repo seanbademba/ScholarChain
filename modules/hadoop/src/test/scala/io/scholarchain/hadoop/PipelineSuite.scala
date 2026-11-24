@@ -329,6 +329,81 @@ class PipelineSuite extends munit.FunSuite:
     assertEquals(fresh.stats, second.stats)
   }
 
+  private def successFiles(dir: Path): Set[String] =
+    val s = Files.walk(dir)
+    try
+      s.iterator.asScala
+        .filter(f => Files.isRegularFile(f) && f.getFileName.toString == "_SUCCESS")
+        .map(f => dir.relativize(f).toString)
+        .toSet
+    finally s.close()
+
+  private def cfgAt(r: Path): LoadedConfig =
+    ConfigLoader
+      .load(Map.empty, Map("scholarchain.pipeline.data-root" -> r.toString))
+      .fold(e => fail(e.toString), identity)
+
+  test("R1: markers appear only after the last job; a failure after job 1 leaves none") {
+    val rr = tmp.resolve("r1")
+    val c = cfgAt(rr)
+    val run = () => Pipeline.run(localConf(tmp), c, args("nonce-R1"))
+    val failed = Pipeline.run(
+      localConf(tmp),
+      c,
+      args("nonce-R1"),
+      name => if name == "normalize" then Some("injected failure") else None
+    )
+    assertEquals(failed, Left("injected failure"))
+    assert(Files.exists(rr), "job 1 parts were promoted")
+    // job committers' own _SUCCESS inside _staging is not a dataset marker
+    assertEquals(successFiles(rr).filterNot(_.startsWith("_staging")), Set.empty[String])
+    val ok = run().fold(m => fail(m), identity)
+    val manifestMarker = Path.of(
+      DatasetContracts.runManifests.directory(rr.toString, Map("run" -> ok.runToken)).toOption.get,
+      "_SUCCESS"
+    )
+    assert(Files.exists(manifestMarker), "run-level marker")
+    for d <- runDirs(ok) do assert(Files.exists(d.resolve("_SUCCESS")), s"no marker in $d")
+    assertEquals(successFiles(rr).filterNot(_.startsWith("_staging")).size, runDirs(ok).size + 1)
+    // the shared rejects directory, if written, is marked too (runDirs covers every dataset)
+  }
+
+  test(
+    "R2: a rerun of the same token removes stale outputs in dirs outside the plan; others stay"
+  ) {
+    val rr = tmp.resolve("r2")
+    val c = cfgAt(rr)
+    val first = Pipeline.run(localConf(tmp), c, args("nonce-R2")).fold(m => fail(m), identity)
+    val tok = first.runToken
+    val before = first.files.keys.map(ds => ds -> datasetLines(first, ds).sorted).toMap
+    val partsBefore = partFilesUnder(rr)
+    def planted(ds: DatasetContract, source: String, snap: String, run: String): Path =
+      rr.resolve(
+        s"${ds.zone}/${ds.name}/v${ds.schemaVersion}/source=$source/snapshot=$snap/run=$run"
+      )
+    val staleA = planted(DatasetContracts.venues, "extra-src", "2020-01-01", tok)
+    val staleB = planted(DatasetContracts.matchCandidates, "dblp", "2019-05-05", tok)
+    val otherRun = planted(DatasetContracts.venues, "extra-src", "2020-01-01", "run-other")
+    for d <- List(staleA, staleB, otherRun) do
+      Files.createDirectories(d)
+      Files.writeString(d.resolve("part-j1-r-00009.jsonl"), "stale\n")
+      Files.writeString(d.resolve("_SUCCESS"), "")
+    val second = Pipeline.run(localConf(tmp), c, args("nonce-R2")).fold(m => fail(m), identity)
+    assertEquals(second.runToken, tok)
+    for d <- List(staleA, staleB) do
+      assert(!Files.exists(d.resolve("part-j1-r-00009.jsonl")), s"stale part left in $d")
+      assert(!Files.exists(d.resolve("_SUCCESS")), s"stale marker left in $d")
+    assert(Files.exists(otherRun.resolve("part-j1-r-00009.jsonl")), "other run untouched")
+    assert(Files.exists(otherRun.resolve("_SUCCESS")), "other run marker untouched")
+    // every remaining output equals a fresh run
+    val reran = second.files.keys.map(ds => ds -> datasetLines(second, ds).sorted).toMap
+    assertEquals(reran, before)
+    assertEquals(
+      partFilesUnder(rr).filterNot(f => f.contains("run=run-other") || f.contains("extra-src")),
+      partsBefore
+    )
+  }
+
   test("a promote interrupted before the marker leaves no _SUCCESS (M2)") {
     val work = tempDir("promote")
     val fs = org.apache.hadoop.fs.FileSystem.getLocal(localConf(tmp))
@@ -391,5 +466,22 @@ class PipelineSuite extends munit.FunSuite:
     assertEquals(t(Ctr.Rejected), rj.size.toLong)
     assert(t(Ctr.OversizeBlock) > 0, "6 is below some name blocks of the sample")
     assert(parsed[MatchCandidate](r, "match-candidates").forall(_.candidateBlockSize <= 6))
+  }
+
+  test("R6: every dataset the pipeline writes is in the stale-output cleanup list") {
+    val rr = tmp.resolve("r6")
+    val res = Pipeline
+      .run(localConf(tmp), cfgAt(rr), args("nonce-R6"))
+      .fold(m => fail(m), identity)
+    val produced = Pipeline.Produced.map(_.name).toSet
+    val known = DatasetContracts.all.map(_.name).toSet
+    // dataset directories of every promoted part file under curated/ and manifests/
+    val written = runDirs(res).map(_.getParent.getParent.getParent.getParent.getFileName.toString)
+    assert(written.nonEmpty)
+    assertEquals(written, res.files.keySet)
+    assert(written.subsetOf(produced), s"not in cleanup list: ${written -- produced}")
+    assert(produced.subsetOf(known), s"unknown to DatasetContracts: ${produced -- known}")
+    // the run manifest dataset is cleaned by its own marker removal
+    assert(Files.exists(Path.of(res.root, "manifests")), "manifests written")
   }
 end PipelineSuite

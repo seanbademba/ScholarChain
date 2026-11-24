@@ -37,6 +37,16 @@
 - INFO R3 (DedupReducer group materialization; watch heap on the first EMR run) and R4 (S3A committer handling of `_stats`) are carried to the EMR smoke run (infra-engineer / deploy-engineer).
 - **Validated:** LocalJobRunner on the local filesystem only. **UNVERIFIED:** S3, EMR, YARN and HDFS behaviour.
 
+## Repair-02 (R1, R2, R5, R6): RATIFIED BY THE HUMAN ARCHITECT (2026-11-24)
+- Ratified on the code-reviewer APPROVE verdict and the reported 322 passing tests. **R1, R2, R5, R6: RESOLVED.**
+- **Carried forward (optional, LOW; owner hadoop-engineer; next Hadoop change):**
+  - R7: check the specific run-manifest directory, not the bare `manifests` root.
+  - R8: derive `Produced` from the datasets the jobs declare.
+- History: R1 and R2 were first accepted as functionally resolved; then the R5/R6 follow-up was authorized and completed.
+- R5 (global hook removed) and R6 (cleanup guard test): code-reviewer APPROVE. `check` EXIT 0, 322 tests. Details in `repair-02.md`.
+- Optional LOW notes R7 and R8 are recorded there (hadoop-engineer).
+- Validated: local filesystem only. UNVERIFIED: S3A, HDFS and EMR.
+
 ## Manual changes
 - None.
 

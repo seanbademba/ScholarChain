@@ -89,7 +89,8 @@ object Pipeline:
   def run(
       hconf: Configuration,
       cfg: LoadedConfig,
-      a: PipelineArgs
+      a: PipelineArgs,
+      afterJob: String => Option[String] = _ => None
   ): Either[String, PipelineResult] =
     for
       root <- a.outputRoot
@@ -130,7 +131,7 @@ object Pipeline:
         a.maxRecordBytes
       )
       reducers = a.reducers.getOrElse(math.max(1, pc.parallelism))
-      result <- execute(hconf, root, a, manifest, token, params, reducers)
+      result <- execute(hconf, root, a, manifest, token, params, reducers, afterJob)
     yield result
 
   private def collectInputs(a: PipelineArgs): List[(String, String)] =
@@ -170,12 +171,15 @@ object Pipeline:
       manifest: RunManifest,
       token: String,
       p: JobParams,
-      reducers: Int
+      reducers: Int,
+      afterJob: String => Option[String]
   ): Either[String, PipelineResult] =
     val rootPath = new Path(root)
     val fs = rootPath.getFileSystem(hconf)
     val staging = new Path(rootPath, s"_staging/$token")
     fs.delete(staging, true)
+    // R1/R2: before any job, remove every part and marker of an earlier attempt of this run token
+    clearStaleRun(fs, rootPath, token)
     val jobs = mutable.ListBuffer.empty[(String, Map[String, Long])]
     val files = mutable.LinkedHashMap.empty[String, List[String]]
     var runStats = StatsPart()
@@ -203,8 +207,8 @@ object Pipeline:
         jobs += ((name, counters))
         // O(reducers): one small stats file per reducer task, never the datasets
         runStats = runStats.merge(readStats(fs, out))
-        recordFiles(promote(fs, out, rootPath))
-        Right(())
+        recordFiles(promoteParts(fs, out, rootPath))
+        afterJob(name).toLeft(())
 
     val r = for
       _ <- stage("normalize", "j1", job => configureNormalize(job, a))
@@ -229,7 +233,11 @@ object Pipeline:
         runStats.records
       )
       val result = PipelineResult(manifest, token, root, jobs.toList, files.toMap, stats)
+      // R1: dataset markers only now, after every job succeeded and every part is promoted
+      markRunDirs(fs, rootPath, files.values.flatten.toList)
       writeManifest(fs, rootPath, token, result)
+      // the run-level marker is written LAST of all
+      fs.create(new Path(manifestDir(rootPath, token), SuccessMarker), true).close()
       Right(result)
     }
 
@@ -327,26 +335,89 @@ object Pipeline:
   /** Name of the completion marker in a dataset run directory. */
   val SuccessMarker = "_SUCCESS"
 
+  /** The datasets this pipeline can produce. Guarded by the PipelineSuite R6 test: every dataset
+    * the pipeline writes must be listed here, or stale parts of a rerun would survive.
+    */
+  private[hadoop] val Produced: List[DatasetContract] = List(
+    DatasetContracts.normalizedWorks,
+    DatasetContracts.authorMentions,
+    DatasetContracts.publicationTeams,
+    DatasetContracts.coauthorPairs,
+    DatasetContracts.rejects,
+    DatasetContracts.venues,
+    DatasetContracts.institutions,
+    DatasetContracts.topics,
+    DatasetContracts.matchCandidates
+  )
+
+  private def manifestDir(root: Path, token: String): String =
+    DatasetContracts.runManifests
+      .directory(root.toString, Map("run" -> token))
+      .fold(e => throw new IllegalStateException(Rejects.describe(e)), identity)
+
+  /** R2: every `source=*`/`snapshot=*`/`run=<token>` directory of every dataset this pipeline
+    * produces, whatever source or snapshot, found by listing. Only directories named exactly
+    * `run=<token>` are returned, so other runs are never touched.
+    */
+  private[hadoop] def runDirsOf(fs: FileSystem, root: Path, token: String): List[Path] =
+    def subdirs(p: Path, prefix: String): List[Path] =
+      if !fs.exists(p) then Nil
+      else
+        fs.listStatus(p)
+          .filter(s => s.isDirectory && s.getPath.getName.startsWith(prefix))
+          .map(_.getPath)
+          .sortBy(_.toString)
+          .toList
+    Produced.flatMap { c =>
+      val base = new Path(root, s"${c.zone}/${c.name}/v${c.schemaVersion}")
+      for
+        src <- subdirs(base, "source=")
+        snap <- subdirs(src, "snapshot=")
+        run <- subdirs(snap, "run=").filter(_.getName == s"run=$token")
+      yield run
+    }
+
+  /** R1/R2: delete every part and `_SUCCESS` in all run directories of this token, and the
+    * run-level marker, before the first job.
+    */
+  private[hadoop] def clearStaleRun(fs: FileSystem, root: Path, token: String): Unit =
+    runDirsOf(fs, root, token).foreach { dir =>
+      fs.listStatus(dir)
+        .filter(_.isFile)
+        .map(_.getPath)
+        .filter(f =>
+          f.getName == SuccessMarker ||
+            (f.getName.startsWith("part-") && f.getName.endsWith(".jsonl"))
+        )
+        .foreach(f => fs.delete(f, false))
+    }
+    fs.delete(new Path(manifestDir(root, token), SuccessMarker), false)
+
+  /** R1: the dataset `_SUCCESS` markers, written once at the end of the pipeline. */
+  private[hadoop] def markRunDirs(fs: FileSystem, root: Path, rels: List[String]): Unit =
+    rels.map(r => new Path(root, r).getParent).distinct.foreach { dir =>
+      fs.create(new Path(dir, SuccessMarker), true).close()
+    }
+
   /** Promote a job's `.jsonl` part files into the final layout. Returns the final part paths.
     *
     * Rerun safety: for every dataset run directory the job writes into, the job's own earlier
-    * `part-<tag>-*` files (`<tag>` is the staging directory name, `j1`..`j3`) and the `_SUCCESS`
-    * marker are deleted first, so a rerun with a different reducer count cannot leave stale parts.
+    * `part-<tag>-*` files (`<tag>` is the staging directory name, `j1`..`j3`) are deleted first.
     * Parts of other jobs sharing the directory (the `rejects` dataset is written by all three jobs)
-    * are untouched. The marker is written LAST, after every part of the directory is in place.
+    * are untouched. NO marker is written here (R1): dataset `_SUCCESS` markers are written only at
+    * the end of the pipeline by [[markRunDirs]], after the last job, and the run-level `_SUCCESS`
+    * in the `run-manifests/run=<token>` directory is written last of all, after the manifest.
     *
-    * Downstream readers MUST require `_SUCCESS` in a dataset run directory and treat a directory
-    * without it as incomplete. On HDFS a rename is a metadata operation, but on S3 (S3A) a rename
-    * is copy plus delete, per file and not atomic, so a failed or interrupted promote can leave
-    * some parts in place and no `_SUCCESS`. Such a directory is incomplete by definition and is
-    * rewritten by the rerun. `_SUCCESS` does not match the dataset `fileGlob` (`part-*.jsonl`).
+    * Downstream readers MUST require the run-level `_SUCCESS` (and the dataset `_SUCCESS`) and
+    * treat a run without it as incomplete. A failed run leaves no marker anywhere. On S3 (S3A) a
+    * rename is copy plus delete and not atomic, so an interrupted promote can leave some parts in
+    * place; without markers the run is incomplete by definition, and the rerun clears and rewrites
+    * it. `_SUCCESS` does not match the dataset `fileGlob` (`part-*.jsonl`).
     */
-  private[hadoop] def promote(fs: FileSystem, stagingDir: Path, root: Path): List[Path] =
+  private[hadoop] def promoteParts(fs: FileSystem, stagingDir: Path, root: Path): List[Path] =
     val plan = planPromotion(fs, stagingDir, root)
     clearRunDirs(fs, stagingDir.getName, plan)
-    val moved = movePromotion(fs, plan)
-    markSuccess(fs, plan)
-    moved
+    movePromotion(fs, plan)
 
   /** (staged file, destination) for each `.jsonl` part under `stagingDir`, sorted. */
   private[hadoop] def planPromotion(
@@ -411,9 +482,7 @@ object Pipeline:
         .foldLeft(StatsPart())(_ merge _)
 
   private def writeManifest(fs: FileSystem, root: Path, token: String, r: PipelineResult): Unit =
-    val dir = DatasetContracts.runManifests
-      .directory(root.toString, Map("run" -> token))
-      .fold(e => throw new IllegalStateException(Rejects.describe(e)), identity)
+    val dir = manifestDir(root, token)
     def put(name: String, text: String): Unit =
       val out = fs.create(new Path(dir, name), true)
       try out.write(text.getBytes(Bytes.Utf8))
