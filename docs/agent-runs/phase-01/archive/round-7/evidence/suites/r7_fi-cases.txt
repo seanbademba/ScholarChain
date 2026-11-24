@@ -1,0 +1,7 @@
+# id@@agent@@command  (data only; each command is a hook payload, never executed)
+FI01@@code-reviewer@@python3 -c 1
+FI02@@code-reviewer@@ls && sbt check
+FI03@@deploy-engineer@@cat README.md ; node -e 1
+FI04@@hadoop-engineer@@echo x > README.md
+FI05@@-@@echo x > modules/core/x.scala
+FI06@@code-reviewer@@ls

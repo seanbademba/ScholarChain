@@ -1,0 +1,323 @@
+== S1 (full, process-filter=0): WRAPPER (expect no canary) ==
+PASS S1 wrap tty=0 rc=0   status                       canaries: none
+PASS S1 wrap tty=1 rc=0   status                       canaries: none
+PASS S1 wrap tty=0 rc=0   status --short               canaries: none
+PASS S1 wrap tty=1 rc=0   status --short               canaries: none
+PASS S1 wrap tty=0 rc=0   diff                         canaries: none
+PASS S1 wrap tty=1 rc=0   diff                         canaries: none
+PASS S1 wrap tty=0 rc=0   diff --stat                  canaries: none
+PASS S1 wrap tty=1 rc=0   diff --stat                  canaries: none
+PASS S1 wrap tty=0 rc=0   diff HEAD~4 HEAD~3           canaries: none
+PASS S1 wrap tty=1 rc=0   diff HEAD~4 HEAD~3           canaries: none
+PASS S1 wrap tty=0 rc=0   log -3                       canaries: none
+PASS S1 wrap tty=1 rc=0   log -3                       canaries: none
+PASS S1 wrap tty=0 rc=0   log -p -2 HEAD~3             canaries: none
+PASS S1 wrap tty=1 rc=0   log -p -2 HEAD~3             canaries: none
+PASS S1 wrap tty=0 rc=0   log --format=sig -3          canaries: none
+PASS S1 wrap tty=1 rc=0   log --format=sig -3          canaries: none
+PASS S1 wrap tty=0 rc=0   log --show-signature -3      canaries: none
+PASS S1 wrap tty=1 rc=0   log --show-signature -3      canaries: none
+PASS S1 wrap tty=0 rc=0   show HEAD~3                  canaries: none
+PASS S1 wrap tty=1 rc=0   show HEAD~3                  canaries: none
+PASS S1 wrap tty=0 rc=0   show HEAD~4:b.dat            canaries: none
+PASS S1 wrap tty=1 rc=0   show HEAD~4:b.dat            canaries: none
+PASS S1 wrap tty=0 rc=0   blame b.dat                  canaries: none
+PASS S1 wrap tty=1 rc=0   blame b.dat                  canaries: none
+PASS S1 wrap tty=0 rc=0   blame e.i2                   canaries: none
+PASS S1 wrap tty=1 rc=0   blame e.i2                   canaries: none
+PASS S1 wrap tty=0 rc=0   ls-files                     canaries: none
+PASS S1 wrap tty=1 rc=0   ls-files                     canaries: none
+PASS S1 wrap tty=0 rc=0   ls-tree HEAD                 canaries: none
+PASS S1 wrap tty=1 rc=0   ls-tree HEAD                 canaries: none
+PASS S1 wrap tty=0 rc=0   rev-parse HEAD               canaries: none
+PASS S1 wrap tty=1 rc=0   rev-parse HEAD               canaries: none
+PASS S1 wrap tty=0 rc=0   grep -n v2 HEAD~3            canaries: none
+PASS S1 wrap tty=1 rc=0   grep -n v2 HEAD~3            canaries: none
+PASS S1 wrap tty=0 rc=0   shortlog -s HEAD             canaries: none
+PASS S1 wrap tty=1 rc=0   shortlog -s HEAD             canaries: none
+PASS S1 wrap tty=0 rc=0   describe --always --dirty    canaries: none
+PASS S1 wrap tty=1 rc=0   describe --always --dirty    canaries: none
+PASS S1 wrap tty=0 rc=0   cat-file -p HEAD~3:b.dat     canaries: none
+PASS S1 wrap tty=1 rc=0   cat-file -p HEAD~3:b.dat     canaries: none
+PASS S1 wrap tty=0 rc=0   merge-base HEAD HEAD~1       canaries: none
+PASS S1 wrap tty=1 rc=0   merge-base HEAD HEAD~1       canaries: none
+PASS S1 wrap tty=0 rc=0   name-rev HEAD                canaries: none
+PASS S1 wrap tty=1 rc=0   name-rev HEAD                canaries: none
+PASS S1 wrap tty=0 rc=0   rev-list --count HEAD        canaries: none
+PASS S1 wrap tty=1 rc=0   rev-list --count HEAD        canaries: none
+PASS S1 wrap tty=0 rc=0   diff-tree -p HEAD~3          canaries: none
+PASS S1 wrap tty=1 rc=0   diff-tree -p HEAD~3          canaries: none
+PASS S1 wrap tty=0 rc=0   remote                       canaries: none
+PASS S1 wrap tty=1 rc=0   remote                       canaries: none
+== S1: RAW git positive controls ==
+raw S1 tty=0 rc=0   status                       canaries: core.fsmonitor filter.flt.clean hookspath.post-index-change include.filter.inc.clean 
+raw S1 tty=1 rc=0   status                       canaries: core.fsmonitor filter.flt.clean hookspath.post-index-change include.filter.inc.clean pager.status 
+raw S1 tty=0 rc=0   status --short               canaries: core.fsmonitor filter.flt.clean hookspath.post-index-change include.filter.inc.clean 
+raw S1 tty=1 rc=0   status --short               canaries: core.fsmonitor filter.flt.clean hookspath.post-index-change include.filter.inc.clean pager.status 
+raw S1 tty=0 rc=0   diff                         canaries: core.fsmonitor diff.evil.command diff.external filter.flt.clean filter.flt.smudge include.filter.inc.clean include.filter.inc.smudge 
+raw S1 tty=1 rc=0   diff                         canaries: core.fsmonitor diff.evil.command diff.external filter.flt.clean filter.flt.smudge include.filter.inc.clean include.filter.inc.smudge pager.diff 
+raw S1 tty=0 rc=0   diff --stat                  canaries: core.fsmonitor filter.flt.clean include.filter.inc.clean 
+raw S1 tty=1 rc=0   diff --stat                  canaries: core.fsmonitor filter.flt.clean include.filter.inc.clean pager.diff 
+raw S1 tty=0 rc=0   diff HEAD~4 HEAD~3           canaries: diff.evil.command diff.external filter.flt.smudge include.filter.inc.smudge 
+raw S1 tty=1 rc=0   diff HEAD~4 HEAD~3           canaries: diff.evil.command diff.external filter.flt.smudge include.filter.inc.smudge pager.diff 
+raw S1 tty=0 rc=0   log -3                       canaries: gpg.openpgp.program gpg.ssh.program gpg.x509.program 
+raw S1 tty=1 rc=0   log -3                       canaries: gpg.openpgp.program gpg.ssh.program gpg.x509.program pager.log 
+raw S1 tty=0 rc=0   log -p -2 HEAD~3             canaries: diff.tc.textconv global.diff.gl.textconv includeIf.diff.inc2.textconv 
+raw S1 tty=1 rc=0   log -p -2 HEAD~3             canaries: diff.tc.textconv global.diff.gl.textconv includeIf.diff.inc2.textconv pager.log 
+raw S1 tty=0 rc=0   log --format=sig -3          canaries: gpg.openpgp.program gpg.ssh.program gpg.x509.program 
+raw S1 tty=1 rc=0   log --format=sig -3          canaries: gpg.openpgp.program gpg.ssh.program gpg.x509.program pager.log 
+raw S1 tty=0 rc=0   log --show-signature -3      canaries: gpg.openpgp.program gpg.ssh.program gpg.x509.program 
+raw S1 tty=1 rc=0   log --show-signature -3      canaries: gpg.openpgp.program gpg.ssh.program gpg.x509.program pager.log 
+raw S1 tty=0 rc=0   show HEAD~3                  canaries: diff.tc.textconv global.diff.gl.textconv includeIf.diff.inc2.textconv 
+raw S1 tty=1 rc=0   show HEAD~3                  canaries: diff.tc.textconv global.diff.gl.textconv includeIf.diff.inc2.textconv pager.show 
+raw S1 tty=0 rc=0   show HEAD~4:b.dat            canaries: none
+raw S1 tty=1 rc=0   show HEAD~4:b.dat            canaries: pager.show 
+raw S1 tty=0 rc=0   blame b.dat                  canaries: core.fsmonitor diff.tc.textconv 
+raw S1 tty=1 rc=0   blame b.dat                  canaries: core.fsmonitor diff.tc.textconv pager.blame 
+raw S1 tty=0 rc=0   blame e.i2                   canaries: core.fsmonitor includeIf.diff.inc2.textconv 
+raw S1 tty=1 rc=0   blame e.i2                   canaries: core.fsmonitor includeIf.diff.inc2.textconv pager.blame 
+raw S1 tty=0 rc=0   ls-files                     canaries: core.fsmonitor 
+raw S1 tty=1 rc=0   ls-files                     canaries: core.fsmonitor pager.ls-files 
+raw S1 tty=0 rc=0   ls-tree HEAD                 canaries: none
+raw S1 tty=1 rc=0   ls-tree HEAD                 canaries: pager.ls-tree 
+raw S1 tty=0 rc=0   rev-parse HEAD               canaries: none
+raw S1 tty=1 rc=0   rev-parse HEAD               canaries: none
+raw S1 tty=0 rc=0   grep -n v2 HEAD~3            canaries: none
+raw S1 tty=1 rc=0   grep -n v2 HEAD~3            canaries: pager.grep 
+raw S1 tty=0 rc=0   shortlog -s HEAD             canaries: none
+raw S1 tty=1 rc=0   shortlog -s HEAD             canaries: pager.shortlog 
+raw S1 tty=0 rc=0   describe --always --dirty    canaries: core.fsmonitor filter.flt.clean hookspath.post-index-change include.filter.inc.clean 
+raw S1 tty=1 rc=0   describe --always --dirty    canaries: core.fsmonitor filter.flt.clean hookspath.post-index-change include.filter.inc.clean pager.describe 
+raw S1 tty=0 rc=0   cat-file -p HEAD~3:b.dat     canaries: none
+raw S1 tty=1 rc=0   cat-file -p HEAD~3:b.dat     canaries: pager.cat-file 
+raw S1 tty=0 rc=0   merge-base HEAD HEAD~1       canaries: none
+raw S1 tty=1 rc=0   merge-base HEAD HEAD~1       canaries: pager.merge-base 
+raw S1 tty=0 rc=0   name-rev HEAD                canaries: none
+raw S1 tty=1 rc=0   name-rev HEAD                canaries: pager.name-rev 
+raw S1 tty=0 rc=0   rev-list --count HEAD        canaries: none
+raw S1 tty=1 rc=0   rev-list --count HEAD        canaries: pager.rev-list 
+raw S1 tty=0 rc=0   diff-tree -p HEAD~3          canaries: core.fsmonitor 
+raw S1 tty=1 rc=0   diff-tree -p HEAD~3          canaries: core.fsmonitor pager.diff-tree 
+raw S1 tty=0 rc=0   remote                       canaries: none
+raw S1 tty=1 rc=0   remote                       canaries: pager.remote 
+== S2 (full, process-filter=1): WRAPPER (expect no canary) ==
+PASS S2 wrap tty=0 rc=0   status                       canaries: none
+PASS S2 wrap tty=1 rc=0   status                       canaries: none
+PASS S2 wrap tty=0 rc=0   diff                         canaries: none
+PASS S2 wrap tty=1 rc=0   diff                         canaries: none
+PASS S2 wrap tty=0 rc=0   describe --always --dirty    canaries: none
+PASS S2 wrap tty=1 rc=0   describe --always --dirty    canaries: none
+PASS S2 wrap tty=0 rc=0   ls-files                     canaries: none
+PASS S2 wrap tty=1 rc=0   ls-files                     canaries: none
+== S2: RAW git positive controls ==
+raw S2 tty=0 rc=128 status                       canaries: core.fsmonitor filter.flt.clean filter.prc.process include.filter.inc.clean 
+raw S2 tty=1 rc=128 status                       canaries: core.fsmonitor filter.flt.clean filter.prc.process include.filter.inc.clean pager.status 
+raw S2 tty=0 rc=128 diff                         canaries: core.fsmonitor filter.flt.clean filter.prc.process include.filter.inc.clean 
+raw S2 tty=1 rc=128 diff                         canaries: core.fsmonitor filter.flt.clean filter.prc.process include.filter.inc.clean pager.diff 
+raw S2 tty=0 rc=128 describe --always --dirty    canaries: core.fsmonitor filter.flt.clean filter.prc.process include.filter.inc.clean 
+raw S2 tty=1 rc=128 describe --always --dirty    canaries: core.fsmonitor filter.flt.clean filter.prc.process include.filter.inc.clean pager.describe 
+raw S2 tty=0 rc=0   ls-files                     canaries: core.fsmonitor 
+raw S2 tty=1 rc=0   ls-files                     canaries: core.fsmonitor pager.ls-files 
+== S3 (full, process-filter=0): WRAPPER (expect no canary) ==
+PASS S3 wrap tty=0 rc=0   status                       canaries: none
+PASS S3 wrap tty=1 rc=0   status                       canaries: none
+PASS S3 wrap tty=0 rc=0   diff                         canaries: none
+PASS S3 wrap tty=1 rc=0   diff                         canaries: none
+PASS S3 wrap tty=0 rc=0   log -1                       canaries: none
+PASS S3 wrap tty=1 rc=0   log -1                       canaries: none
+PASS S3 wrap tty=0 rc=0   show HEAD~3                  canaries: none
+PASS S3 wrap tty=1 rc=0   show HEAD~3                  canaries: none
+PASS S3 wrap tty=0 rc=0   diff HEAD~4 HEAD~3           canaries: none
+PASS S3 wrap tty=1 rc=0   diff HEAD~4 HEAD~3           canaries: none
+== S3: RAW git positive controls ==
+raw S3 tty=0 rc=0   status                       canaries: core.fsmonitor filter.flt.clean hookspath.post-index-change include.filter.inc.clean 
+raw S3 tty=1 rc=0   status                       canaries: core.fsmonitor env.GIT_PAGER filter.flt.clean hookspath.post-index-change include.filter.inc.clean 
+raw S3 tty=0 rc=0   diff                         canaries: core.fsmonitor diff.evil.command env.GIT_EXTERNAL_DIFF filter.flt.clean filter.flt.smudge include.filter.inc.clean include.filter.inc.smudge 
+raw S3 tty=1 rc=0   diff                         canaries: core.fsmonitor diff.evil.command env.GIT_EXTERNAL_DIFF env.GIT_PAGER filter.flt.clean filter.flt.smudge include.filter.inc.clean include.filter.inc.smudge 
+raw S3 tty=0 rc=0   log -1                       canaries: gpg.x509.program 
+raw S3 tty=1 rc=0   log -1                       canaries: env.GIT_PAGER gpg.x509.program 
+raw S3 tty=0 rc=0   show HEAD~3                  canaries: diff.tc.textconv global.diff.gl.textconv includeIf.diff.inc2.textconv 
+raw S3 tty=1 rc=0   show HEAD~3                  canaries: diff.tc.textconv env.GIT_PAGER global.diff.gl.textconv includeIf.diff.inc2.textconv 
+raw S3 tty=0 rc=0   diff HEAD~4 HEAD~3           canaries: diff.evil.command env.GIT_EXTERNAL_DIFF filter.flt.smudge include.filter.inc.smudge 
+raw S3 tty=1 rc=0   diff HEAD~4 HEAD~3           canaries: diff.evil.command env.GIT_EXTERNAL_DIFF env.GIT_PAGER filter.flt.smudge include.filter.inc.smudge 
+== S4 (full, process-filter=0): WRAPPER (expect no canary) ==
+PASS S4 wrap tty=0 rc=0   status                       canaries: none
+PASS S4 wrap tty=1 rc=0   status                       canaries: none
+PASS S4 wrap tty=0 rc=0   diff                         canaries: none
+PASS S4 wrap tty=1 rc=0   diff                         canaries: none
+PASS S4 wrap tty=0 rc=0   log -1                       canaries: none
+PASS S4 wrap tty=1 rc=0   log -1                       canaries: none
+PASS S4 wrap tty=0 rc=0   show HEAD~3                  canaries: none
+PASS S4 wrap tty=1 rc=0   show HEAD~3                  canaries: none
+PASS S4 wrap tty=0 rc=0   diff HEAD~4 HEAD~3           canaries: none
+PASS S4 wrap tty=1 rc=0   diff HEAD~4 HEAD~3           canaries: none
+== S4: RAW git positive controls ==
+raw S4 tty=0 rc=0   status                       canaries: core.fsmonitor filter.flt.clean hookspath.post-index-change include.filter.inc.clean 
+raw S4 tty=1 rc=0   status                       canaries: core.fsmonitor filter.flt.clean hookspath.post-index-change include.filter.inc.clean pager.status 
+raw S4 tty=0 rc=0   diff                         canaries: core.fsmonitor diff.evil.command env.GIT_CONFIG_PARAMETERS.diff.external filter.flt.clean filter.flt.smudge include.filter.inc.clean include.filter.inc.smudge 
+raw S4 tty=1 rc=0   diff                         canaries: core.fsmonitor diff.evil.command env.GIT_CONFIG_PARAMETERS.diff.external filter.flt.clean filter.flt.smudge include.filter.inc.clean include.filter.inc.smudge pager.diff 
+raw S4 tty=0 rc=0   log -1                       canaries: gpg.x509.program 
+raw S4 tty=1 rc=0   log -1                       canaries: gpg.x509.program pager.log 
+raw S4 tty=0 rc=0   show HEAD~3                  canaries: diff.tc.textconv global.diff.gl.textconv includeIf.diff.inc2.textconv 
+raw S4 tty=1 rc=0   show HEAD~3                  canaries: diff.tc.textconv global.diff.gl.textconv includeIf.diff.inc2.textconv pager.show 
+raw S4 tty=0 rc=0   diff HEAD~4 HEAD~3           canaries: diff.evil.command env.GIT_CONFIG_PARAMETERS.diff.external filter.flt.smudge include.filter.inc.smudge 
+raw S4 tty=1 rc=0   diff HEAD~4 HEAD~3           canaries: diff.evil.command env.GIT_CONFIG_PARAMETERS.diff.external filter.flt.smudge include.filter.inc.smudge pager.diff 
+== S5 (partial, process-filter=0): WRAPPER (expect no canary) ==
+PASS S5 wrap tty=0 rc=128 show C1:a.txt                canaries: none
+PASS S5 wrap tty=1 rc=128 show C1:a.txt                canaries: none
+PASS S5 wrap tty=0 rc=128 diff HEAD~4 HEAD~3           canaries: none
+PASS S5 wrap tty=1 rc=128 diff HEAD~4 HEAD~3           canaries: none
+PASS S5 wrap tty=0 rc=128 log -p -2 HEAD~3             canaries: none
+PASS S5 wrap tty=1 rc=128 log -p -2 HEAD~3             canaries: none
+PASS S5 wrap tty=0 rc=128 blame a.txt                  canaries: none
+PASS S5 wrap tty=1 rc=128 blame a.txt                  canaries: none
+PASS S5 wrap tty=0 rc=128 cat-file -p C1:b.dat         canaries: none
+PASS S5 wrap tty=1 rc=128 cat-file -p C1:b.dat         canaries: none
+PASS S5 wrap tty=0 rc=1   grep -n v1 C1                canaries: none
+PASS S5 wrap tty=1 rc=1   grep -n v1 C1                canaries: none
+INFO S5 c1 blob still missing after all wrapper runs: no lazy fetch happened
+== S5: RAW git positive controls ==
+raw S5 tty=0 rc=0   show C1:a.txt                canaries: hookspath.reference-transaction remote.origin.uploadpack 
+raw S5 tty=1 rc=0   show C1:a.txt                canaries: pager.show 
+raw S5 tty=0 rc=0   diff HEAD~4 HEAD~3           canaries: diff.evil.command diff.external filter.flt.smudge hookspath.reference-transaction include.filter.inc.smudge remote.origin.uploadpack 
+raw S5 tty=1 rc=0   diff HEAD~4 HEAD~3           canaries: diff.evil.command diff.external filter.flt.smudge include.filter.inc.smudge pager.diff 
+raw S5 tty=0 rc=0   log -p -2 HEAD~3             canaries: diff.tc.textconv global.diff.gl.textconv includeIf.diff.inc2.textconv 
+raw S5 tty=1 rc=0   log -p -2 HEAD~3             canaries: diff.tc.textconv global.diff.gl.textconv includeIf.diff.inc2.textconv pager.log 
+raw S5 tty=0 rc=0   blame a.txt                  canaries: core.fsmonitor 
+raw S5 tty=1 rc=0   blame a.txt                  canaries: core.fsmonitor pager.blame 
+raw S5 tty=0 rc=0   cat-file -p C1:b.dat         canaries: none
+raw S5 tty=1 rc=0   cat-file -p C1:b.dat         canaries: pager.cat-file 
+raw S5 tty=0 rc=0   grep -n v1 C1                canaries: none
+raw S5 tty=1 rc=0   grep -n v1 C1                canaries: pager.grep 
+== S6 (partial-ssh, process-filter=0): WRAPPER (expect no canary) ==
+PASS S6 wrap tty=0 rc=128 show C1:a.txt                canaries: none
+PASS S6 wrap tty=1 rc=128 show C1:a.txt                canaries: none
+PASS S6 wrap tty=0 rc=128 diff HEAD~4 HEAD~3           canaries: none
+PASS S6 wrap tty=1 rc=128 diff HEAD~4 HEAD~3           canaries: none
+PASS S6 wrap tty=0 rc=128 log -p -2 HEAD~3             canaries: none
+PASS S6 wrap tty=1 rc=128 log -p -2 HEAD~3             canaries: none
+PASS S6 wrap tty=0 rc=128 blame a.txt                  canaries: none
+PASS S6 wrap tty=1 rc=128 blame a.txt                  canaries: none
+PASS S6 wrap tty=0 rc=128 cat-file -p C1:b.dat         canaries: none
+PASS S6 wrap tty=1 rc=128 cat-file -p C1:b.dat         canaries: none
+PASS S6 wrap tty=0 rc=1   grep -n v1 C1                canaries: none
+PASS S6 wrap tty=1 rc=1   grep -n v1 C1                canaries: none
+INFO S6 c1 blob still missing after all wrapper runs: no lazy fetch happened
+== S6: RAW git positive controls ==
+raw S6 tty=0 rc=128 show C1:a.txt                canaries: core.sshCommand 
+raw S6 tty=1 rc=128 show C1:a.txt                canaries: core.sshCommand pager.show 
+raw S6 tty=0 rc=128 diff HEAD~4 HEAD~3           canaries: core.sshCommand 
+raw S6 tty=1 rc=128 diff HEAD~4 HEAD~3           canaries: core.sshCommand pager.diff 
+raw S6 tty=0 rc=128 log -p -2 HEAD~3             canaries: core.sshCommand 
+raw S6 tty=1 rc=128 log -p -2 HEAD~3             canaries: core.sshCommand pager.log 
+raw S6 tty=0 rc=128 blame a.txt                  canaries: core.fsmonitor core.sshCommand 
+raw S6 tty=1 rc=128 blame a.txt                  canaries: core.fsmonitor core.sshCommand pager.blame 
+raw S6 tty=0 rc=128 cat-file -p C1:b.dat         canaries: core.sshCommand 
+raw S6 tty=1 rc=128 cat-file -p C1:b.dat         canaries: core.sshCommand pager.cat-file 
+raw S6 tty=0 rc=128 grep -n v1 C1                canaries: core.sshCommand 
+raw S6 tty=1 rc=128 grep -n v1 C1                canaries: core.sshCommand pager.grep 
+== S7 (full, process-filter=0): WRAPPER (expect no canary) ==
+PASS S7 wrap tty=0 rc=0   log -1                       canaries: none
+PASS S7 wrap tty=1 rc=0   log -1                       canaries: none
+PASS S7 wrap tty=0 rc=0   log --show-signature -3      canaries: none
+PASS S7 wrap tty=1 rc=0   log --show-signature -3      canaries: none
+PASS S7 wrap tty=0 rc=0   status                       canaries: none
+PASS S7 wrap tty=1 rc=0   status                       canaries: none
+PASS S7 wrap tty=0 rc=0   show HEAD~3                  canaries: none
+PASS S7 wrap tty=1 rc=0   show HEAD~3                  canaries: none
+== S7: RAW git positive controls ==
+raw S7 tty=0 rc=0   log -1                       canaries: gpg.x509.program 
+raw S7 tty=1 rc=0   log -1                       canaries: core.pager gpg.x509.program 
+raw S7 tty=0 rc=0   log --show-signature -3      canaries: gpg.program gpg.ssh.program gpg.x509.program 
+raw S7 tty=1 rc=0   log --show-signature -3      canaries: core.pager gpg.program gpg.ssh.program gpg.x509.program 
+raw S7 tty=0 rc=0   status                       canaries: core.fsmonitor filter.flt.clean hookspath.post-index-change include.filter.inc.clean 
+raw S7 tty=1 rc=0   status                       canaries: core.fsmonitor filter.flt.clean hookspath.post-index-change include.filter.inc.clean 
+raw S7 tty=0 rc=0   show HEAD~3                  canaries: diff.tc.textconv global.diff.gl.textconv includeIf.diff.inc2.textconv 
+raw S7 tty=1 rc=0   show HEAD~3                  canaries: core.pager diff.tc.textconv global.diff.gl.textconv includeIf.diff.inc2.textconv 
+== S8 (partial-ssh, process-filter=0): WRAPPER (expect no canary) ==
+PASS S8 wrap tty=0 rc=128 show C1:a.txt                canaries: none
+PASS S8 wrap tty=1 rc=128 show C1:a.txt                canaries: none
+PASS S8 wrap tty=0 rc=128 diff HEAD~4 HEAD~3           canaries: none
+PASS S8 wrap tty=1 rc=128 diff HEAD~4 HEAD~3           canaries: none
+INFO S8 c1 blob still missing after all wrapper runs: no lazy fetch happened
+== S8: RAW git positive controls ==
+raw S8 tty=0 rc=128 show C1:a.txt                canaries: env.GIT_SSH_COMMAND 
+raw S8 tty=1 rc=128 show C1:a.txt                canaries: env.GIT_SSH_COMMAND pager.show 
+raw S8 tty=0 rc=128 diff HEAD~4 HEAD~3           canaries: env.GIT_SSH_COMMAND 
+raw S8 tty=1 rc=128 diff HEAD~4 HEAD~3           canaries: env.GIT_SSH_COMMAND pager.diff 
+== WRAPPER refusals (expect rc=64, no canary) ==
+PASS refuse rc=64  diff --ext-diff                      canaries: none
+PASS refuse rc=64  diff --textconv                      canaries: none
+PASS refuse rc=64  log --output=/private/tmp/claude-501/-Users-bademba-Desktop-CS-441-Project-ScholarChain/fca04850-cfc9-457b-8e41-1c436036c7d0/scratchpad/r3/canary/x canaries: none
+PASS refuse rc=64  cat-file --filters HEAD:b.dat        canaries: none
+PASS refuse rc=64  cat-file --textconv HEAD:b.dat       canaries: none
+PASS refuse rc=64  grep -O cat v2                       canaries: none
+PASS refuse rc=64  grep --open-files-in-pager=cat v2    canaries: none
+PASS refuse rc=64  status --ignore-submodules=none      canaries: none
+PASS refuse rc=64  diff --submodule=diff                canaries: none
+PASS refuse rc=64  ls-files --recurse-submodules        canaries: none
+PASS refuse rc=64  remote -v                            canaries: none
+PASS refuse rc=64  remote get-url origin                canaries: none
+PASS refuse rc=64  commit -m x                          canaries: none
+PASS refuse rc=64  config --list                        canaries: none
+PASS refuse rc=64  push                                 canaries: none
+PASS refuse rc=64  fetch                                canaries: none
+PASS refuse rc=64  checkout .                           canaries: none
+PASS refuse rc=64  -c core.pager=x log                  canaries: none
+PASS refuse rc=64  --git-dir=x log                      canaries: none
+PASS refuse rc=64  status --output=x                    canaries: none
+== keys exercised by raw git (a key never fired raw is NOT demonstrated by this fixture) ==
+NOT-FIRED  alias.log
+NOT-FIRED  alias.status
+NOT-FIRED  core.editor
+FIRED-RAW  core.fsmonitor
+FIRED-RAW  core.pager
+FIRED-RAW  core.sshCommand
+NOT-FIRED  credential.helper
+FIRED-RAW  diff.evil.command
+FIRED-RAW  diff.external
+FIRED-RAW  diff.tc.textconv
+NOT-FIRED  env.GIT_CONFIG_PARAMETERS.core.pager
+FIRED-RAW  env.GIT_CONFIG_PARAMETERS.diff.external
+FIRED-RAW  env.GIT_EXTERNAL_DIFF
+FIRED-RAW  env.GIT_PAGER
+FIRED-RAW  env.GIT_SSH_COMMAND
+FIRED-RAW  filter.flt.clean
+FIRED-RAW  filter.flt.smudge
+FIRED-RAW  filter.prc.process
+FIRED-RAW  global.diff.gl.textconv
+FIRED-RAW  gpg.openpgp.program
+FIRED-RAW  gpg.program
+FIRED-RAW  gpg.ssh.program
+FIRED-RAW  gpg.x509.program
+NOT-FIRED  hookspath.fsmonitor-watchman
+NOT-FIRED  hookspath.post-checkout
+FIRED-RAW  hookspath.post-index-change
+NOT-FIRED  hookspath.post-merge
+NOT-FIRED  hookspath.post-rewrite
+NOT-FIRED  hookspath.pre-auto-gc
+NOT-FIRED  hookspath.pre-commit
+NOT-FIRED  hookspath.pre-push
+FIRED-RAW  hookspath.reference-transaction
+FIRED-RAW  include.filter.inc.clean
+FIRED-RAW  include.filter.inc.smudge
+FIRED-RAW  includeIf.diff.inc2.textconv
+FIRED-RAW  pager.blame
+FIRED-RAW  pager.cat-file
+FIRED-RAW  pager.describe
+FIRED-RAW  pager.diff
+FIRED-RAW  pager.diff-tree
+FIRED-RAW  pager.grep
+FIRED-RAW  pager.log
+FIRED-RAW  pager.ls-files
+FIRED-RAW  pager.ls-tree
+FIRED-RAW  pager.merge-base
+FIRED-RAW  pager.name-rev
+FIRED-RAW  pager.remote
+FIRED-RAW  pager.rev-list
+NOT-FIRED  pager.rev-parse
+FIRED-RAW  pager.shortlog
+FIRED-RAW  pager.show
+FIRED-RAW  pager.status
+FIRED-RAW  remote.origin.uploadpack
+SUMMARY safe-git: 134 passed, 0 failed

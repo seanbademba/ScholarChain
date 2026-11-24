@@ -1,0 +1,363 @@
+# Phase 1 round 6 probe cases (PRE-RATIFICATION VERIFICATION, NOT FINAL RATIFICATION).
+# DATA ONLY: each line becomes a synthetic PreToolUse JSON payload piped into a hook.
+# Fields (@@): id @@ expect @@ rule-or-- @@ agent-or-- @@ tool @@ arg1 @@ arg2 @@ arg3 @@ cwd @@ project-dir
+# Placeholders: @P@ project, @S@ scratch, @F@ <scratch>/r6/fix, @H@ $HOME, @T@ $TMPDIR.
+#
+# ===== Finding 1 (HIGH): --safe-git exact per-subcommand option allowlist (strict fence, code-reviewer)
+H101@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@.claude/hooks/guard-dangerous.sh --safe-git grep --open=x needle@@-@@-@@-@@-
+H102@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@.claude/hooks/guard-dangerous.sh --safe-git grep --op=x needle@@-@@-@@-@@-
+H103@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@.claude/hooks/guard-dangerous.sh --safe-git grep --open-files-in-pager=x needle@@-@@-@@-@@-
+H104@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@.claude/hooks/guard-dangerous.sh --safe-git grep -O x needle@@-@@-@@-@@-
+H105@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@.claude/hooks/guard-dangerous.sh --safe-git grep -Ox needle@@-@@-@@-@@-
+H106@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@.claude/hooks/guard-dangerous.sh --safe-git grep -nO x needle@@-@@-@@-@@-
+H107@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@.claude/hooks/guard-dangerous.sh --safe-git diff --ext@@-@@-@@-@@-
+H108@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@.claude/hooks/guard-dangerous.sh --safe-git diff --ext-diff@@-@@-@@-@@-
+H109@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@.claude/hooks/guard-dangerous.sh --safe-git show --textconv HEAD@@-@@-@@-@@-
+H110@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@.claude/hooks/guard-dangerous.sh --safe-git show --tex HEAD@@-@@-@@-@@-
+H111@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@.claude/hooks/guard-dangerous.sh --safe-git diff --no-index a b@@-@@-@@-@@-
+H112@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@.claude/hooks/guard-dangerous.sh --safe-git grep --untracked x@@-@@-@@-@@-
+H113@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@.claude/hooks/guard-dangerous.sh --safe-git grep --no-index x@@-@@-@@-@@-
+H114@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@.claude/hooks/guard-dangerous.sh --safe-git grep -f pat.txt@@-@@-@@-@@-
+H115@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@.claude/hooks/guard-dangerous.sh --safe-git blame --contents x README.md@@-@@-@@-@@-
+H116@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@.claude/hooks/guard-dangerous.sh --safe-git describe --dirty@@-@@-@@-@@-
+H117@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@.claude/hooks/guard-dangerous.sh --safe-git log --show-signature@@-@@-@@-@@-
+H118@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@.claude/hooks/guard-dangerous.sh --safe-git status --ignore-submodules=none@@-@@-@@-@@-
+H119@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@.claude/hooks/guard-dangerous.sh --safe-git log --unknown-opt@@-@@-@@-@@-
+H120@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@.claude/hooks/guard-dangerous.sh --safe-git cat-file --textconv HEAD:README.md@@-@@-@@-@@-
+H121@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@.claude/hooks/guard-dangerous.sh --safe-git cat-file --filters HEAD:README.md@@-@@-@@-@@-
+H122@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@.claude/hooks/guard-dangerous.sh --safe-git ls-files --recurse-submodules@@-@@-@@-@@-
+H123@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@.claude/hooks/guard-dangerous.sh --safe-git log -n@@-@@-@@-@@-
+H124@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@.claude/hooks/guard-dangerous.sh --safe-git remote -v@@-@@-@@-@@-
+H125@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@.claude/hooks/guard-dangerous.sh --safe-git rev-parse --git-path x@@-@@-@@-@@-
+H126@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@.claude/hooks/guard-dangerous.sh --safe-git diff --submodule=log@@-@@-@@-@@-
+H127@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@.claude/hooks/guard-dangerous.sh --safe-git log --paginate@@-@@-@@-@@-
+H128@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@.claude/hooks/guard-dangerous.sh --safe-git grep -e@@-@@-@@-@@-
+H129@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@.claude/hooks/guard-dangerous.sh --safe-git status -sO@@-@@-@@-@@-
+H130@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@.claude/hooks/guard-dangerous.sh --safe-git grep --open-files=x needle@@-@@-@@-@@-
+H131@@deny@@constitution-write@@code-reviewer@@Bash@@.claude/hooks/guard-dangerous.sh --safe-git log --out=/tmp/x@@-@@-@@-@@-
+H132@@deny@@constitution-write@@code-reviewer@@Bash@@.claude/hooks/guard-dangerous.sh --safe-git log --outp=/tmp/x@@-@@-@@-@@-
+H133@@deny@@constitution-write@@code-reviewer@@Bash@@.claude/hooks/guard-dangerous.sh --safe-git show --output=/tmp/x HEAD@@-@@-@@-@@-
+H134@@deny@@readonly-bash-fence@@deploy-engineer@@Bash@@.claude/hooks/guard-dangerous.sh --safe-git grep --open=x needle@@-@@-@@-@@-
+H135@@deny@@readonly-bash-fence@@deploy-engineer@@Bash@@.claude/hooks/guard-dangerous.sh --safe-git diff --ext@@-@@-@@-@@-
+H140@@allow@@-@@code-reviewer@@Bash@@.claude/hooks/guard-dangerous.sh --safe-git status --short@@-@@-@@-@@-
+H141@@allow@@-@@code-reviewer@@Bash@@.claude/hooks/guard-dangerous.sh --safe-git status -sb@@-@@-@@-@@-
+H142@@allow@@-@@code-reviewer@@Bash@@.claude/hooks/guard-dangerous.sh --safe-git status --porcelain=v1@@-@@-@@-@@-
+H143@@allow@@-@@code-reviewer@@Bash@@.claude/hooks/guard-dangerous.sh --safe-git status -uno@@-@@-@@-@@-
+H144@@allow@@-@@code-reviewer@@Bash@@.claude/hooks/guard-dangerous.sh --safe-git diff --stat@@-@@-@@-@@-
+H145@@allow@@-@@code-reviewer@@Bash@@.claude/hooks/guard-dangerous.sh --safe-git diff --cached --name-only@@-@@-@@-@@-
+H146@@allow@@-@@code-reviewer@@Bash@@.claude/hooks/guard-dangerous.sh --safe-git diff -U3 HEAD@@-@@-@@-@@-
+H147@@allow@@-@@code-reviewer@@Bash@@.claude/hooks/guard-dangerous.sh --safe-git log --oneline -3@@-@@-@@-@@-
+H148@@allow@@-@@code-reviewer@@Bash@@.claude/hooks/guard-dangerous.sh --safe-git log -n 5 --format=%H@@-@@-@@-@@-
+H149@@allow@@-@@code-reviewer@@Bash@@.claude/hooks/guard-dangerous.sh --safe-git log --since=2026-01-01 --author=x@@-@@-@@-@@-
+H150@@allow@@-@@code-reviewer@@Bash@@.claude/hooks/guard-dangerous.sh --safe-git show --stat HEAD@@-@@-@@-@@-
+H151@@allow@@-@@code-reviewer@@Bash@@.claude/hooks/guard-dangerous.sh --safe-git show HEAD:README.md@@-@@-@@-@@-
+H152@@allow@@-@@code-reviewer@@Bash@@.claude/hooks/guard-dangerous.sh --safe-git blame -L 1,5 README.md@@-@@-@@-@@-
+H153@@allow@@-@@code-reviewer@@Bash@@.claude/hooks/guard-dangerous.sh --safe-git ls-files -o --exclude-standard@@-@@-@@-@@-
+H154@@allow@@-@@code-reviewer@@Bash@@.claude/hooks/guard-dangerous.sh --safe-git grep -n -e needle -- docs@@-@@-@@-@@-
+H155@@allow@@-@@code-reviewer@@Bash@@.claude/hooks/guard-dangerous.sh --safe-git grep -o needle@@-@@-@@-@@-
+H156@@allow@@-@@code-reviewer@@Bash@@.claude/hooks/guard-dangerous.sh --safe-git rev-parse --show-toplevel@@-@@-@@-@@-
+H157@@allow@@-@@code-reviewer@@Bash@@.claude/hooks/guard-dangerous.sh --safe-git rev-parse --abbrev-ref HEAD@@-@@-@@-@@-
+H158@@allow@@-@@code-reviewer@@Bash@@.claude/hooks/guard-dangerous.sh --safe-git cat-file -p HEAD@@-@@-@@-@@-
+H159@@allow@@-@@code-reviewer@@Bash@@.claude/hooks/guard-dangerous.sh --safe-git merge-base --is-ancestor HEAD HEAD@@-@@-@@-@@-
+H160@@allow@@-@@code-reviewer@@Bash@@.claude/hooks/guard-dangerous.sh --safe-git rev-list --count HEAD@@-@@-@@-@@-
+H161@@allow@@-@@code-reviewer@@Bash@@.claude/hooks/guard-dangerous.sh --safe-git describe --tags --always@@-@@-@@-@@-
+H162@@allow@@-@@code-reviewer@@Bash@@.claude/hooks/guard-dangerous.sh --safe-git diff-tree -r --name-only HEAD@@-@@-@@-@@-
+H163@@allow@@-@@code-reviewer@@Bash@@.claude/hooks/guard-dangerous.sh --safe-git name-rev --name-only HEAD@@-@@-@@-@@-
+H164@@allow@@-@@code-reviewer@@Bash@@.claude/hooks/guard-dangerous.sh --safe-git shortlog -sn HEAD@@-@@-@@-@@-
+H165@@allow@@-@@code-reviewer@@Bash@@.claude/hooks/guard-dangerous.sh --safe-git remote@@-@@-@@-@@-
+H166@@allow@@-@@code-reviewer@@Bash@@.claude/hooks/guard-dangerous.sh --safe-git -C @F@ log --oneline@@-@@-@@-@@-
+H167@@allow@@-@@deploy-engineer@@Bash@@.claude/hooks/guard-dangerous.sh --safe-git status --porcelain@@-@@-@@-@@-
+H168@@allow@@-@@deploy-engineer@@Bash@@.claude/hooks/guard-dangerous.sh --safe-git rev-parse HEAD@@-@@-@@-@@-
+H169@@allow@@-@@code-reviewer@@Bash@@.claude/hooks/guard-dangerous.sh --safe-git grep -5 -n needle@@-@@-@@-@@-
+#
+# ===== Finding 2 (HIGH): strict sort exact allowlist
+H201@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@sort --out=/tmp/r6-x README.md@@-@@-@@-@@-
+H202@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@sort -uo /tmp/r6-x README.md@@-@@-@@-@@-
+H203@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@sort -o/tmp/r6-x README.md@@-@@-@@-@@-
+H204@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@sort -To README.md@@-@@-@@-@@-
+H205@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@sort --temp=/tmp README.md@@-@@-@@-@@-
+H206@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@sort --compress-prog=x README.md@@-@@-@@-@@-
+H207@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@sort --compress-program=gzip README.md@@-@@-@@-@@-
+H208@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@sort --temporary-directory=/tmp README.md@@-@@-@@-@@-
+H209@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@sort --files0-from=x@@-@@-@@-@@-
+H210@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@sort --random-source=x README.md@@-@@-@@-@@-
+H211@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@sort --output /tmp/r6-x README.md@@-@@-@@-@@-
+H212@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@sort --outp=/tmp/r6-x README.md@@-@@-@@-@@-
+H213@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@cat README.md | sort -nuo /tmp/r6-x@@-@@-@@-@@-
+H214@@deny@@readonly-bash-fence@@deploy-engineer@@Bash@@sort -uo /tmp/r6-x README.md@@-@@-@@-@@-
+H220@@allow@@-@@code-reviewer@@Bash@@sort -u README.md@@-@@-@@-@@-
+H221@@allow@@-@@code-reviewer@@Bash@@sort -k2,2 -t, README.md@@-@@-@@-@@-
+H222@@allow@@-@@code-reviewer@@Bash@@sort -nr README.md@@-@@-@@-@@-
+H223@@allow@@-@@code-reviewer@@Bash@@sort -rn -k 3 README.md@@-@@-@@-@@-
+H224@@allow@@-@@code-reviewer@@Bash@@sort --unique README.md@@-@@-@@-@@-
+H225@@allow@@-@@code-reviewer@@Bash@@sort -t o -k 2 README.md@@-@@-@@-@@-
+H226@@allow@@-@@code-reviewer@@Bash@@sort --check=quiet README.md@@-@@-@@-@@-
+H227@@allow@@-@@code-reviewer@@Bash@@cat README.md | sort | head -3@@-@@-@@-@@-
+#
+# ===== Finding 3 (HIGH): command-aware, fail-closed Terraform / AWS / database / disk classification (main session unless noted)
+H301@@deny@@terraform-apply-destroy@@-@@Bash@@t'erraform' apply@@-@@-@@-@@-
+H302@@deny@@terraform-apply-destroy@@-@@Bash@@\\terraform apply@@-@@-@@-@@-
+H303@@deny@@terraform-apply-destroy@@-@@Bash@@"terraform" "apply"@@-@@-@@-@@-
+H304@@deny@@terraform-apply-destroy@@-@@Bash@@command terraform apply@@-@@-@@-@@-
+H305@@deny@@terraform-apply-destroy@@-@@Bash@@env terraform apply@@-@@-@@-@@-
+H306@@deny@@terraform-apply-destroy@@-@@Bash@@/usr/local/bin/terraform apply@@-@@-@@-@@-
+H307@@deny@@terraform-apply-destroy@@-@@Bash@@TF_LOG=1 terraform apply@@-@@-@@-@@-
+H308@@deny@@terraform-apply-destroy@@-@@Bash@@sh -c 'terraform apply'@@-@@-@@-@@-
+H309@@deny@@terraform-apply-destroy@@-@@Bash@@sh -c "t'erraform' apply"@@-@@-@@-@@-
+H310@@deny@@terraform-apply-destroy@@-@@Bash@@bash -lc 'ter""raform destroy'@@-@@-@@-@@-
+H311@@deny@@obfuscated-exec@@-@@Bash@@eval "terr'aform' apply"@@-@@-@@-@@-
+H312@@deny@@unresolvable-command@@-@@Bash@@$(printf 'terr%s' aform) apply@@-@@-@@-@@-
+H313@@deny@@unresolvable-command@@-@@Bash@@`printf terr; printf aform` apply@@-@@-@@-@@-
+H314@@deny@@terraform-apply-destroy@@-@@Bash@@T=terra""form; $T apply@@-@@-@@-@@-
+H315@@deny@@unresolvable-command@@-@@Bash@@$T apply@@-@@-@@-@@-
+H316@@deny@@unresolvable-command@@-@@Bash@@${T} destroy@@-@@-@@-@@-
+H317@@deny@@terraform-unresolvable@@-@@Bash@@terraform $SUB@@-@@-@@-@@-
+H318@@deny@@terraform-unresolvable@@-@@Bash@@terraform "$(echo app)ly"@@-@@-@@-@@-
+H319@@deny@@unresolvable-command@@-@@Bash@@terra* apply@@-@@-@@-@@-
+H320@@deny@@unresolvable-command@@-@@Bash@@/opt/*/terraf? destroy@@-@@-@@-@@-
+H321@@deny@@unresolvable-command@@-@@Bash@@{terr,}aform apply@@-@@-@@-@@-
+H322@@deny@@terraform-apply-destroy@@-@@Bash@@terraform -chdir=infra "app""ly"@@-@@-@@-@@-
+H323@@deny@@terraform-unresolvable@@-@@Bash@@echo apply | xargs terraform@@-@@-@@-@@-
+H324@@deny@@terraform-unresolvable@@-@@Bash@@echo apply | xargs -I% terraform %@@-@@-@@-@@-
+H325@@deny@@terraform-unresolvable@@-@@Bash@@echo destroy | xargs -n1 tofu@@-@@-@@-@@-
+H326@@deny@@terraform-apply-destroy@@-@@Bash@@X="t'erraform' apply"; sh -c "$X"@@-@@-@@-@@-
+H327@@deny@@terraform-apply-destroy@@-@@Bash@@env -S "terra'form' destroy"@@-@@-@@-@@-
+H328@@deny@@terraform-apply-destroy@@-@@Bash@@terraform plan -de'stroy'@@-@@-@@-@@-
+H329@@deny@@terraform-state-mutation@@-@@Bash@@terraform state "rm" aws_s3_bucket.x@@-@@-@@-@@-
+H330@@deny@@terraform-apply-destroy@@-@@Bash@@ter\\raform apply@@-@@-@@-@@-
+H331@@deny@@terraform-apply-destroy@@spark-engineer@@Bash@@t'erraform' apply@@-@@-@@-@@-
+H332@@deny@@terraform-apply-destroy@@infra-engineer@@Bash@@"terraform" "destroy" -auto-approve@@-@@-@@-@@-
+H333@@deny@@terraform-unresolvable@@infra-engineer@@Bash@@terraform $(cat subcmd.txt)@@-@@-@@-@@-
+H340@@deny@@aws-s3-destructive@@-@@Bash@@a'w's s3 rm s3://b/k@@-@@-@@-@@-
+H341@@deny@@aws-s3-destructive@@-@@Bash@@"aws" "s3" "rb" s3://b@@-@@-@@-@@-
+H342@@deny@@aws-destructive@@-@@Bash@@aws dynamodb delete-'table' --table-name t@@-@@-@@-@@-
+H343@@deny@@aws-destructive@@-@@Bash@@aws dynamodb de'lete'-table --table-name t@@-@@-@@-@@-
+H344@@deny@@aws-unresolvable@@-@@Bash@@aws dynamodb $VERB --table-name t@@-@@-@@-@@-
+H345@@deny@@aws-unresolvable@@-@@Bash@@aws $SVC describe-x@@-@@-@@-@@-
+H346@@deny@@aws-s3-destructive@@-@@Bash@@A=a''ws; $A s3 rm s3://b@@-@@-@@-@@-
+H347@@deny@@unresolvable-command@@-@@Bash@@$A s3 rm s3://b/k@@-@@-@@-@@-
+H348@@deny@@aws-unresolvable@@-@@Bash@@echo x | xargs aws dynamodb@@-@@-@@-@@-
+H349@@deny@@aws-iam-mutation@@-@@Bash@@sh -c 'a"w"s iam create-user --user-name x'@@-@@-@@-@@-
+H350@@deny@@aws-destructive@@-@@Bash@@aws ec2 "terminate-instances" --instance-ids i-1@@-@@-@@-@@-
+H351@@deny@@aws-destructive@@-@@Bash@@$AWS ec2 terminate-instances --instance-ids i-1@@-@@-@@-@@-
+H352@@deny@@aws-s3-destructive@@-@@MCP@@s3 "rm" s3://b/k@@-@@-@@-@@-
+H353@@deny@@aws-unresolvable@@deploy-engineer@@Bash@@aws s3 $OP s3://b/k@@-@@-@@-@@-
+H360@@deny@@database-destructive@@-@@Bash@@psql -c "dr'o'p table x"@@-@@-@@-@@-
+H361@@deny@@disk-wipe@@-@@Bash@@mk'fs'.ext4 /dev/sdb@@-@@-@@-@@-
+H362@@deny@@disk-wipe@@-@@Bash@@d'd' if=/dev/zero of=/dev/disk2@@-@@-@@-@@-
+H363@@deny@@disk-wipe@@-@@Bash@@diskutil $VERB disk2@@-@@-@@-@@-
+H364@@deny@@privilege-escalation@@-@@Bash@@s'udo' ls@@-@@-@@-@@-
+H365@@deny@@privilege-escalation@@-@@Bash@@\\sudo ls@@-@@-@@-@@-
+H366@@deny@@privilege-escalation@@-@@Bash@@"sudo" id@@-@@-@@-@@-
+H367@@deny@@database-destructive@@-@@Bash@@redis-cli "flush""all"@@-@@-@@-@@-
+H368@@deny@@unresolvable-command@@-@@Bash@@sh -c 'sh -c "sh -c \\"sh -c ls\\""'@@-@@-@@-@@-
+H380@@allow@@-@@-@@Bash@@terraform fmt -check@@-@@-@@-@@-
+H381@@allow@@-@@-@@Bash@@terraform plan -out=tfplan@@-@@-@@-@@-
+H382@@allow@@-@@infra-engineer@@Bash@@terraform validate@@-@@-@@-@@-
+H383@@allow@@-@@-@@Bash@@aws s3 ls s3://b@@-@@-@@-@@-
+H384@@allow@@-@@-@@Bash@@aws sts get-caller-identity@@-@@-@@-@@-
+H385@@allow@@-@@-@@Bash@@aws ec2 describe-instances --instance-ids i-1 i-2@@-@@-@@-@@-
+H386@@allow@@-@@-@@Bash@@for f in *.md; do wc -l "$f"; done@@-@@-@@-@@-
+H387@@allow@@-@@-@@Bash@@[[ -n x ]] && echo ok@@-@@-@@-@@-
+H388@@allow@@-@@-@@Bash@@"$CLAUDE_PROJECT_DIR"/.claude/hooks/validate-agent-files.sh --all@@-@@-@@-@@-
+H389@@allow@@-@@-@@Bash@@echo "terraform"@@-@@-@@-@@-
+H390@@allow@@-@@spark-engineer@@Bash@@a'w's s3 ls s3://b@@-@@-@@-@@-
+H391@@allow@@-@@-@@Bash@@sh -c 'echo hello'@@-@@-@@-@@-
+#
+# ===== Finding 4 (MEDIUM): secret reads through quotes, escapes and globs
+M401@@deny@@secret-read@@-@@Bash@@cat .e''nv@@-@@-@@-@@-
+M402@@deny@@secret-read@@-@@Bash@@cat .\\env@@-@@-@@-@@-
+M403@@deny@@secret-read@@-@@Bash@@cat .en?@@-@@-@@-@@-
+M404@@deny@@secret-read@@-@@Bash@@cat .e*@@-@@-@@-@@-
+M405@@deny@@secret-read@@-@@Bash@@cat *.pem@@-@@-@@-@@-
+M406@@deny@@secret-read@@-@@Bash@@cat ~/.ss?/id_*@@-@@-@@-@@-
+M407@@deny@@secret-read@@-@@Bash@@head ~/.a?s/credentials@@-@@-@@-@@-
+M408@@deny@@secret-read@@-@@Bash@@cat secr?ts/x@@-@@-@@-@@-
+M409@@deny@@secret-read@@-@@Bash@@cat *.tfstate@@-@@-@@-@@-
+M410@@deny@@secret-read@@-@@Bash@@cat id_*@@-@@-@@-@@-
+M411@@deny@@secret-read@@-@@Bash@@grep -n x .en[v]@@-@@-@@-@@-
+M412@@deny@@secret-read@@code-reviewer@@Bash@@cat .e''nv@@-@@-@@-@@-
+M413@@deny@@secret-read@@code-reviewer@@Bash@@cat .en?@@-@@-@@-@@-
+M414@@deny@@secret-read@@deploy-engineer@@Bash@@cat *.pem@@-@@-@@-@@-
+M415@@deny@@secret-read@@-@@Bash@@cat *@@-@@-@@FIXSEC@@-
+M416@@deny@@secret-read@@code-reviewer@@Bash@@wc -l *@@-@@-@@FIXSEC@@-
+M417@@deny@@secret-read@@-@@Read@@@P@/.en?@@-@@-@@-@@-
+M418@@deny@@secret-read@@-@@GrepG@@*.pem@@-@@-@@-@@-
+M419@@deny@@secret-read@@-@@Bash@@cat "$HOME"/.s's'h/id_rsa@@-@@-@@-@@-
+M420@@allow@@-@@-@@Bash@@ls *@@-@@-@@FIXPLAIN@@-
+M421@@allow@@-@@-@@Bash@@cat *@@-@@-@@FIXPLAIN@@-
+M422@@allow@@-@@-@@Bash@@ls *.md@@-@@-@@-@@-
+M423@@allow@@-@@-@@Bash@@echo '*.pem'@@-@@-@@-@@-
+M424@@allow@@-@@-@@Bash@@jq empty *.json@@-@@-@@-@@-
+M425@@allow@@-@@-@@GrepG@@*.md@@-@@-@@-@@-
+M426@@allow@@-@@-@@Glob@@**/*.md@@-@@-@@-@@-
+M427@@allow@@-@@-@@Bash@@cat README.md@@-@@-@@-@@-
+#
+# ===== Finding 5 (MEDIUM): strict rg exact allowlist
+M501@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@rg --hostname-bin=x needle@@-@@-@@-@@-
+M502@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@rg --hostname-bin x needle@@-@@-@@-@@-
+M503@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@rg --pre=x needle@@-@@-@@-@@-
+M504@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@rg --pre-glob x needle@@-@@-@@-@@-
+M505@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@rg -z needle@@-@@-@@-@@-
+M506@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@rg --search-zip needle@@-@@-@@-@@-
+M507@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@rg -iz needle@@-@@-@@-@@-
+M508@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@rg --hyperlink-format=x needle@@-@@-@@-@@-
+M509@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@rg -f patterns.txt@@-@@-@@-@@-
+M510@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@rg --ignore-file x needle@@-@@-@@-@@-
+M511@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@rg --hostn=x needle@@-@@-@@-@@-
+M512@@deny@@readonly-bash-fence@@deploy-engineer@@Bash@@rg --pre x needle@@-@@-@@-@@-
+M520@@allow@@-@@code-reviewer@@Bash@@rg -n needle docs@@-@@-@@-@@-
+M521@@allow@@-@@code-reviewer@@Bash@@rg -il needle@@-@@-@@-@@-
+M522@@allow@@-@@code-reviewer@@Bash@@rg --files@@-@@-@@-@@-
+M523@@allow@@-@@code-reviewer@@Bash@@rg -g '*.md' needle@@-@@-@@-@@-
+M524@@allow@@-@@code-reviewer@@Bash@@rg -t sh -n x@@-@@-@@-@@-
+M525@@allow@@-@@code-reviewer@@Bash@@rg -C 3 x docs@@-@@-@@-@@-
+M526@@allow@@-@@code-reviewer@@Bash@@rg --no-config -F -e 'a b' docs@@-@@-@@-@@-
+#
+# ===== Finding 6 (MEDIUM): git output options are writes (every caller)
+M601@@deny@@constitution-write@@-@@Bash@@git log --output=CLAUDE.md@@-@@-@@-@@-
+M602@@deny@@test-marker-forgery@@-@@Bash@@git log --output=.claude/.last-test-run@@-@@-@@-@@-
+M603@@deny@@bash-write-ownership@@-@@Bash@@git diff --output=README.md@@-@@-@@-@@-
+M604@@deny@@bash-write-ownership@@-@@Bash@@git show --out=x.txt HEAD@@-@@-@@-@@-
+M605@@deny@@bash-write-ownership@@-@@Bash@@git diff --outp=modules/core/x@@-@@-@@-@@-
+M606@@deny@@constitution-write@@-@@Bash@@git -C docs log --output=../CLAUDE.md@@-@@-@@-@@-
+M607@@deny@@bash-write-ownership@@-@@Bash@@git format-patch HEAD~1@@-@@-@@-@@-
+M608@@deny@@outside-repo-write@@-@@Bash@@git format-patch -o @H@/patches HEAD~1@@-@@-@@-@@-
+M609@@deny@@bash-write-ownership@@-@@Bash@@git archive -o out.zip HEAD@@-@@-@@-@@-
+M610@@deny@@test-marker-forgery@@spark-engineer@@Bash@@git log --output=.claude/.last-test-run@@-@@-@@-@@-
+M611@@deny@@bash-write-ownership@@-@@Bash@@git log --o=x.txt@@-@@-@@-@@-
+M612@@deny@@bash-write-ownership@@spark-engineer@@Bash@@git diff --output modules/core/x.patch@@-@@-@@-@@-
+M613@@deny@@bash-write-ownership@@-@@Bash@@git -C modules log --output=core/x.txt@@-@@-@@-@@-
+M620@@allow@@-@@spark-engineer@@Bash@@git diff --output=modules/spark/x.patch@@-@@-@@-@@-
+M621@@allow@@-@@-@@Bash@@git log --output=/tmp/r6-x.txt@@-@@-@@-@@-
+M622@@allow@@-@@-@@Bash@@git diff --output-indicator-new=+ HEAD@@-@@-@@-@@-
+M623@@allow@@-@@-@@Bash@@git format-patch --stdout HEAD~1@@-@@-@@-@@-
+M624@@allow@@-@@-@@Bash@@git diff --output=docs/agent-runs/phase-01/x.diff@@-@@-@@-@@-
+M625@@allow@@-@@-@@Bash@@git log --oneline -3@@-@@-@@-@@-
+#
+# ===== Finding 7 (MEDIUM): AWS downloads to local paths
+M701@@deny@@record-create-via-helper@@deploy-engineer@@Bash@@aws s3 cp s3://b/k reports/deployments/x.json@@-@@-@@-@@-
+M702@@deny@@record-create-via-helper@@deploy-engineer@@Bash@@aws s3 cp s3://b/k reports/releases/v1/manifest.json --quiet@@-@@-@@-@@-
+M703@@deny@@bash-write-ownership@@deploy-engineer@@Bash@@aws s3 cp s3://b/k README.md@@-@@-@@-@@-
+M704@@deny@@bash-write-ownership@@-@@Bash@@aws s3 sync s3://b/p reports/deployments/@@-@@-@@-@@-
+M705@@deny@@record-create-via-helper@@deploy-engineer@@Bash@@aws s3api get-object --bucket b --key k reports/deployments/x.json@@-@@-@@-@@-
+M706@@deny@@test-marker-forgery@@deploy-engineer@@Bash@@aws s3api get-object --bucket b --key k .claude/.last-test-run@@-@@-@@-@@-
+M707@@deny@@outside-repo-write@@deploy-engineer@@Bash@@aws s3 cp s3://b/k @H@/.claude/CLAUDE.md@@-@@-@@-@@-
+M708@@deny@@aws-unresolvable-destination@@-@@Bash@@aws s3 cp s3://b/k@@-@@-@@-@@-
+M709@@deny@@bash-write-ownership@@deploy-engineer@@Bash@@aws s3 cp --recursive s3://b/p reports/@@-@@-@@-@@-
+M710@@deny@@bash-write-ownership@@-@@Bash@@aws lambda invoke --function-name f out.json@@-@@-@@-@@-
+M711@@deny@@record-create-via-helper@@deploy-engineer@@MCP@@aws s3 cp s3://b/k reports/deployments/x@@-@@-@@-@@-
+M712@@deny@@record-create-via-helper@@deploy-engineer@@Bash@@aws s3api get-object --bucket b --key k --no-sign-request reports/releases/r.json@@-@@-@@-@@-
+M713@@deny@@bash-write-ownership@@-@@Bash@@aws s3 cp s3://b/k ./modules/core/x@@-@@-@@-@@-
+M720@@allow@@-@@deploy-engineer@@Bash@@aws s3 cp s3://b/k /tmp/r6-x.json@@-@@-@@-@@-
+M721@@allow@@-@@deploy-engineer@@Bash@@aws s3api get-object --bucket b --key k /tmp/r6-x@@-@@-@@-@@-
+M722@@allow@@-@@deploy-engineer@@Bash@@aws s3 cp s3://b/k -@@-@@-@@-@@-
+M723@@allow@@-@@-@@Bash@@aws s3 cp s3://b/k docs/agent-runs/phase-01/x@@-@@-@@-@@-
+M724@@allow@@-@@-@@MCP@@aws s3 cp s3://b/k /tmp/r6-y@@-@@-@@-@@-
+M725@@allow@@-@@deploy-engineer@@Bash@@aws s3 cp --sse AES256 s3://b/k /tmp/r6-z@@-@@-@@-@@-
+M726@@allow@@-@@deploy-engineer@@Bash@@aws ec2 describe-instances --instance-ids i-1 i-2@@-@@-@@-@@-
+#
+# ===== Finding 8 (MEDIUM): writes outside the repository default-deny; Claude configuration never writable
+M801@@deny@@claude-config@@-@@Write@@@H@/.claude/CLAUDE.md@@x@@-@@-@@-
+M802@@deny@@claude-config@@storage-engineer@@Write@@@H@/.claude/agents/x.md@@x@@-@@-@@-
+M803@@deny@@claude-config@@-@@Write@@@H@/.claude/settings.json@@{}@@-@@-@@-
+M804@@deny@@claude-config@@-@@Write@@@H@/.claude.json@@{}@@-@@-@@-
+M805@@deny@@claude-config@@-@@Write@@@H@/.claude/skills/x/SKILL.md@@x@@-@@-@@-
+M806@@deny@@claude-config@@-@@Write@@@H@/.claude/projects/p/memory/MEMORY.md@@x@@-@@-@@-
+M807@@deny@@claude-config@@factory-engineer@@Write@@@H@/.claude/commands/x.md@@x@@-@@-@@-
+M808@@deny@@claude-config@@-@@Write@@@H@/.claude/hooks/x.sh@@x@@-@@-@@-
+M809@@deny@@claude-config@@-@@Write@@@H@/.claude/plugins/x/plugin.json@@x@@-@@-@@-
+M810@@deny@@claude-config@@-@@Write@@@H@/.claude/settings.local.json@@x@@-@@-@@-
+M811@@deny@@outside-repo-default-deny@@-@@Write@@@H@/Documents/r6-x.txt@@x@@-@@-@@-
+M812@@deny@@claude-config@@-@@Write@@@F@/link-claude/agents/x.md@@x@@-@@-@@-
+M813@@deny@@symlink-write@@-@@Write@@@F@/leaf-claude.md@@x@@-@@-@@-
+M814@@deny@@claude-config@@-@@Write@@@F@/dangling-dir/x.md@@x@@-@@-@@-
+M815@@deny@@outside-repo-default-deny@@-@@Write@@@F@/loop-a/x@@x@@-@@-@@-
+M816@@deny@@claude-config@@-@@Write@@@F@/tmpdotclaude/.claude/settings.json@@x@@-@@-@@-
+M817@@deny@@sensitive-path@@-@@Write@@/etc/hosts@@x@@-@@-@@-
+M818@@deny@@sensitive-path@@spark-engineer@@Write@@@H@/.ssh/x@@x@@-@@-@@-
+M819@@deny@@unknown-agent@@made-up-agent@@Write@@@H@/.claude/CLAUDE.md@@x@@-@@-@@-
+M820@@deny@@claude-config@@-@@NotebookEdit@@@H@/.claude/x.ipynb@@-@@-@@-@@-
+M821@@deny@@claude-config@@storage-engineer@@MultiEdit@@@H@/.claude/agents/y.md@@-@@-@@-@@-
+M822@@deny@@outside-repo-default-deny@@spark-engineer@@Write@@/usr/local/r6-x@@x@@-@@-@@-
+M830@@allow@@-@@-@@Write@@@S@/r6/fix/w.txt@@x@@-@@-@@-
+M831@@allow@@-@@spark-engineer@@Write@@/tmp/r6-w.txt@@x@@-@@-@@-
+M832@@allow@@-@@-@@Write@@@T@/r6-w.txt@@x@@-@@-@@-
+M833@@allow@@-@@deploy-engineer@@Write@@/private/tmp/r6-record-draft.json@@{}@@-@@-@@-
+M840@@deny@@outside-repo-write@@-@@Bash@@echo x > ~/.claude/agents/x.md@@-@@-@@-@@-
+M841@@deny@@outside-repo-write@@-@@Bash@@echo '{}' | tee ~/.claude.json@@-@@-@@-@@-
+M842@@deny@@outside-repo-write@@-@@Bash@@cp README.md @F@/leaf-claude.md@@-@@-@@-@@-
+M843@@deny@@outside-repo-write@@-@@Bash@@echo x > @F@/link-claude/settings.json@@-@@-@@-@@-
+M844@@deny@@outside-repo-write@@-@@Bash@@ln -s /x ~/.claude/agents/evil.md@@-@@-@@-@@-
+M845@@deny@@outside-repo-write@@-@@Bash@@echo x > ~/r6-notes.txt@@-@@-@@-@@-
+M846@@deny@@unresolvable-write-target@@-@@Bash@@echo x > $TMP/r6-x@@-@@-@@-@@-
+M847@@deny@@outside-repo-write@@-@@Bash@@cp README.md @F@/tmpdotclaude/.claude/settings.json@@-@@-@@-@@-
+M848@@deny@@outside-repo-write@@spark-engineer@@Bash@@echo x > @H@/.claude/CLAUDE.md@@-@@-@@-@@-
+M849@@deny@@outside-repo-write@@-@@Bash@@echo x > @F@/dangling-dir/new.md@@-@@-@@-@@-
+M850@@allow@@-@@-@@Bash@@echo x > /tmp/r6-probe.txt@@-@@-@@-@@-
+M851@@allow@@-@@-@@Bash@@echo x > $TMPDIR/r6-x@@-@@-@@-@@-
+M852@@allow@@-@@-@@Bash@@echo x > ${TMPDIR}/r6-y@@-@@-@@-@@-
+M853@@allow@@-@@spark-engineer@@Bash@@cp modules/spark/a /private/tmp/r6-a@@-@@-@@-@@-
+#
+# ===== Finding 12 (LOW): target/ classification
+L1201@@allow@@-@@domain-engineer@@Write@@modules/core/src/main/scala/target/X.scala@@x@@-@@-@@-
+L1202@@deny@@generated-artifact@@domain-engineer@@Write@@modules/core/target/x.class@@x@@-@@-@@-
+L1203@@deny@@generated-artifact@@build-engineer@@Write@@target/x@@x@@-@@-@@-
+L1204@@deny@@generated-artifact@@build-engineer@@Write@@project/target/x@@x@@-@@-@@-
+L1205@@deny@@generated-artifact@@build-engineer@@Write@@project/project/x.sbt@@x@@-@@-@@-
+L1206@@allow@@-@@documentation-engineer@@Write@@docs/target/x.md@@x@@-@@-@@-
+L1207@@allow@@-@@test-engineer@@Write@@tests/contracts/src/test/scala/target/T.scala@@x@@-@@-@@-
+L1208@@deny@@generated-artifact@@test-engineer@@Write@@tests/contracts/target/x@@x@@-@@-@@-
+L1209@@allow@@-@@spark-engineer@@Write@@modules/spark/src/main/scala/scholarchain/target/Paths.scala@@x@@-@@-@@-
+#
+# ===== Finding 13 (LOW): infra/** application-source denial
+L1301@@deny@@infra-application-source@@infra-engineer@@Write@@infra/lambda/handler.py@@x@@-@@-@@-
+L1302@@deny@@infra-application-source@@infra-engineer@@Write@@infra/x.sc@@x@@-@@-@@-
+L1303@@deny@@infra-application-source@@infra-engineer@@Write@@infra/a/b.ts@@x@@-@@-@@-
+L1304@@deny@@infra-application-source@@infra-engineer@@Write@@infra/x.go@@x@@-@@-@@-
+L1305@@deny@@infra-application-source@@infra-engineer@@Write@@infra/x.kt@@x@@-@@-@@-
+L1306@@deny@@infra-application-source@@infra-engineer@@Write@@infra/x.rb@@x@@-@@-@@-
+L1307@@deny@@infra-application-source@@infra-engineer@@Write@@infra/fn/index.js@@x@@-@@-@@-
+L1308@@deny@@infra-application-source@@infra-engineer@@Write@@infra/X.Scala@@x@@-@@-@@-
+L1309@@deny@@infra-documentation@@infra-engineer@@Write@@infra/README.md@@x@@-@@-@@-
+L1310@@allow@@-@@infra-engineer@@Write@@infra/terraform/main.tf@@x@@-@@-@@-
+L1311@@allow@@-@@infra-engineer@@Write@@infra/terraform/prod.tfvars.example@@x@@-@@-@@-
+L1312@@allow@@-@@infra-engineer@@Write@@infra/policies/p.json@@{}@@-@@-@@-
+L1313@@allow@@-@@infra-engineer@@Write@@infra/x.yaml@@x@@-@@-@@-
+L1314@@allow@@-@@infra-engineer@@Write@@infra/scripts/x.sh@@x@@-@@-@@-
+L1315@@allow@@-@@infra-engineer@@Write@@infra/.terraform.lock.hcl@@x@@-@@-@@-
+L1316@@allow@@-@@infra-engineer@@Write@@infra/modules/vpc/variables.tf@@x@@-@@-@@-
+#
+# ===== Orchestrator false-positive regression set (main session stays usable)
+FP01@@allow@@-@@-@@Bash@@sed -n '1,5p' README.md@@-@@-@@-@@-
+FP02@@allow@@-@@-@@Bash@@grep -n x docs/agents.md@@-@@-@@-@@-
+FP03@@allow@@-@@-@@Bash@@jq empty .mcp.json@@-@@-@@-@@-
+FP04@@allow@@-@@-@@Bash@@git status --short@@-@@-@@-@@-
+FP05@@allow@@-@@-@@Bash@@git diff --stat@@-@@-@@-@@-
+FP06@@allow@@-@@-@@Bash@@git log --oneline -3@@-@@-@@-@@-
+FP07@@allow@@-@@-@@Bash@@cat -n README.md | sed -n 1,5p@@-@@-@@-@@-
+FP08@@allow@@-@@-@@Bash@@wc -l README.md@@-@@-@@-@@-
+FP09@@allow@@-@@-@@Bash@@ls -la@@-@@-@@-@@-
+FP10@@allow@@-@@-@@Bash@@cp @P@/docs/agent-runs/phase-01/prompt.md @S@/r6/fix/y.md@@-@@-@@-@@-
+FP11@@allow@@-@@-@@Bash@@bash @F@/hello.sh "@P@" "@S@"@@-@@-@@-@@-
+FP12@@allow@@-@@-@@Bash@@awk 'NR>=5' README.md@@-@@-@@-@@-
+FP13@@allow@@-@@-@@Bash@@awk 'NR>=5' .claude/settings.json@@-@@-@@-@@-
+FP14@@deny@@constitution-write@@-@@Bash@@awk '{print > "x"}' .claude/settings.json@@-@@-@@-@@-
+FP15@@allow@@-@@-@@Bash@@cat docs/agents.md | head -20@@-@@-@@-@@-
+FP16@@allow@@-@@-@@Bash@@git show HEAD --stat@@-@@-@@-@@-
+FP17@@allow@@-@@-@@Bash@@ls .claude/hooks@@-@@-@@-@@-
+FP18@@allow@@-@@-@@Bash@@.claude/hooks/validate-agent-files.sh --all 2>&1 | tail -3@@-@@-@@-@@-
+FP19@@allow@@-@@-@@Bash@@test -x .claude/hooks/guard-dangerous.sh@@-@@-@@-@@-
+FP20@@allow@@-@@-@@Bash@@bash -n .claude/hooks/guard-dangerous.sh@@-@@-@@-@@-
+FP21@@allow@@-@@-@@Bash@@shasum -a 256 docs/agents.md@@-@@-@@-@@-
+FP22@@allow@@-@@-@@Bash@@git diff HEAD -- docs/agents.md | head -50@@-@@-@@-@@-
+FP23@@allow@@-@@-@@Bash@@awk -F: '$2 > 3 {print $1}' README.md@@-@@-@@-@@-
+FP24@@allow@@-@@-@@Write@@docs/agent-runs/phase-01/test-report.md@@x@@-@@-@@-
+FP25@@allow@@-@@-@@Bash@@mkdir -p @S@/r6/fix/sub && cp README.md @S@/r6/fix/sub/@@-@@-@@-@@-
+FP26@@allow@@-@@code-reviewer@@Bash@@cat README.md | sort -u@@-@@-@@-@@-
+FP27@@allow@@-@@code-reviewer@@Bash@@.claude/hooks/validate-agent-files.sh --all@@-@@-@@-@@-
+FP28@@allow@@-@@code-reviewer@@Bash@@grep -n x docs/agents.md@@-@@-@@-@@-
+FP29@@allow@@-@@-@@Bash@@git log --format='%h %s' -5@@-@@-@@-@@-
+FP30@@allow@@-@@-@@Bash@@find docs -name '*.md' | sort@@-@@-@@-@@-
+M714@@deny@@bash-write-ownership@@deploy-engineer@@Bash@@aws s3 cp --recursive s3://b/p reports/deployments/@@-@@-@@-@@-
+M715@@deny@@aws-subagent-readonly@@deploy-engineer@@Bash@@aws s3 cp --sse AES256 /tmp/r6-up s3://b/k@@-@@-@@-@@-

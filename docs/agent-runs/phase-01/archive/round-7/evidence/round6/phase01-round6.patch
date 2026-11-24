@@ -1,0 +1,1268 @@
+diff --git a/.claude/agents/code-reviewer.md b/.claude/agents/code-reviewer.md
+index ae012d2..3423831 100644
+--- a/.claude/agents/code-reviewer.md
++++ b/.claude/agents/code-reviewer.md
+@@ -24,7 +24,7 @@ You own nothing else. Every other path belongs to the owner named in `docs/agent
+ ## Non-negotiable laws
+ 
+ - You have no Write or Edit tool. Your Bash goes through a strict, fail-closed read-only allowlist in `guard-dangerous.sh` (`docs/agents.md` section 5): approved inspection and validation commands only (for example `ls`, `cat`, `stat`, `grep`, `rg`, `find` without `-exec`/`-delete`, `jq` for JSON validation, `bash -n`, shellcheck, `.claude/hooks/validate-agent-files.sh --all`). Every segment of a pipeline must itself be allowlisted.
+-- Run git only through the read-only wrapper: `.claude/hooks/guard-dangerous.sh --safe-git [-C <dir>] <subcommand> [args]`. For example: `--safe-git status`, `--safe-git diff --stat`, `--safe-git log --oneline -5`, `--safe-git show HEAD --stat`, and `--safe-git remote` (names only). Raw `git` is denied because a repository's own config can make even read-only git run programs. The wrapper neutralizes this (`docs/agents.md` section 5).
++- Run git only through the read-only wrapper: `.claude/hooks/guard-dangerous.sh --safe-git [-C <dir>] <subcommand> [args]`. For example: `--safe-git status`, `--safe-git diff --stat`, `--safe-git log --oneline -5`, `--safe-git show HEAD --stat`, and `--safe-git remote` (names only). Raw `git` is denied because a repository's own config can make even read-only git run programs. The wrapper neutralizes this (`docs/agents.md` section 5). It accepts only the exact options allowlisted for each subcommand: abbreviated, unknown, output-writing, pager and external-program options are refused. `sort` and `rg` are likewise limited to exact allowlisted options (no `-o`/`--output`, `-T`, `--compress-program`, `--pre`, `-z`, `--hostname-bin`).
+ - Never use raw `git`, shell redirection, here-documents, command or process substitution, background jobs, subshells, `VAR=value` prefixes, `env`/`exec`/`eval`/`source`/`xargs`, interpreters (`python`, `python3`, `node`, `perl`, `ruby`, shells) or script execution, build tools (`sbt` in any form, `make`, `mill`, `gradle`, `mvn`), git mutations, package installs (`pip`, `npm`, `brew`, `uv`, ...), `curl`/`wget`, `sudo`, Terraform, `aws` or `docker`. The guard blocks them. Do not try to get around it.
+ - You do not run builds or tests. Build tools execute repository build code, so they are not on your allowlist. You assess tests from the exact test output the owning agent reported (command line, exit code, pass/fail counts) and from the test-marker state, which you inspect read-only (for example `ls -l` or `stat` of `.claude/.last-test-run` against the changed files from `--safe-git status`/`--safe-git diff --stat`).
+ - You report defects. You never fix them. If asked to fix a defect, report it with file, line, severity, and owner, and decline to edit.
+diff --git a/.claude/agents/deploy-engineer.md b/.claude/agents/deploy-engineer.md
+index 0713f7c..655da23 100644
+--- a/.claude/agents/deploy-engineer.md
++++ b/.claude/agents/deploy-engineer.md
+@@ -52,7 +52,7 @@ You own nothing else. Every other path belongs to the owner named in `docs/agent
+   - read-only git, only through `.claude/hooks/guard-dangerous.sh --safe-git [-C <dir>] <subcommand> [args]`, for example `--safe-git status --porcelain`, `--safe-git rev-parse HEAD`, or `--safe-git remote`. Raw `git` is denied, because a repository's own config can make read-only git run programs;
+   - `.claude/hooks/guard-dangerous.sh --sanitized-remotes`;
+   - `.claude/hooks/guard-dangerous.sh --create-record <reports/releases|deployments/...> --from <absolute scratch file>`;
+-  - read-only AWS inspection: describe/list/get, `s3 ls`, `s3` download;
++  - read-only AWS inspection: describe/list/get, `s3 ls`, `s3` download. A download's local destination (including an `s3api get-object` output file) is checked like any other write: only scratch space (`/tmp`, `$TMPDIR`) is allowed, and `reports/releases/**` and `reports/deployments/**` are never a download target. Download to scratch, then create the record with `--create-record`;
+   - approved scripts in approved environments.
+ 
+   There is no Terraform (not even `show`, `validate`, `fmt` or `version`), no Python or other interpreter, no `sbt`, no redirection, no substitution, and no other shell write. Use `Write` only to stage record content in scratch space.
+diff --git a/.claude/agents/infra-engineer.md b/.claude/agents/infra-engineer.md
+index 436a350..2a1cb12 100644
+--- a/.claude/agents/infra-engineer.md
++++ b/.claude/agents/infra-engineer.md
+@@ -12,7 +12,7 @@ You author reviewed infrastructure and the scripts that operate it. Authoring an
+ 
+ You are the only writer of:
+ 
+-- `infra/**`, for infrastructure artifacts only, including `infra/terraform/**` (`environments/**`, `modules/**`). The ownership hook denies application source (`*.scala`, `*.java`, `*.sbt`) and Markdown (`*.md`, `*.markdown`, including `infra/README.md`) under `infra/**` for every agent. No application-source or documentation ownership is implied, and no infrastructure-documentation artifact is approved. Explain infrastructure in Terraform comments, `description` attributes, and your final report; prose documentation goes to documentation-engineer under `docs/**`
++- `infra/**`, for infrastructure artifacts only, including `infra/terraform/**` (`environments/**`, `modules/**`). The ownership hook denies application source (`*.scala`, `*.sc`, `*.sbt`, `*.java`, `*.kt`, `*.kts`, `*.groovy`, `*.clj`, `*.py`, `*.js`, `*.mjs`, `*.cjs`, `*.ts`, `*.tsx`, `*.jsx`, `*.go`, `*.rb`, `*.rs`, `*.c`, `*.cc`, `*.cpp`, `*.h`, `*.cs`, `*.php`, `*.pl`, `*.swift`; Lambda or other function code belongs in a module) and Markdown (`*.md`, `*.markdown`, including `infra/README.md`) under `infra/**` for every agent. No application-source or documentation ownership is implied, and no infrastructure-documentation artifact is approved. Explain infrastructure in Terraform comments, `description` attributes, and your final report; prose documentation goes to documentation-engineer under `docs/**`
+ - `scripts/**`: planning, deployment, rollback, smoke-test, bounded-pipeline, experiment, archive, check, packaging, and cleanup scripts. Dataset scripts live under `datasets/scripts/**` (dataset-engineer)
+ - `.github/**`, including workflows that call `scripts/`
+ 
+diff --git a/.claude/commands/rollback.md b/.claude/commands/rollback.md
+index 5351bae..55ffac0 100644
+--- a/.claude/commands/rollback.md
++++ b/.claude/commands/rollback.md
+@@ -44,6 +44,6 @@ The agent MUST NOT:
+ 
+ ## Work order to issue
+ 
+-Use the deploy-engineer agent to roll back environment `<environment>` to the human-approved target `<approved-target-revision-or-release>` because `<reason / incident-id>`. Independently verify the target read-only first. Execute only `scripts/rollback.sh` and `scripts/smoke-test.sh`, then verify the restored revision read-only. Create the deployment record as a new file under `reports/deployments/` with the atomic `--create-record` helper (never overwrite a record), and return the standard report. Escalate anything outside the limits above as `STATUS: BLOCKED-ON` (human architect).
++Use the deploy-engineer agent to roll back environment `<environment>` to the human-approved target `<approved-target-revision-or-release>` because `<reason / incident-id>`. Independently verify the target read-only first. Execute only `scripts/rollback.sh` and `scripts/smoke-test.sh`, then verify the restored revision read-only. Create the deployment record as a new file under `reports/deployments/` with the exclusive-create `--create-record` helper (stage the content in scratch space first; never use `Write` on a record path and never overwrite a record), and return the standard report. Escalate anything outside the limits above as `STATUS: BLOCKED-ON` (human architect).
+ 
+ **Post-gate:** smoke tests pass on the restored revision, and the incident report (if any) is updated by `incident-responder`.
+diff --git a/.claude/commands/run-pipeline.md b/.claude/commands/run-pipeline.md
+index ac55c1a..3f9c086 100644
+--- a/.claude/commands/run-pipeline.md
++++ b/.claude/commands/run-pipeline.md
+@@ -21,6 +21,6 @@ argument-hint: <environment> <dataset-manifest-entry / snapshot> <bound>
+ 
+ ## Work order to issue
+ 
+-Use the deploy-engineer agent to run `scripts/run-bounded-pipeline.sh` in `<environment>` for `<snapshot>` with bound `<bound>`. Record dataset snapshot, run IDs, configuration, output locations, counters, and failures. Do not modify scripts, Terraform, or code. Write the run report under `reports/deployments/` and return the standard report.
++Use the deploy-engineer agent to run `scripts/run-bounded-pipeline.sh` in `<environment>` for `<snapshot>` with bound `<bound>`. Record dataset snapshot, run IDs, configuration, output locations, counters, and failures. Do not modify scripts, Terraform, or code. Create the run record as a new file under `reports/deployments/` only with the exclusive-create helper: stage the content in scratch space (`$TMPDIR` or `/tmp`), then run `.claude/hooks/guard-dangerous.sh --create-record reports/deployments/<name> --from <absolute scratch file>`. Never use `Write` or `Edit` on a record path (both are denied) and never overwrite a record. Return the standard report.
+ 
+ **Post-gate:** outputs exist at run-ID-scoped paths, counters are reported, and failed records are not discarded.
+diff --git a/.claude/hooks/enforce-ownership.sh b/.claude/hooks/enforce-ownership.sh
+index 4b9a1cd..df658a1 100755
+--- a/.claude/hooks/enforce-ownership.sh
++++ b/.claude/hooks/enforce-ownership.sh
+@@ -29,12 +29,27 @@
+ #              (deploy-engineer) and exactly reports/final-report.md
+ #              (documentation-engineer): no writer; default deny (Phase 1 B5,
+ #              SPLIT APPROVED BY HUMAN ARCHITECT - PENDING PHASE 1 RATIFICATION)
+-#   INFRA_APPSRC  application source (*.scala, *.java, *.sbt) under infra/**:
+-#              infra-engineer owns infrastructure artifacts only (decision 4)
++#   INFRA_APPSRC  application source under infra/** (round 6 list: *.scala, *.sc,
++#              *.sbt, *.java, *.kt, *.kts, *.groovy, *.clj, *.py, *.js, *.mjs,
++#              *.cjs, *.ts, *.tsx, *.jsx, *.go, *.rb, *.rs, *.c, *.cc, *.cpp,
++#              *.h, *.cs, *.php, *.pl, *.swift): infra-engineer owns
++#              infrastructure artifacts only (decision 4)
+ #   INFRA_DOCS Markdown (*.md, *.markdown) under infra/**: no infrastructure-
+ #              documentation artifact is approved, so no writer (decision 4)
+ #   UNOWNED    no ratified owner; route to orchestrator for a factory amendment
+-#   OUTSIDE    outside the project directory (not fenced unless SENSITIVE)
++#   SCRATCH    outside the project, inside a disposable scratch root (/tmp,
++#              /private/tmp, /var/folders, /private/var/folders, $TMPDIR) after
++#              symlinks are resolved: writable by the main session and every
++#              rostered agent
++#   OUTSIDE    outside the project and outside the scratch roots: default deny
++#              (round 6, finding 8); needs human approval
++#   CLAUDE_CONFIG  Claude / agent configuration outside the project: ~/.claude
++#              and everything under it (CLAUDE.md, agents, commands, settings*,
++#              hooks, skills, plugins, projects/*/memory), ~/.claude.json*,
++#              ~/.config/claude*, ~/Library/Application Support/Claude*,
++#              /Library/Application Support/ClaudeCode, $CLAUDE_CONFIG_DIR, and
++#              any other directory named .claude, even when reached through a
++#              symlink from a scratch root: never writable
+ #   SENSITIVE  outside the project and security-sensitive (~/.ssh, ~/.aws, shell rc ...)
+ #
+ # deploy-engineer records (reports/releases/**, reports/deployments/**) are
+@@ -114,9 +129,44 @@ EOF
+   printf '%s%s' "$real" "$rest"
+ }
+ 
++# resolve_links <absolute normalized path>: follow every symlink component that
++# normalize_path could not resolve (the leaf, and dangling links in the
++# not-yet-existing tail), up to 20 hops, re-normalizing each target. A link in
++# a scratch root that points at ~/.claude/CLAUDE.md or ~/.claude/agents is
++# therefore classified by what it points to (round 6, finding 8). A loop or
++# an unreadable link yields a path outside every allowed root (denied).
++resolve_links() {
++  local p="$1" hops=0 pre rest comp t changed
++  while [ "$hops" -lt 20 ]; do
++    changed=0; pre=""; rest="${p#/}"
++    while [ -n "$rest" ]; do
++      comp="${rest%%/*}"
++      if [ "$comp" = "$rest" ]; then rest=""; else rest="${rest#*/}"; fi
++      pre="$pre/$comp"
++      if [ -L "$pre" ]; then
++        t="$(readlink "$pre" 2>/dev/null)" || { printf '%s' "/nonexistent-unreadable-symlink"; return; }
++        case "$t" in /*) ;; *) t="$(dirname "$pre")/$t" ;; esac
++        [ -n "$rest" ] && t="$t/$rest"
++        p="$(normalize_path "$t" /)"; changed=1; hops=$((hops+1))
++        break
++      fi
++    done
++    [ "$changed" -eq 1 ] || { printf '%s' "$p"; return; }
++  done
++  printf '%s' "/nonexistent-symlink-loop"
++}
++
++# Build output (round 6, finding 12): only top-level target/, project/target/,
++# project/project/, modules/<module>/target/, tests/target/ and
++# tests/<suite>/target/ are generated. A source package directory named
++# "target" (for example modules/core/src/main/scala/target/X.scala) keeps its
++# module owner.
++GENERATED_RE='^(target|project/target|project/project|modules/[^/]+/target|tests/target|tests/[^/]+/target)(/|$)'
++
+ # owner_of_rel <lowercased repo-relative path>
+ owner_of_rel() {
+   local r="$1"
++  if [[ "$r" =~ $GENERATED_RE ]]; then echo GENERATED; return; fi
+   case "$r" in
+     .claude/.last-test-run) echo GENERATED ;;
+     .claude/settings.local.json) echo NOWRITER ;;
+@@ -124,7 +174,6 @@ owner_of_rel() {
+     .claude/agents/*|.claude/hooks/*|.claude/commands/*) echo factory-engineer ;;
+     .claude|.claude/*) echo UNOWNED ;;
+     .git|.git/*|.bsp/*|.metals/*|.bloop/*|.idea/*|.vscode/*|.ds_store|*/.ds_store) echo NOWRITER ;;
+-    target|target/*|*/target|*/target/*|project/project|project/project/*) echo GENERATED ;;
+     docs/agent-runs/*) echo EVIDENCE ;;
+     docs/incidents/*) echo incident-responder ;;
+     docs/*) echo documentation-engineer ;;
+@@ -143,7 +192,7 @@ owner_of_rel() {
+     datasets/*) echo dataset-engineer ;;
+     prompts/*) echo rag-engineer ;;
+     tests/*) echo test-engineer ;;
+-    infra/*.scala|infra/*.java|infra/*.sbt) echo INFRA_APPSRC ;;
++    infra/*.scala|infra/*.sc|infra/*.sbt|infra/*.java|infra/*.kt|infra/*.kts|infra/*.groovy|infra/*.clj|infra/*.py|infra/*.js|infra/*.mjs|infra/*.cjs|infra/*.ts|infra/*.tsx|infra/*.jsx|infra/*.go|infra/*.rb|infra/*.rs|infra/*.c|infra/*.cc|infra/*.cpp|infra/*.h|infra/*.cs|infra/*.php|infra/*.pl|infra/*.swift) echo INFRA_APPSRC ;;
+     infra/*.md|infra/*.markdown) echo INFRA_DOCS ;;
+     infra/*|scripts/*|.github/*) echo infra-engineer ;;
+     experiments/*|load-tests/*) echo experiment-engineer ;;
+@@ -156,9 +205,10 @@ owner_of_rel() {
+ 
+ # owner_of <path> [base-dir] -> prints owner token
+ owner_of() {
+-  local p="$1" base="${2:-$(pwd)}" proj abs rel abs_lc proj_lc home_lc
++  local p="$1" base="${2:-$(pwd)}" proj abs rel abs_lc proj_lc home_lc tmp_lc cfg_lc
+   proj="$(project_dir)"
+   abs="$(normalize_path "$p" "$base")"
++  abs="$(resolve_links "$abs")"
+   abs_lc="$(lc "$abs")"
+   proj_lc="$(lc "$proj")"
+   if [ "$abs_lc" = "$proj_lc" ]; then echo UNOWNED; return; fi
+@@ -168,15 +218,38 @@ owner_of() {
+       owner_of_rel "$rel"
+       return ;;
+   esac
++  # Outside the project (round 6, finding 8): default deny. Claude / agent
++  # configuration first, then credential and shell-startup files, then the
++  # disposable scratch roots; everything else is OUTSIDE (denied).
+   home_lc="$(lc "$(cd "$HOME" 2>/dev/null && pwd -P)")"
++  cfg_lc=""
++  [ -n "${CLAUDE_CONFIG_DIR:-}" ] && cfg_lc="$(lc "$(normalize_path "$CLAUDE_CONFIG_DIR" /)")"
++  if [ -n "$cfg_lc" ]; then
++    case "$abs_lc" in "$cfg_lc"|"$cfg_lc"/*) echo CLAUDE_CONFIG; return ;; esac
++  fi
+   case "$abs_lc" in
++    "$home_lc"/.claude|"$home_lc"/.claude/*|"$home_lc"/.claude.json|"$home_lc"/.claude.json.*|\
++    "$home_lc"/.config/claude|"$home_lc"/.config/claude/*|"$home_lc"/.config/claude-*|\
++    "$home_lc/library/application support/claude"*|"/library/application support/claudecode"|"/library/application support/claudecode/"*|\
++    */.claude|*/.claude/*)
++      echo CLAUDE_CONFIG; return ;;
+     "$home_lc"/.ssh|"$home_lc"/.ssh/*|"$home_lc"/.aws|"$home_lc"/.aws/*|"$home_lc"/.gnupg|"$home_lc"/.gnupg/*|\
+-    "$home_lc"/.claude.json|"$home_lc"/.claude/settings*.json|"$home_lc"/.config/git/*|"$home_lc"/.gitconfig|\
++    "$home_lc"/.config/git/*|"$home_lc"/.gitconfig|\
+     "$home_lc"/.zshrc|"$home_lc"/.zprofile|"$home_lc"/.zshenv|"$home_lc"/.bashrc|"$home_lc"/.bash_profile|"$home_lc"/.profile|\
+     "$home_lc"/.netrc|"$home_lc"/.git-credentials|"$home_lc"/.docker/*|"$home_lc"/library/launchagents/*|/etc/*|/private/etc/*)
+-      echo SENSITIVE ;;
+-    *) echo OUTSIDE ;;
++      echo SENSITIVE; return ;;
++  esac
++  case "$abs_lc" in
++    /tmp/?*|/private/tmp/?*|/var/folders/?*|/private/var/folders/?*) echo SCRATCH; return ;;
+   esac
++  if [ -n "${TMPDIR:-}" ]; then
++    tmp_lc="$(lc "$(normalize_path "$TMPDIR" /)")"
++    tmp_lc="${tmp_lc%/}"
++    case "$tmp_lc" in ""|/|"$home_lc"|"$proj_lc") ;; *)
++      case "$abs_lc" in "$tmp_lc"/?*) echo SCRATCH; return ;; esac ;;
++    esac
++  fi
++  echo OUTSIDE
+ }
+ 
+ deny() {
+@@ -225,7 +298,11 @@ fi
+ OWNER="$(owner_of "$FILE" "$CWD")"
+ 
+ case "$OWNER" in
+-  OUTSIDE) exit 0 ;;
++  SCRATCH) exit 0 ;;
++  OUTSIDE)
++    deny "outside-repo-default-deny" "$TOOL to $FILE by $WHO" "writes outside the repository are default-deny; only the disposable scratch roots /tmp, /private/tmp, /var/folders and \$TMPDIR are writable (round 6, finding 8)" "Write scratch output under /tmp or \$TMPDIR; any other location needs human approval through a ratified factory-engineer amendment" ;;
++  CLAUDE_CONFIG)
++    deny "claude-config" "$TOOL to $FILE by $WHO" "Claude and agent configuration outside this repository (~/.claude/** including CLAUDE.md, agents, commands, settings, hooks, skills, plugins and project memory; ~/.claude.json; any .claude directory) is a side door around the constitution and is never agent-writable, even through a symlink from a scratch root (round 6, finding 8)" "Human only; this repository's constitution changes only through factory-engineer proposals and human ratification" ;;
+   SENSITIVE)
+     deny "sensitive-path" "$TOOL to $FILE by $WHO" "credential, shell-startup, or user-level Claude settings files are never agent-writable" "Human only, outside Claude Code" ;;
+   GENERATED)
+diff --git a/.claude/hooks/format-scala.sh b/.claude/hooks/format-scala.sh
+index 747f576..0755e29 100755
+--- a/.claude/hooks/format-scala.sh
++++ b/.claude/hooks/format-scala.sh
+@@ -1,7 +1,9 @@
+ #!/usr/bin/env bash
+ # format-scala.sh - ScholarChain PostToolUse formatter for Scala writes.
+ #
+-# Wiring (.claude/settings.json): PostToolUse, matcher "Write|Edit".
++# Wiring (.claude/settings.json): PostToolUse, matcher "Write|Edit|MultiEdit|NotebookEdit"
++# (round 6, finding 14). MultiEdit carries tool_input.file_path; NotebookEdit
++# carries tool_input.notebook_path (a .ipynb file, so this hook exits 0).
+ # Standalone: format-scala.sh < hook.json    or    format-scala.sh <file.scala>
+ #
+ # Behavior:
+@@ -26,7 +28,7 @@ if [ -n "${1:-}" ]; then
+ elif [ ! -t 0 ]; then
+   INPUT="$(cat)"
+   if [ -n "$INPUT" ] && command -v jq >/dev/null 2>&1; then
+-    FILE="$(printf '%s' "$INPUT" | jq -r '.tool_input.file_path // .tool_response.filePath // empty' 2>/dev/null)"
++    FILE="$(printf '%s' "$INPUT" | jq -r '.tool_input.file_path // .tool_input.notebook_path // .tool_response.filePath // empty' 2>/dev/null)"
+   fi
+ fi
+ 
+diff --git a/.claude/hooks/guard-dangerous.sh b/.claude/hooks/guard-dangerous.sh
+index f412692..4525701 100755
+--- a/.claude/hooks/guard-dangerous.sh
++++ b/.claude/hooks/guard-dangerous.sh
+@@ -126,24 +126,102 @@ fi
+ #     is overridden to empty (a driver name outside [A-Za-z0-9._-] fails closed);
+ #   - --no-ext-diff --no-textconv (diff/log/show/diff-tree), --no-textconv
+ #     (blame/grep) and --ignore-submodules=all (status/diff/log/show) are forced;
+-#   - output-writing, pager, external-program and submodule options are refused.
+-# Canary-fixture evidence: factory-engineer Phase 1 round 3 report.
++#   - round 6 (code-reviewer finding 1): every option is checked against an
++#     EXACT per-subcommand allowlist (safe_git_args_ok below). Anything not on
++#     the list is refused, so abbreviated long options (git accepts unambiguous
++#     prefixes: `grep --open=PROG` is --open-files-in-pager and runs PROG) and
++#     unknown options fail closed. As defence in depth the wrapper also exports
++#     GIT_TEST_DISALLOW_ABBREVIATED_OPTIONS=1 (git 2.54 then refuses `--open=`
++#     itself), but the allowlist does not rely on it.
++# Canary-fixture evidence: factory-engineer Phase 1 round 3 and round 6 reports.
+ SAFE_GIT_SUBS="status diff log show blame ls-files ls-tree rev-parse grep shortlog describe cat-file merge-base name-rev rev-list diff-tree remote"
+-safe_git_arg_ok() { # $1 one argument after the subcommand; 0 = acceptable
++# sg_spec <sub>: exact option allowlist for one subcommand (round 6). Sets
++#   SG_S0  short flags without a value (may be grouped, e.g. -sb)
++#   SG_S1  short flags that take a value (attached -n5, or the next word)
++#   SG_S2  short flags with an optional ATTACHED value only (-M, -M50%, -uno)
++#   SG_L   long options, matched exactly: "--x" no value; "--x=" value attached
++#          or as the next word; "--x?" optional value, attached only
++#   SG_N   1 = a bare count -<digits> is accepted
++# Deliberately absent everywhere: --output, --ext-diff, --textconv, --filters,
++# -O/--open-files-in-pager, -f/--file, --contents, -S <revs-file> (blame),
++# --no-index, --untracked, --dirty/--broken, --show-signature, --notes,
++# --stdin, every submodule option, and every abbreviation.
++SG_DIFF_L="--patch --no-patch --raw --stat? --numstat --shortstat --summary --name-only --name-status --compact-summary --no-color --color? --no-renames --find-renames? --find-copies? --ignore-all-space --ignore-space-change --ignore-space-at-eol --ignore-blank-lines --minimal --patience --histogram --full-index --abbrev? --check --exit-code --quiet --text --unified= --diff-filter= --relative? --word-diff? --color-words? --dirstat? --no-ext-diff --no-textconv"
++SG_REV_L="--max-count= --skip= --all --branches? --tags? --remotes? --reverse --since= --until= --after= --before= --author= --committer= --grep= --all-match --invert-grep --regexp-ignore-case --extended-regexp --fixed-strings --perl-regexp --first-parent --no-merges --merges --left-right --cherry-pick --cherry-mark --boundary --topo-order --date-order --author-date-order --abbrev-commit --no-abbrev-commit --full-history --ancestry-path? --simplify-by-decoration"
++sg_spec() { # $1 subcommand; 1 = not an allowlisted subcommand
++  SG_S0=""; SG_S1=""; SG_S2=""; SG_L=""; SG_N=0
+   case "$1" in
+-    *[[:cntrl:]]*) return 1 ;;
+-    --output|--output=*|--ext-diff|--textconv|--filters|--open-files-in-pager|--open-files-in-pager=*|--submodule|--submodule=*|--ignore-submodules|--ignore-submodules=*|--recurse-submodules|--recurse-submodules=*|--exec-path|--exec-path=*|--git-dir|--git-dir=*|--work-tree|--work-tree=*|--config-env|--config-env=*|--paginate|-o) return 1 ;;
+-    --*) return 0 ;;
+-    -*O*) return 1 ;;
++    status)     SG_S0="sbvz"; SG_S2="u"
++                SG_L="--short --branch --porcelain? --long --verbose --untracked-files? --ignored? --ahead-behind --no-ahead-behind --renames --no-renames --find-renames? --show-stash --null" ;;
++    diff)       SG_S0="psuRwbzaW"; SG_S2="MCBU"; SG_L="$SG_DIFF_L --cached --staged --merge-base" ;;
++    log)        SG_S0="psuRwbzaWimc"; SG_S1="nSGL"; SG_S2="MCBU"; SG_N=1
++                SG_L="$SG_DIFF_L $SG_REV_L --oneline --graph --decorate? --no-decorate --follow --format= --pretty? --date= --source --pickaxe-all --pickaxe-regex --cc" ;;
++    show)       SG_S0="psuRwbzaWmc"; SG_S2="MCBU"
++                SG_L="$SG_DIFF_L --oneline --format= --pretty? --date= --abbrev-commit --no-abbrev-commit --decorate? --no-decorate --first-parent --cc" ;;
++    diff-tree)  SG_S0="psuRwbzaWrtmcv"; SG_S2="MCBU"
++                SG_L="$SG_DIFF_L --root --no-commit-id --cc --pretty? --format= --oneline --abbrev-commit --first-parent" ;;
++    blame)      SG_S0="ltsewpfncb"; SG_S1="L"; SG_S2="MC"
++                SG_L="--porcelain --line-porcelain --root --show-name --show-number --show-email --abbrev? --date= --incremental" ;;
++    ls-files)   SG_S0="cdmoisuktvfz"; SG_S1="x"
++                SG_L="--cached --deleted --modified --others --ignored --stage --unmerged --killed --directory --no-empty-directory --eol --deduplicate --full-name --error-unmatch --exclude-standard --exclude= --with-tree= --abbrev? --debug --sparse --format= --resolve-undo" ;;
++    ls-tree)    SG_S0="drtlz"; SG_L="--long --name-only --name-status --object-only --full-name --full-tree --abbrev? --format=" ;;
++    rev-parse)  SG_S0="q"
++                SG_L="--show-toplevel --show-prefix --show-cdup --git-dir --absolute-git-dir --git-common-dir --is-inside-work-tree --is-inside-git-dir --is-bare-repository --is-shallow-repository --show-object-format? --verify --quiet --short? --abbrev-ref? --symbolic --symbolic-full-name --all --branches? --tags? --remotes?" ;;
++    grep)       SG_S0="niIwvlLchHEGFPoqzpWar"; SG_S1="eABCm"; SG_N=1
++                SG_L="--line-number --ignore-case --word-regexp --invert-match --files-with-matches --name-only --files-without-match --count --full-name --extended-regexp --basic-regexp --fixed-strings --perl-regexp --only-matching --quiet --null --heading --break --column --show-function --function-context --and --or --not --all-match --cached --max-depth= --max-count= --context= --after-context= --before-context= --text --no-color --color? --recursive --no-recursive --threads= --exclude-standard" ;;
++    shortlog)   SG_S0="snec"; SG_S2="w"
++                SG_L="--summary --numbered --email --committer --format= --group= --all --since= --until= --no-merges --first-parent --branches? --tags?" ;;
++    describe)   SG_L="--tags --all --always --long --abbrev? --exact-match --contains --first-parent --candidates= --match= --exclude=" ;;
++    cat-file)   SG_S0="tsep" ;;
++    merge-base) SG_S0="a"; SG_L="--is-ancestor --all --octopus --independent --fork-point" ;;
++    name-rev)   SG_L="--name-only --tags --always --no-undefined --refs= --exclude= --all" ;;
++    rev-list)   SG_S1="n"; SG_N=1; SG_L="$SG_REV_L --count --oneline --parents --children" ;;
++    remote)     ;;
++    *) return 1 ;;
+   esac
+   return 0
+ }
++safe_git_args_ok() { # $1 subcommand, then its arguments; 0 = every argument is allowlisted
++  local sub="$1" a k rest c want=0 dd=0
++  shift
++  sg_spec "$sub" || return 1
++  if [ "$sub" = "remote" ] && [ "$#" -gt 0 ]; then return 1; fi
++  for a in "$@"; do
++    case "$a" in *[[:cntrl:]]*) return 1 ;; esac
++    if [ "$want" -eq 1 ]; then want=0; continue; fi   # value of the previous option
++    [ "$dd" -eq 1 ] && continue                          # after --: pathspecs
++    case "$a" in
++      --) dd=1 ;;
++      -) return 1 ;;
++      --*=*) k="${a%%=*}"
++             case " $SG_L " in *" $k= "*|*" $k? "*) ;; *) return 1 ;; esac ;;
++      --*) case " $SG_L " in
++             *" $a "*|*" $a? "*) ;;
++             *" $a= "*) want=1 ;;
++             *) return 1 ;;
++           esac ;;
++      -[0-9]*) [ "$SG_N" -eq 1 ] || return 1
++               case "${a#-}" in *[!0-9]*) return 1 ;; esac ;;
++      -?*) rest="${a#-}"
++           while [ -n "$rest" ]; do
++             c="${rest%"${rest#?}"}"; rest="${rest#?}"
++             case "$c" in [A-Za-z]) ;; *) return 1 ;; esac
++             case "$SG_S0" in *"$c"*) continue ;; esac
++             case "$SG_S2" in *"$c"*) rest=""; break ;; esac
++             case "$SG_S1" in *"$c"*) [ -z "$rest" ] && want=1; rest=""; break ;; esac
++             return 1
++           done ;;
++      *) ;;   # revision or path
++    esac
++  done
++  [ "$want" -eq 0 ]
++}
+ 
+ if [ "${1:-}" = "--safe-git" ]; then
+   shift
+   sg_die() {
+     printf 'BLOCKED by %s [safe-git]\nWhat: %s\nWhy: %s\nOwner/gate: %s\n' "$PROG" "$1" \
+-      "the read-only git wrapper accepts only [-C dir] and an allowlisted subcommand ($SAFE_GIT_SUBS; remote only bare) and refuses --output, --ext-diff, --textconv, --filters, -O/--open-files-in-pager, -o and submodule options" \
++      "the read-only git wrapper accepts only [-C dir], an allowlisted subcommand ($SAFE_GIT_SUBS; remote only bare) and that subcommand's exact allowlisted options (round 6): abbreviated, unknown, output-writing, pager, external-program and submodule options are refused" \
+       "Use an allowed form; anything else goes to the orchestrator" >&2
+     exit 64
+   }
+@@ -157,14 +235,14 @@ if [ "${1:-}" = "--safe-git" ]; then
+   shift
+   case " $SAFE_GIT_SUBS " in *" $SG_SUB "*) ;; *) sg_die "git $SG_SUB is not an allowlisted read-only subcommand" ;; esac
+   if [ "$SG_SUB" = "remote" ] && [ "$#" -gt 0 ]; then sg_die "git remote with arguments (only bare 'git remote', names only, decision 11)"; fi
+-  for sg_a in "$@"; do safe_git_arg_ok "$sg_a" || sg_die "git $SG_SUB option '$sg_a'"; done
++  safe_git_args_ok "$SG_SUB" "$@" || sg_die "git $SG_SUB $* (an option is not on the exact allowlist for git $SG_SUB)"
+   SG_GIT="$(command -v git 2>/dev/null)"
+   case "$SG_GIT" in /*) ;; *) sg_die "git is not available as an absolute path" ;; esac
+   SG_ENV=(env -i "PATH=/usr/bin:/bin:/usr/sbin:/sbin" "HOME=/dev/null" "XDG_CONFIG_HOME=/dev/null"
+     "GIT_CONFIG_NOSYSTEM=1" "GIT_CONFIG_GLOBAL=/dev/null" "GIT_PAGER=cat" "PAGER=cat"
+     "GIT_OPTIONAL_LOCKS=0" "GIT_TERMINAL_PROMPT=0" "GIT_NO_LAZY_FETCH=1" "GIT_NO_REPLACE_OBJECTS=1"
+     "GIT_ATTR_NOSYSTEM=1" "GIT_EDITOR=false" "GIT_SEQUENCE_EDITOR=false" "GIT_ASKPASS=false"
+-    "SSH_ASKPASS=false" "LC_ALL=C")
++    "SSH_ASKPASS=false" "LC_ALL=C" "GIT_TEST_DISALLOW_ABBREVIATED_OPTIONS=1")
+   SG_CFG=(-c core.pager=cat -c "pager.$SG_SUB=false" -c core.fsmonitor=false
+     -c core.hooksPath=/dev/null -c core.attributesFile=/dev/null -c core.untrackedCache=false
+     -c diff.external= -c log.showSignature=false -c gpg.program=false
+@@ -500,11 +578,16 @@ check_db() { # $1 lowercased text
+   fi
+ }
+ 
+-check_disk() { # $1 lowercased text
++check_disk_wipe() { # $1 lowercased text
+   local t="$1"
+   if has '\bmkfs(\.[a-z0-9]+)?\b|\bdd\b[^|;&]*\bof=/dev/|\bdiskutil\b[^|;&]*\b(erase|zerodisk|randomdisk|secureerase|partitiondisk|reformat|apfs[[:space:]]+delete)|\bshred\b|\bwipefs\b|\bnewfs|\bfdisk\b|>[[:space:]]*/dev/(sd|disk|rdisk|nvme|hd)|:\(\)[[:space:]]*\{|--no-preserve-root' "$t"; then
+     block "disk-wipe" "disk or filesystem wipe / fork bomb / --no-preserve-root" "irreversible host damage" "Human only, outside Claude Code"
+   fi
++}
++
++check_disk() { # $1 lowercased text
++  local t="$1"
++  check_disk_wipe "$t"
+   if has '(^|[;&|(`[:space:]])(sudo|doas)[[:space:]]' "$t"; then
+     block "privilege-escalation" "sudo/doas" "agents never escalate host privileges" "Human only"
+   fi
+@@ -513,6 +596,268 @@ check_disk() { # $1 lowercased text
+   fi
+ }
+ 
++# ---------------------------------------- round 6: quoting, escapes and globs
++# deob: the text with every quote character and backslash removed, so that
++# t'erraform' apply, \terraform apply, "terraform" "apply", cat .e''nv and
++# cat .\env read as the shell would execute them. Used only as an EXTRA layer
++# on top of the raw-text checks (which are kept unchanged).
++deob() { printf '%s' "$1" | tr -d "\"'\\\\"; }
++
++# Secret-path samples for glob matching (round 6, finding 4). A glob word that
++# could expand to one of these names is treated as a secret read.
++SECRET_SAMPLES=".env .env.local .env.production .envrc x.pem x.key x.p12 x.pfx x.jks x.keystore x.ppk id_rsa id_dsa id_ecdsa id_ed25519 .aws .ssh .gnupg secrets .secrets secret .secret x.tfstate x.tfstate.backup credentials.json credentials.csv .git-credentials .netrc .pgpass service-account.json service-account-x.json"
++# glob_words: one line per shell word that contains an UNQUOTED glob character
++# (* ? [). Quoted or backslash-escaped characters are re-escaped with a
++# backslash, so the printed word is a bash pattern with the shell's meaning.
++glob_words() {
++  printf '%s\n' "$1" | awk -v sq="'" -v dq='"' '
++  function esc(ch) { return (ch ~ /[][*?\\]/) ? "\\" ch : ch }
++  { s = $0; n = length(s); tok = ""; q = ""; have = 0; g = 0
++    for (i = 1; i <= n; i++) {
++      c = substr(s, i, 1)
++      if (q == sq) { if (c == sq) q = ""; else tok = tok esc(c); continue }
++      if (q == dq) { if (c == dq) q = ""; else if (c == "\\" && i < n) { i++; tok = tok esc(substr(s, i, 1)) } else tok = tok esc(c); continue }
++      if (c == sq || c == dq) { q = c; have = 1; continue }
++      if (c == "\\" && i < n) { i++; tok = tok esc(substr(s, i, 1)); have = 1; continue }
++      if (c ~ /[ \t;&|()<>`]/) { if (have && g) print tok; tok = ""; have = 0; g = 0; continue }
++      if (c == "*" || c == "?" || c == "[") g = 1
++      tok = tok c; have = 1
++    }
++    if (have && g) print tok }'
++}
++# glob_secret_static <pattern> -> 0 when some path component that holds a glob
++# could match a secret sample name. Shell semantics: a component that does not
++# start with a literal '.' never matches a dot-file. Components made only of
++# * and ? ("pure" wildcards) and generic "*.<ext>" components for non-secret
++# extensions are left to glob_secret_expand (real expansion), to avoid
++# blocking ordinary commands such as ls * or jq empty *.json.
++glob_secret_static() {
++  local p comp s IFS_OLD
++  p="$(lc "$1")"
++  case "$p" in "~/"*) p="${p#\~/}" ;; esac
++  IFS_OLD="$IFS"; IFS='/'
++  # shellcheck disable=SC2086
++  set -f; set -- $p; set +f
++  IFS="$IFS_OLD"
++  for comp in "$@"; do
++    case "$comp" in *[\*\?\[]*) ;; *) continue ;; esac
++    case "$comp" in *[!\*\?]*) ;; *) continue ;; esac            # pure wildcard
++    if printf '%s' "$comp" | grep -Eq '^[*?]+\.[a-z0-9]+$' && ! printf '%s' "$comp" | grep -Eq '\.(pem|key|p12|pfx|jks|keystore|ppk|tfstate|env|envrc|netrc|pgpass)$'; then continue; fi
++    comp="$(printf '%s' "$comp" | sed -E 's/\{[^}]*\}/*/g')"     # Glob-tool braces: any
++    for s in $SECRET_SAMPLES; do
++      case "$s" in .*) case "$comp" in .*|\\.*) ;; *) continue ;; esac ;; esac
++      # shellcheck disable=SC2053
++      [[ "$s" == $comp ]] && return 0
++    done
++  done
++  return 1
++}
++# glob_secret_expand <pattern> <dir>: expand the glob as the shell would (names
++# only; no file is opened) and test every match against SECRET_PATH_RE.
++glob_secret_expand() {
++  local p="$1" d="$2" m
++  case "$p" in "~/"*) p="$HOME/${p#\~/}" ;; esac
++  while IFS= read -r m; do
++    [ -n "$m" ] || continue
++    has "$SECRET_PATH_RE" "$(lc "$m")" && return 0
++  done <<EOF
++$( (cd "$d" 2>/dev/null && compgen -G "$p" 2>/dev/null | head -n 2000) )
++EOF
++  return 1
++}
++check_glob_secrets() { # $1 raw command
++  local w
++  while IFS= read -r w; do
++    [ -n "$w" ] || continue
++    case "$w" in "["|"[["|"]]") continue ;; esac
++    if glob_secret_static "$w" || glob_secret_expand "$w" "$CWD"; then
++      block "secret-read" "glob '$w' that could expand to a secret location (.env*, keys, ~/.aws, ~/.ssh, secrets/, *.tfstate, credential files) by $WHO" "globs are expanded before the command runs, so a pattern such as .en? or ~/.ss?/id_* reads the secret it matches (round 6, finding 4)" "Name the exact non-secret file; secrets are never read by agents"
++    fi
++  done <<EOF
++$(glob_words "$1")
++EOF
++}
++
++# --------------------- round 6: command-aware dangerous-command classification
++# The raw-text checks above match plain spellings. check_command_resolution
++# adds a per-segment, quote- and escape-normalised view of every command:
++#   - segments are split on unquoted ; | & ( ) and newlines ($( ... ) stays
++#     inside its word);
++#   - words are de-quoted by the tokenizer; wrappers are unwrapped: VAR=x,
++#     env (with -i/-u/-P/-C/-S), command, exec, builtin, nohup, time, nice,
++#     timeout, stdbuf, caffeinate, then/do/else/if/while/until/!, { and xargs
++#     (with its options); sh/bash/zsh/dash/ksh -c PAYLOAD, env -S PAYLOAD and
++#     eval ARGS are analysed recursively (3 levels; deeper is blocked);
++#   - the command name is reduced to its basename (/usr/bin/terraform);
++#   - FAIL CLOSED: a command name that cannot be resolved (it contains $, `,
++#     a glob or a brace) is blocked when a later word is a dangerous verb; for
++#     the dangerous families (terraform/tofu/opentofu/terragrunt, aws,
++#     diskutil) a subcommand or service/verb that cannot be resolved is
++#     blocked, as is a family command run through xargs without an explicit
++#     subcommand (xargs supplies it from stdin);
++#   - the resolved words are re-checked with the Terraform, AWS, EMR, database
++#     and disk rules, and sudo/doas are blocked however they are spelled.
++UNRESOLVED_RE='[$`*?{}]|\[.'
++DANGER_VERB_RE='^(apply|destroy|-auto-approve.*|-destroy|rb|rm|mv|sync|drop|truncate|flushall|flushdb|state|import|taint|untaint|force-unlock|run-all|push|reset|deploy|up|erase.*|zerodisk|randomdisk|secureerase|partitiondisk|reformat|(batch-)?delete.*|terminate.*|purge.*|detach.*|deregister.*|disassociate.*|remove.*|revoke.*|disable.*|schedule-key-deletion|put-.*polic.*|put-.*acl|put-public-access-block|of=/dev/.*|--no-preserve-root)$'
++split_cmd() { # one segment per line: split on unquoted ; | & ( ) and newlines
++  printf '%s\n' "$1" | awk -v sq="'" -v dq='"' '
++  { s = $0; n = length(s); seg = ""; q = ""; d = 0
++    for (i = 1; i <= n; i++) {
++      c = substr(s, i, 1)
++      if (q == sq) { if (c == sq) q = ""; seg = seg c; continue }
++      if (q == dq) { if (c == dq) q = ""; else if (c == "\\" && i < n) { seg = seg c; i++; c = substr(s, i, 1) }; seg = seg c; continue }
++      if (c == "\\" && i < n) { seg = seg c substr(s, i + 1, 1); i++; continue }
++      if (d > 0) { if (c == "(") d++; else if (c == ")") d--; seg = seg c; continue }
++      if (c == sq || c == dq) { q = c; seg = seg c; continue }
++      if (c == "$" && substr(s, i + 1, 1) == "(") { d = 1; seg = seg "$("; i++; continue }
++      if (c == "|" || c == ";" || c == "&" || c == "(" || c == ")") { print seg; seg = ""; continue }
++      seg = seg c
++    }
++    print seg }'
++}
++unresolved() { has "$UNRESOLVED_RE" "$1"; }
++cr_block() { # $1 rule, $2 what, $3 why
++  block "$1" "$2 by $WHO" "$3" "Human architect; spell the command plainly (no variables, substitutions, globs or quoting tricks in a dangerous command's name or subcommand)"
++}
++resolve_segment() { # $1 segment text, $2 depth
++  local seg="$1" depth="$2" l i n name sub verb svc via_xargs=0 xrepl="" payload w rest
++  local -a V
++  V=()
++  while IFS= read -r l; do [ -n "$l" ] && V[${#V[@]}]="$l"; done <<EOF
++$(tokenize "$seg")
++EOF
++  n=${#V[@]}; i=0
++  # Unwrap assignments and wrappers.
++  while [ "$i" -lt "$n" ]; do
++    w="${V[$i]}"
++    w="${w#"${w%%[!({]*}"}"            # leading ( or { glued to the word
++    [ -n "$w" ] || { i=$((i+1)); continue; }
++    V[$i]="$w"
++    case "$w" in
++      [A-Za-z_]*=*) case "${w%%=*}" in *[!A-Za-z0-9_]*) break ;; esac; i=$((i+1)) ;;
++      command|builtin|nohup|then|do|else|if|while|until|"!"|exec|caffeinate)
++        i=$((i+1))
++        while [ "$i" -lt "$n" ]; do case "${V[$i]}" in -v|-V) return 0 ;; -a) i=$((i+2)) ;; -*) i=$((i+1)) ;; *) break ;; esac; done ;;
++      time) i=$((i+1)); [ "${V[$i]:-}" = "-p" ] && i=$((i+1)) ;;
++      nice) i=$((i+1)); case "${V[$i]:-}" in -n) i=$((i+2)) ;; -*) i=$((i+1)) ;; esac ;;
++      timeout|gtimeout)
++        i=$((i+1))
++        while [ "$i" -lt "$n" ]; do case "${V[$i]}" in -s|-k|--signal|--kill-after) i=$((i+2)) ;; -*) i=$((i+1)) ;; *) break ;; esac; done
++        i=$((i+1)) ;;
++      stdbuf) i=$((i+1)); while [ "$i" -lt "$n" ]; do case "${V[$i]}" in -i|-o|-e) i=$((i+2)) ;; -*) i=$((i+1)) ;; *) break ;; esac; done ;;
++      env)
++        i=$((i+1))
++        while [ "$i" -lt "$n" ]; do
++          case "${V[$i]}" in
++            -S|--split-string) check_command_resolution "${V[$((i+1))]:-}" $((depth+1)); i=$((i+2)) ;;
++            -S*) check_command_resolution "${V[$i]#-S}" $((depth+1)); i=$((i+1)) ;;
++            --split-string=*) check_command_resolution "${V[$i]#*=}" $((depth+1)); i=$((i+1)) ;;
++            -u|-P|-C|--unset|--chdir) i=$((i+2)) ;;
++            -*) i=$((i+1)) ;;
++            [A-Za-z_]*=*) i=$((i+1)) ;;
++            *) break ;;
++          esac
++        done ;;
++      xargs)
++        via_xargs=1; i=$((i+1))
++        while [ "$i" -lt "$n" ]; do
++          case "${V[$i]}" in
++            -I|-J) xrepl="${V[$((i+1))]:-}"; i=$((i+2)) ;;
++            -I*|-J*) xrepl="${V[$i]#-?}"; i=$((i+1)) ;;
++            -i) xrepl="{}"; i=$((i+1)) ;;
++            -L|-n|-P|-s|-E|-d|-a|-R|-S) i=$((i+2)) ;;
++            -*) i=$((i+1)) ;;
++            *) break ;;
++          esac
++        done ;;
++      *) break ;;
++    esac
++  done
++  [ "$i" -lt "$n" ] || return 0
++  name="${V[$i]}"
++  case "$name" in "["|"[["|"]]"|"}") return 0 ;; esac
++  rest="$(lc "${V[*]:$((i+1))}")"
++  if unresolved "$name"; then
++    for w in "${V[@]:$((i+1))}"; do
++      if printf '%s\n' "$(lc "$w")" | grep -Eq -- "$DANGER_VERB_RE" || has '(^|[[:space:]])(apply|destroy|-auto-approve)([[:space:]]|$)' "$(lc "$w")"; then
++        cr_block "unresolvable-command" "command whose name cannot be resolved ('$name') followed by the dangerous word '$w'" "the guard cannot tell which program runs, so a dangerous verb after an unresolvable command name fails closed (round 6, finding 3)"
++      fi
++    done
++    return 0
++  fi
++  name="$(lc "${name##*/}")"
++  case "$name" in
++    sh|bash|zsh|dash|ksh)
++      i=$((i+1))
++      while [ "$i" -lt "$n" ]; do
++        case "${V[$i]}" in
++          -*c*) case "${V[$i]}" in --*) i=$((i+1)); continue ;; esac
++                payload="${V[$((i+1))]:-}"; check_command_resolution "$payload" $((depth+1)); return 0 ;;
++          -o|+o) i=$((i+2)) ;;
++          -*|+*) i=$((i+1)) ;;
++          *) return 0 ;;
++        esac
++      done ;;
++    eval) check_command_resolution "$(printf '%s ' "${V[@]:$((i+1))}")" $((depth+1)) ;;
++    sudo|doas)
++      cr_block "privilege-escalation" "$name" "agents never escalate host privileges" ;;
++    terraform|tofu|opentofu|terragrunt)
++      i=$((i+1)); sub=""
++      while [ "$i" -lt "$n" ]; do case "${V[$i]}" in -*) i=$((i+1)) ;; *) sub="${V[$i]}"; break ;; esac; done
++      if [ -z "$sub" ]; then
++        [ "$via_xargs" -eq 1 ] && cr_block "terraform-unresolvable" "$name run through xargs without an explicit subcommand" "xargs supplies the subcommand from stdin, so it cannot be checked (fail closed)"
++        has '(^|[[:space:]])-(auto-approve|destroy)' "$rest" && cr_block "terraform-apply-destroy" "$name with -auto-approve/-destroy" "agents never apply or destroy"
++        return 0
++      fi
++      if unresolved "$sub" || { [ -n "$xrepl" ] && case "$sub" in *"$xrepl"*) true ;; *) false ;; esac; }; then
++        cr_block "terraform-unresolvable" "$name subcommand '$sub' that cannot be resolved" "a Terraform subcommand built from variables, substitutions, globs or xargs input could be apply or destroy (fail closed)"
++      fi
++      check_terraform "$name $rest" ;;
++    aws)
++      i=$((i+1))
++      while [ "$i" -lt "$n" ]; do
++        case "${V[$i]}" in
++          --debug|--no-verify-ssl|--no-paginate|--no-sign-request|--no-cli-pager|--no-cli-auto-prompt|--cli-auto-prompt) i=$((i+1)) ;;
++          --*=*) i=$((i+1)) ;;
++          --*) i=$((i+2)) ;;
++          *) break ;;
++        esac
++      done
++      svc="${V[$i]:-}"; verb="${V[$((i+1))]:-}"
++      if [ -z "$svc" ] || [ -z "$verb" ]; then
++        [ "$via_xargs" -eq 1 ] && cr_block "aws-unresolvable" "aws run through xargs without an explicit service and operation" "xargs supplies them from stdin, so they cannot be checked (fail closed)"
++        return 0
++      fi
++      if unresolved "$svc" || unresolved "$verb" || { [ -n "$xrepl" ] && case "$svc $verb" in *"$xrepl"*) true ;; *) false ;; esac; }; then
++        cr_block "aws-unresolvable" "aws service/operation '$svc $verb' that cannot be resolved" "an AWS operation built from variables, substitutions, globs or xargs input could be destructive (fail closed)"
++      fi
++      check_aws_destructive "aws $rest"
++      check_emr_scaling "aws $rest"
++      check_secrets "aws $rest" ;;
++    diskutil)
++      for w in "${V[@]:$((i+1))}"; do
++        unresolved "$w" && cr_block "disk-wipe" "diskutil with an unresolvable argument '$w'" "disk operations built from variables or globs fail closed"
++      done
++      check_disk_wipe "diskutil $rest" ;;
++    mkfs|mkfs.*|newfs*|wipefs|fdisk|shred)
++      cr_block "disk-wipe" "$name" "irreversible host damage" ;;
++    dd) check_disk_wipe "dd $rest" ;;
++  esac
++  check_db "$name $rest"
++  return 0
++}
++check_command_resolution() { # $1 command text, $2 depth
++  local s
++  if [ "${2:-0}" -gt 3 ]; then
++    cr_block "unresolvable-command" "more than 3 nested levels of sh -c / eval / env -S" "deeply nested commands cannot be classified (fail closed)"
++  fi
++  while IFS= read -r s; do
++    case "$s" in *[![:space:]]*) resolve_segment "$s" "${2:-0}" ;; esac
++  done <<EOF
++$(split_cmd "$1")
++EOF
++}
++
+ is_danger_target() { # $1 lowercased rm/find target
+   local x="$1"
+   x="${x%/}"
+@@ -686,10 +1031,16 @@ check_aws_readonly_segment() { # uses W; subagent-only read-only AWS CLI policy
+     case "$verb" in
+       ls) return 0 ;;
+       cp)
++        # Round 6: option values (--sse AES256, --exclude x) are skipped, using
++        # the same boolean-flag list as check_aws_local_targets.
+         src=""; dst=""; i=$((i+2))
+         while [ "$i" -lt "$n" ]; do
+           tok="${W[$i]}"
+-          case "$tok" in --*) ;; *) if [ -z "$src" ]; then src="$tok"; elif [ -z "$dst" ]; then dst="$tok"; fi ;; esac
++          case "$tok" in
++            --*=*) ;;
++            --*) case "$AWS_S3_BOOL" in *" $tok "*) ;; *) i=$((i+1)) ;; esac ;;
++            *) if [ -z "$src" ]; then src="$tok"; elif [ -z "$dst" ]; then dst="$tok"; fi ;;
++          esac
+           i=$((i+1))
+         done
+         case "$src" in s3://*) case "$dst" in s3://*|"") ;; *) return 0 ;; esac ;; esac ;;
+@@ -703,18 +1054,34 @@ check_aws_readonly_segment() { # uses W; subagent-only read-only AWS CLI policy
+ }
+ 
+ # Bash write-target ownership (best effort; Write/Edit are fenced by enforce-ownership.sh).
+-check_target() { # $1 raw target token, $2 op
+-  local t="$1" op="$2" tl owner
++check_target() { # $1 raw target token, $2 op, [$3 base directory for a relative target]
++  local t="$1" op="$2" base="${3:-$CWD}" tl owner
+   tl="$(lc "$t")"
+   case "$tl" in
+-    ""|-*|/dev/null|/dev/stdout|/dev/stderr|/dev/fd/*) return 0 ;;
+-    \$tmpdir*|\${tmpdir}*|\$tmp/*|\${tmp}/*|/tmp/*|/private/tmp/*|/var/folders/*|/private/var/folders/*) return 0 ;;
+-    *\$*) block "unresolvable-write-target" "$op to '$t' by $WHO" "write targets containing unexpanded variables cannot be checked against the ownership map" "Use a literal path you own, or \$TMPDIR scratch space" ;;
++    ""|-|/dev/null|/dev/stdout|/dev/stderr|/dev/fd/*) return 0 ;;
++    -*) return 0 ;;
++  esac
++  # Round 6 (finding 8): scratch paths are no longer allowed by spelling. They
++  # go through enforce-ownership.sh --owner-of like every other path, so a
++  # symlink in a scratch root that resolves into ~/.claude (or anywhere
++  # outside the scratch roots) is caught. $TMPDIR / ${TMPDIR} are expanded
++  # with this hook's TMPDIR; $TMP and every other variable stay unresolvable
++  # (round 6 narrowing: $TMP could name any directory).
++  case "$t" in
++    "\$TMPDIR"|"\$TMPDIR/"*) t="${TMPDIR:-/tmp}/${t#\$TMPDIR}" ;;
++    "\${TMPDIR}"|"\${TMPDIR}/"*) t="${TMPDIR:-/tmp}/${t#\$\{TMPDIR\}}" ;;
++  esac
++  case "$t" in
++    *\$*|*\`*) block "unresolvable-write-target" "$op to '$t' by $WHO" "write targets containing unexpanded variables cannot be checked against the ownership map" "Use a literal path you own, or literal scratch space (/tmp, /private/tmp, /var/folders, \$TMPDIR)" ;;
+   esac
+   [ -x "$OWNERSHIP" ] || block "ownership-hook-missing" "$op to '$t'" "enforce-ownership.sh is missing or not executable; failing closed" "factory-engineer"
+-  owner="$(CLAUDE_PROJECT_DIR="$PROJ" "$OWNERSHIP" --owner-of "$t" "$CWD")"
++  owner="$(CLAUDE_PROJECT_DIR="$PROJ" "$OWNERSHIP" --owner-of "$t" "$base")"
+   case "$owner" in
+-    OUTSIDE) return 0 ;;
++    SCRATCH) return 0 ;;
++    OUTSIDE|SENSITIVE|CLAUDE_CONFIG)
++      block "outside-repo-write" "$op to '$t' (class: $owner) by $WHO" "writes outside the repository are default-deny except the disposable scratch roots /tmp, /private/tmp, /var/folders and \$TMPDIR; Claude and agent configuration (~/.claude/**, ~/.claude.json, any .claude directory) and credential or shell-startup files are never writable, even through a symlink from a scratch root (round 6, finding 8)" "Write scratch output under /tmp or \$TMPDIR; anything else needs human approval" ;;
++    deploy-engineer)
++      block "record-create-via-helper" "$op to release/deployment record path '$t' by $WHO" "records under reports/releases/** and reports/deployments/** are created only with the exclusive-create --create-record helper and are never overwritten; shell and AWS-download writes into them are denied (round 6, finding 7)" "deploy-engineer: download to scratch, then .claude/hooks/guard-dangerous.sh --create-record <reports/...> --from <scratch file>" ;;
+     "$AGENT") [ -n "$AGENT" ] && return 0 ;;
+     EVIDENCE) [ -z "$AGENT" ] && return 0 ;;
+     GENERATED)
+@@ -772,6 +1139,118 @@ check_write_targets_segment() { # $1 raw segment; uses W
+       fi ;;
+     dd)
+       i=1; while [ "$i" -lt "$n" ]; do case "${W[$i]}" in of=*) check_target "${W[$i]#of=}" "dd" ;; esac; i=$((i+1)); done ;;
++    git) check_git_output_targets ;;
++    aws) check_aws_local_targets ;;
++  esac
++}
++
++# Round 6 (finding 6): git options that write files are writes, for every
++# caller: --output=<file> (diff/log/show/format-patch/...) and every
++# abbreviation git accepts (--o, --ou, --out, --outp, ... of --output and
++# --output-directory), -o <dir|file> for format-patch and archive, and
++# format-patch without -o/--stdout (writes NNNN-*.patch into the working
++# directory). Targets are resolved against git -C <dir> when it is given and
++# go through check_target (ownership, test marker, records, outside-repo).
++GIT_OUT_RE='^--o(u(t(p(u(t(-(d(i(r(e(c(t(o(r(y)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?$'
++check_git_output_targets() { # uses W
++  local n i tok k base="$CWD" sub="" sub_i stdout=0 outdir=0
++  n=${#W[@]}
++  i=1
++  while [ "$i" -lt "$n" ]; do
++    case "${W[$i]}" in
++      -C) base="${W[$((i+1))]:-}"; case "$base" in /*) ;; *) base="$CWD/$base" ;; esac; i=$((i+2)) ;;
++      -c|--git-dir|--work-tree|--namespace|--exec-path) i=$((i+2)) ;;
++      -*) i=$((i+1)) ;;
++      *) sub="$(lc "${W[$i]}")"; break ;;
++    esac
++  done
++  [ -n "$sub" ] || return 0
++  sub_i=$i
++  i=$((sub_i+1))
++  while [ "$i" -lt "$n" ]; do
++    tok="${W[$i]}"
++    case "$tok" in
++      --) break ;;
++      --stdout) stdout=1 ;;
++      --*=*) k="${tok%%=*}"
++             if printf '%s\n' "$k" | grep -Eq -- "$GIT_OUT_RE"; then outdir=1; check_target "${tok#*=}" "git $sub ${k}=" "$base"; fi ;;
++      --*) if printf '%s\n' "$tok" | grep -Eq -- "$GIT_OUT_RE"; then outdir=1; check_target "${W[$((i+1))]:-}" "git $sub $tok" "$base"; i=$((i+1)); fi ;;
++      -o) case "$sub" in format-patch|archive) outdir=1; check_target "${W[$((i+1))]:-}" "git $sub -o" "$base"; i=$((i+1)) ;; esac ;;
++      -o?*) case "$sub" in format-patch|archive) outdir=1; check_target "${tok#-o}" "git $sub -o" "$base" ;; esac ;;
++    esac
++    i=$((i+1))
++  done
++  if [ "$sub" = "format-patch" ] && [ "$stdout" -eq 0 ] && [ "$outdir" -eq 0 ]; then
++    check_target "$base/0001-format-patch-output.patch" "git format-patch (writes NNNN-*.patch into the working directory)" "$base"
++  fi
++  if [ "$sub" = "bundle" ] && [ "$(lc "${W[$((sub_i+1))]:-}")" = "create" ]; then
++    check_target "${W[$((sub_i+2))]:-}" "git bundle create" "$base"
++  fi
++}
++
++# Round 6 (finding 7): AWS CLI commands that write local files.
++#   - aws s3 cp|mv|sync: exactly two operands are required (fail closed
++#     otherwise); a destination that is not s3:// and not '-' is a local write;
++#   - any other operation: AWS CLI positional arguments after the operation are
++#     streaming output files (s3api get-object OUTFILE, lambda invoke OUTFILE,
++#     ...), so a trailing word that is not an option value is a local write;
++#     --outfile / --output-file / --output-template-file / --output-dir values
++#     are local writes too.
++# Every local write goes through check_target: ownership, outside-repo default
++# deny, and the record rule (reports/releases/** and reports/deployments/**
++# are never written this way, by anyone).
++AWS_S3_BOOL=" --recursive --dryrun --quiet --only-show-errors --no-progress --follow-symlinks --no-follow-symlinks --no-guess-mime-type --force-glacier-transfer --ignore-glacier-warnings --exact-timestamps --size-only --delete --no-overwrite --debug --no-verify-ssl --no-paginate --no-sign-request --no-cli-pager --no-cli-auto-prompt --cli-auto-prompt "
++check_aws_local_targets() { # uses W
++  local n i svc verb tok ops=() last prev
++  n=${#W[@]}
++  i=1
++  while [ "$i" -lt "$n" ]; do
++    tok="${W[$i]}"
++    case "$tok" in
++      --debug|--no-verify-ssl|--no-paginate|--no-sign-request|--no-cli-pager|--no-cli-auto-prompt|--cli-auto-prompt) i=$((i+1)) ;;
++      --*=*) i=$((i+1)) ;;
++      --*) i=$((i+2)) ;;
++      *) break ;;
++    esac
++  done
++  svc="$(lc "${W[$i]:-}")"; verb="$(lc "${W[$((i+1))]:-}")"
++  [ -n "$svc" ] && [ -n "$verb" ] || return 0
++  i=$((i+2))
++  if [ "$svc" = "s3" ] && { [ "$verb" = "cp" ] || [ "$verb" = "mv" ] || [ "$verb" = "sync" ]; }; then
++    while [ "$i" -lt "$n" ]; do
++      tok="${W[$i]}"
++      case "$tok" in
++        --*=*) ;;
++        --*) case "$AWS_S3_BOOL" in *" $tok "*) ;; *) i=$((i+1)) ;; esac ;;
++        *) ops[${#ops[@]}]="$tok" ;;
++      esac
++      i=$((i+1))
++    done
++    if [ "${#ops[@]}" -ne 2 ]; then
++      block "aws-unresolvable-destination" "aws s3 $verb with ${#ops[@]} operand(s) by $WHO" "the local destination of an S3 transfer must be identifiable (exactly a source and a destination); otherwise it could overwrite repository files or records (round 6, finding 7; fail closed)" "Spell the transfer plainly: aws s3 $verb <src> <dst>"
++    fi
++    case "$(lc "${ops[1]}")" in s3://*|-) ;; *) check_target "${ops[1]}" "aws s3 $verb (local destination)" ;; esac
++    return 0
++  fi
++  [ "$svc" = "s3" ] && return 0              # ls, presign, mb, rb, website: no local file
++  prev=""; last=""
++  while [ "$i" -lt "$n" ]; do
++    tok="${W[$i]}"
++    case "$tok" in
++      --outfile=*|--output-file=*|--output-template-file=*|--output-dir=*) check_target "${tok#*=}" "aws $svc $verb ${tok%%=*}" ;;
++      --outfile|--output-file|--output-template-file|--output-dir) check_target "${W[$((i+1))]:-}" "aws $svc $verb $tok" ;;
++    esac
++    prev="$last"; last="$tok"
++    i=$((i+1))
++  done
++  case "$last" in ""|--*|s3://*|-) return 0 ;; esac
++  # A trailing multi-value option entry (--instance-ids i-1 i-2) is not a file;
++  # only words that look like paths (/, ., ~) are treated as output files.
++  case "$last" in */*|*.*|"~"*) ;; *) return 0 ;; esac
++  case "$prev" in
++    --no-*|--debug|--dry-run|--no-dry-run|--cli-auto-prompt) check_target "$last" "aws $svc $verb (output file)" ;;
++    --*) ;;                                   # value of an option
++    *) check_target "$last" "aws $svc $verb (output file)" ;;
+   esac
+ }
+ 
+@@ -1004,6 +1483,49 @@ is_fixed_tool() { # $1 word, $2 expected script basename; relative forms only fr
+   return 1
+ }
+ 
++# Round 6 (findings 2 and 5): exact option allowlists for sort and rg in the
++# strict fence. opts_ok <short-noarg> <short-value> <long-specs> args...
++#   short flags may be grouped; a value-taking short flag consumes the rest of
++#   the word or, if nothing is attached, the next word; long specs as in
++#   sg_spec ("--x", "--x=", "--x?"), matched exactly (no abbreviations);
++#   after "--" every word is an operand; "-" (stdin) is an operand.
++opts_ok() {
++  local s0="$1" s1="$2" L="$3" a k rest c want=0 dd=0
++  shift 3
++  for a in "$@"; do
++    if [ "$want" -eq 1 ]; then want=0; continue; fi
++    [ "$dd" -eq 1 ] && continue
++    case "$a" in
++      --) dd=1 ;;
++      -) ;;
++      --*=*) k="${a%%=*}"; case " $L " in *" $k= "*|*" $k? "*) ;; *) return 1 ;; esac ;;
++      --*) case " $L " in *" $a "*|*" $a? "*) ;; *" $a= "*) want=1 ;; *) return 1 ;; esac ;;
++      -?*) rest="${a#-}"
++           while [ -n "$rest" ]; do
++             c="${rest%"${rest#?}"}"; rest="${rest#?}"
++             case "$c" in [A-Za-z0-9.]) ;; *) return 1 ;; esac
++             case "$s0" in *"$c"*) continue ;; esac
++             case "$s1" in *"$c"*) [ -z "$rest" ] && want=1; rest=""; break ;; esac
++             return 1
++           done ;;
++      *) ;;
++    esac
++  done
++  [ "$want" -eq 0 ]
++}
++# sort: no -o/--output (writes a file), -T/--temporary-directory,
++# --compress-program (runs a program), --files0-from, --random-source; Apple
++# sort 2.3 accepts --out=, --outp=, --temp=, --compress-prog= and -uo FILE
++# (round 6 real-binary check), so only exact listed options pass.
++SORT_S0="bdfghiMnRrVcCmsuz"; SORT_S1="ktS"
++SORT_L="--ignore-leading-blanks --dictionary-order --ignore-case --general-numeric-sort --ignore-nonprinting --month-sort --human-numeric-sort --numeric-sort --random-sort --reverse --version-sort --check? --merge --stable --unique --zero-terminated --key= --field-separator= --buffer-size= --debug"
++# rg: no --pre/--pre-glob (run a preprocessor), -z/--search-zip (runs
++# decompressors), --hostname-bin (runs a program; the round 6 canary ran),
++# --hyperlink-format, -f/--file and --ignore-file (read arbitrary files).
++# ripgrep 14.1.1 rejects abbreviated long flags (round 6 real-binary check).
++RG_S0="isSwxvlcnNHIFUoqauL0pb."; RG_S1="egtTABCmMjdEr"
++RG_L="--ignore-case --smart-case --case-sensitive --word-regexp --line-regexp --invert-match --files-with-matches --files-without-match --count --count-matches --line-number --no-line-number --with-filename --no-filename --no-heading --heading --fixed-strings --multiline --multiline-dotall --only-matching --quiet --text --hidden --no-ignore --no-ignore-vcs --no-ignore-dot --no-ignore-parent --follow --files --type-list --column --vimgrep --json --null --stats --trim --byte-offset --pretty --no-messages --crlf --passthru --unrestricted --no-config --sort-files --regexp= --glob= --iglob= --type= --type-not= --max-count= --max-depth= --max-filesize= --context= --after-context= --before-context= --threads= --sort= --sortr= --color= --colors= --encoding= --replace= --context-separator= --field-match-separator= --path-separator= --engine= --max-columns="
++
+ strict_segment_ok() { # $1 mode; uses R (words, no wrapper stripping); 0 = allowed
+   local mode="$1" n cmd joined all i tok
+   n=${#R[@]}
+@@ -1015,15 +1537,11 @@ strict_segment_ok() { # $1 mode; uses R (words, no wrapper stripping); 0 = allow
+     ls|cat|head|tail|wc|grep|egrep|fgrep|stat|diff|cmp|du|pwd|echo|printf|true|false|test|"["|basename|dirname|realpath|cut|nl|comm|shasum|sha256sum|md5|md5sum|cksum|od|hexdump|strings|column|which|shellcheck)
+       return 0 ;;
+     sort)
+-      for tok in "${R[@]:1}"; do
+-        case "$tok" in -o*|--output*|--compress-program*|-T*|--temporary-directory*) return 1 ;; esac
+-      done
+-      return 0 ;;
++      opts_ok "$SORT_S0" "$SORT_S1" "$SORT_L" "${R[@]:1}"
++      return ;;
+     rg)
+-      for tok in "${R[@]:1}"; do
+-        case "$tok" in --pre|--pre=*|--pre-glob*|--search-zip) return 1 ;; --*) ;; -*z*) return 1 ;; esac
+-      done
+-      return 0 ;;
++      opts_ok "$RG_S0" "$RG_S1" "$RG_L" "${R[@]:1}"
++      return ;;
+     find)
+       has '(^|[[:space:]])-(exec|execdir|ok|okdir|delete|fprint|fprint0|fprintf|fls)([[:space:]]|$)' "$all" && return 1
+       return 0 ;;
+@@ -1048,9 +1566,10 @@ strict_segment_ok() { # $1 mode; uses R (words, no wrapper stripping); 0 = allow
+     [ "${R[2]:-}" = "-C" ] && i=4
+     [ "$i" -lt "$n" ] || return 1
+     case " $SAFE_GIT_SUBS " in *" ${R[$i]} "*) ;; *) return 1 ;; esac
+-    if [ "${R[$i]}" = "remote" ] && [ "$((i+1))" -lt "$n" ]; then return 1; fi
+-    for tok in "${R[@]:$((i+1))}"; do safe_git_arg_ok "$tok" || return 1; done
+-    return 0
++    # Round 6 (finding 1): the same exact per-subcommand allowlist the wrapper
++    # applies at run time.
++    safe_git_args_ok "${R[$i]}" "${R[@]:$((i+1))}"
++    return
+   fi
+   if [ "$mode" = "deploy" ] && is_fixed_tool "$cmd" guard-dangerous.sh && [ "${R[1]:-}" = "--create-record" ]; then
+     [ "$n" -eq 5 ] && [ "${R[3]}" = "--from" ] || return 1
+@@ -1123,6 +1642,16 @@ case "$TOOL" in
+     if has "$SECRET_PATH_RE" "$(lc "$paths")"; then
+       block "secret-read" "$TOOL of '$paths' by $WHO" "secret files (.env*, keys, ~/.aws, ~/.ssh, secrets/, *.tfstate, credentials) are never read by agents; test deny rules only with harmless fixtures" "Human"
+     fi
++    # Round 6 (finding 4): Read and Grep open file contents, so a glob in their
++    # path or glob field that could match a secret name is denied as well.
++    if [ "$TOOL" != "Glob" ]; then
++      while IFS= read -r gp; do
++        [ -n "$gp" ] || continue
++        case "$gp" in *[\*\?\[]*) glob_secret_static "$gp" && block "secret-read" "$TOOL with glob '$gp' that could match a secret location by $WHO" "secret files are never read by agents; a glob such as .en? or *.pem reads what it matches (round 6, finding 4)" "Human" ;; esac
++      done <<EOF
++$paths
++EOF
++    fi
+     # Decision 11: .git/config and FETCH_HEAD hold raw remote URLs; subagents never read them.
+     if [ -n "$AGENT" ] && has '(^|/)\.git(/(config|fetch_head))?/?$|(^|/)\.git/(config|fetch_head)' "$(lc "$paths")"; then
+       block "git-remote-url-exposure" "$TOOL of '$paths' by $WHO" "repository git config and FETCH_HEAD can contain credential-bearing remote URLs (Phase 1 decision 11)" "Use '.claude/hooks/guard-dangerous.sh --sanitized-remotes', or ask the human"
+@@ -1149,6 +1678,50 @@ check_emr_scaling "$CMD_LC"
+ check_db "$CMD_LC"
+ check_disk "$CMD_LC"
+ check_git_whole "$CMD_LC"
++# 1b. Round 6 (findings 3 and 4): the same rules on the text with quotes and
++#     backslashes removed (t'erraform' apply, \terraform apply, cat .e''nv,
++#     cat .\env), unresolvable expansions before apply/destroy anywhere in
++#     the text, globs that could expand to secrets, and the command-aware,
++#     fail-closed per-segment classification.
++CMD_DEOB="$(deob "$CMD_LC")"
++if [ "$CMD_DEOB" != "$CMD_LC" ]; then
++  CONTEXT="(quotes and backslashes removed) "
++  if has "$SECRET_PATH_RE" "$CMD_DEOB"; then
++    block "secret-read" "command or path referencing a secret location once quotes and backslashes are removed (.env*, keys, ~/.aws, ~/.ssh, secrets/, *.tfstate, credential files)" "quoting or escaping does not change which file the shell opens; secrets are never read by agents" "Human; security changes escalate to the human architect"
++  fi
++  check_terraform "$CMD_DEOB"
++  check_aws_destructive "$CMD_DEOB"
++  check_emr_scaling "$CMD_DEOB"
++  check_db "$CMD_DEOB"
++  check_disk_wipe "$CMD_DEOB"
++  check_git_whole "$CMD_DEOB"
++  CONTEXT=""
++fi
++# Variable references spliced into a word (cat .e${X}nv, terra${X}form apply):
++# the same rules on the de-quoted text with every $NAME / ${...} removed.
++CMD_NOVAR="$(printf '%s' "$CMD_DEOB" | sed -E 's/\$\{[^}]*\}//g; s/\$[a-z_][a-z0-9_]*//g; s/\$[0-9@*#?$!-]//g')"
++if [ "$CMD_NOVAR" != "$CMD_DEOB" ]; then
++  CONTEXT="(variable references removed) "
++  if has "$SECRET_PATH_RE" "$CMD_NOVAR"; then
++    block "secret-read" "path that spells a secret location once variable references are removed (for example .e\${X}nv)" "a variable spliced into a path can expand to nothing; secrets are never read by agents (round 6, finding 4)" "Human; name the exact non-secret file"
++  fi
++  check_terraform "$CMD_NOVAR"
++  check_aws_destructive "$CMD_NOVAR"
++  check_db "$CMD_NOVAR"
++  check_disk_wipe "$CMD_NOVAR"
++  CONTEXT=""
++fi
++# ANSI-C quoting with numeric or control escapes ($'\x74erraform', $'\056env')
++# can spell any command or path and is not decoded here: fail closed.
++if has "\\\$'[^']*\\\\([xuUc]|[0-7])" "$CMD"; then
++  block "obfuscated-exec" "ANSI-C quoting with hex, octal, unicode or control escapes (\$'\\x..') by $WHO" "such escapes can spell any command or secret path and are not decoded by the guard (round 6, fail closed)" "Spell the command and its paths plainly"
++fi
++if has '(\$|`)[^[:space:]]*([[:space:]]+[^[:space:]]+)*[[:space:]]+(apply|destroy|-auto-approve[^[:space:]]*)([[:space:]]|$)' "$CMD_DEOB" \
++   || has '(\$|`)[^[:space:]]*[[:space:]]+s3[[:space:]]+(rb|rm|mv)([[:space:]]|$)|(\$|`)[^[:space:]]*[[:space:]]+[a-z0-9-]+[[:space:]]+(batch-)?(delete|terminate|purge|detach|deregister)-' "$CMD_DEOB"; then
++  block "unresolvable-command" "an expansion (\$VAR, \$(...), backticks) followed later by apply/destroy/-auto-approve or a destructive AWS verb, by $WHO" "the guard cannot tell which program the expansion names, so this fails closed (round 6, finding 3)" "Human architect; spell the command plainly"
++fi
++check_glob_secrets "$CMD"
++check_command_resolution "$CMD" 0
+ if [ "$IS_SUB" -eq 1 ] && has '\.git/(config|fetch_head)' "$CMD_LC"; then
+   block "git-remote-url-exposure" "shell access to .git/config or .git/FETCH_HEAD by $WHO" "these files can contain credential-bearing remote URLs; raw URLs are never shown to agents (Phase 1 decision 11)" "Use '.claude/hooks/guard-dangerous.sh --sanitized-remotes', or ask the human"
+ fi
+@@ -1163,10 +1736,10 @@ fi
+ #      print | "cmd") or calls system() (added in round 3);
+ #    - inside nested shells (sh/bash -c, eval, xargs, ssh, su -c, script -c,
+ #      watch, parallel) quoted payloads are scanned too (added in round 3).
+-WRITEISH='(>|\btee\b|\bcp\b|\bmv\b|\brm\b|\bperl\b|\btruncate\b|\btouch\b|\bln\b|\binstall\b|\bdd\b|\bchmod\b|\brsync\b|\bunlink\b|python3?[[:space:]]+-c|python3?[[:space:]]+-[[:space:]]|node[[:space:]]+-e|ruby[[:space:]]+-e|--in-place|\bgit\b([[:space:]]+(-c[[:space:]]+[^[:space:]]+|--?[a-z][^[:space:]]*))*[[:space:]]+(checkout|restore|apply|am|mv|rm|stash|reset|clean|update-index)\b)'
++WRITEISH='(>|\btee\b|\bcp\b|\bmv\b|\brm\b|\bperl\b|\btruncate\b|\btouch\b|\bln\b|\binstall\b|\bdd\b|\bchmod\b|\brsync\b|\bunlink\b|python3?[[:space:]]+-c|python3?[[:space:]]+-[[:space:]]|node[[:space:]]+-e|ruby[[:space:]]+-e|--in-place|\bgit\b([[:space:]]+(-c[[:space:]]+[^[:space:]]+|--?[a-z][^[:space:]]*))*[[:space:]]+(checkout|restore|apply|am|mv|rm|stash|reset|clean|update-index)\b|\bgit\b[^|;&]*[[:space:]]--o(u(t(p(u(t(-(d(i(r(e(c(t(o(r(y)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?(=|[[:space:]]|$)|\bgit\b[^|;&]*[[:space:]](format-patch|archive|bundle)\b|\bget-object\b)'
+ SED_INPLACE_RE='\bg?sed\b[^|;&]*[[:space:]](-[a-z]*i|-[a-z]*f|--in-place|--file)'
+ SED_WCMD_RE='(^|[[:space:];{}!$0-9/"'"'"']|/[gpim0-9]*)[we]([[:space:];}"'"'"']|$)'
+-AWK_WRITE_RE='>|\bsystem[[:space:]]*\(|\|[[:space:]]*getline|print[f]?[^;}]*\|'
++AWK_WRITE_RE='\bprint[f]?\b[^;}]*>|\bsystem[[:space:]]*\(|\|[[:space:]]*getline|\bprint[f]?\b[^;}]*\|'
+ NESTED_SHELL_RE='(^|[^a-z0-9_.-])((ba|z|da|k)?sh[[:space:]]+(-[a-z]+[[:space:]]+)*-[a-z]*c|eval|xargs|watch|parallel|ssh|su[[:space:]][^|;&]*-c|script[[:space:]][^|;&]*-c)([[:space:]]|$)'
+ write_op_in() { # $1 text with quoted spans removed, $2 full text (quotes kept); 0 = write op present
+   has "$WRITEISH" "$1" && return 0
+@@ -1174,7 +1747,9 @@ write_op_in() { # $1 text with quoted spans removed, $2 full text (quotes kept);
+     has "$SED_INPLACE_RE" "$1" && return 0
+     has "$SED_WCMD_RE" "$2" && return 0
+   fi
+-  if has '\b[gmn]?awk\b' "$1" && has "$AWK_WRITE_RE" "$2"; then return 0; fi
++  # Round 6: only the text after the awk word is searched, and '>' counts only
++  # after print/printf (awk 'NR>=5' FILE is a comparison, not a write).
++  if has '\b[gmn]?awk\b' "$1" && has "$AWK_WRITE_RE" "${2#*awk}"; then return 0; fi
+   return 1
+ }
+ CMD_STRIPPED="$(strip_devnull "$(normalize_redirs "$CMD_LC")")"
+diff --git a/.claude/hooks/validate-agent-files.sh b/.claude/hooks/validate-agent-files.sh
+index 746b052..d9b1141 100755
+--- a/.claude/hooks/validate-agent-files.sh
++++ b/.claude/hooks/validate-agent-files.sh
+@@ -30,7 +30,8 @@ else
+   INPUT="$(cat)"
+   if [ -n "$INPUT" ]; then
+     MODE="hook"
+-    FILE="$(printf '%s' "$INPUT" | jq -r '.tool_input.file_path // empty' 2>/dev/null)"
++    # Round 6 (finding 14): MultiEdit uses file_path, NotebookEdit notebook_path.
++    FILE="$(printf '%s' "$INPUT" | jq -r '.tool_input.file_path // .tool_input.notebook_path // empty' 2>/dev/null)"
+   fi
+ fi
+ 
+@@ -150,7 +151,23 @@ if [ -f .claude/hooks/enforce-ownership.sh ]; then
+     ok "reports/** split (B5, approved, pending Phase 1 ratification): reports/releases/** + reports/deployments/** -> deploy-engineer, exactly reports/final-report.md -> documentation-engineer (ordered between them and the catch-all), all else default-deny"
+   else bad "reports/** ownership rows in enforce-ownership.sh do not match the approved B5 split (dep=$L_DEP doc=$L_DOC all=$L_ALL rows=$N_RPT)"; fi
+   grep -q 'deny "record-immutable"' "$EO" && ok "deploy-engineer records are create-only (record-immutable)" || bad "enforce-ownership.sh lacks the deploy-engineer create-only record rule"
+-  grep -Eq 'infra/\*\.scala\|infra/\*\.java\|infra/\*\.sbt\) echo INFRA_APPSRC' "$EO" && ok "application source under infra/** is denied (decision 4)" || bad "infra/** application-source denial missing"
++  # Round 6 (finding 13): the INFRA_APPSRC row must list every required source extension.
++  APPSRC_ROW="$(grep -E '^ *infra/\*\.[a-z]+(\|infra/\*\.[a-z]+)*\) echo INFRA_APPSRC ;;$' "$EO" | head -n 1)"
++  APPSRC_MISSING=""
++  for ext in scala sc sbt java kt kts py js ts go rb; do
++    case "$APPSRC_ROW" in *"infra/*.$ext|"*|*"infra/*.$ext)"*) ;; *) APPSRC_MISSING="$APPSRC_MISSING $ext" ;; esac
++  done
++  if [ -n "$APPSRC_ROW" ] && [ -z "$APPSRC_MISSING" ]; then ok "application source under infra/** is denied (decision 4; round 6 list incl. .sc .kt .py .js .ts .go .rb)"
++  else bad "infra/** application-source denial missing or incomplete (missing:${APPSRC_MISSING:- row})"; fi
++  # Round 6 (finding 12): build output is classified by exact build-output roots only.
++  if grep -Fq "GENERATED_RE='^(target|project/target|project/project|modules/[^/]+/target|tests/target|tests/[^/]+/target)(/|\$)'" "$EO" \
++     && ! grep -Eq '^ *[^#]*\*/target/\*' "$EO"; then ok "target/ classification limited to build-output roots (round 6)"
++  else bad "enforce-ownership.sh target/ classification is not limited to build-output roots (a */target/* row would override module ownership)"; fi
++  # Round 6 (finding 8): writes outside the repository are default-deny.
++  for must in 'deny "outside-repo-default-deny"' 'deny "claude-config"' 'SCRATCH) exit 0 ;;' 'echo CLAUDE_CONFIG; return ;;' 'resolve_links()' 'abs="$(resolve_links "$abs")"'; do
++    grep -Fq -- "$must" "$EO" && ok "outside-repo default deny (round 6): $must" || bad "enforce-ownership.sh lacks round 6 outside-repo rule: $must"
++  done
++  if grep -Eq '^ *OUTSIDE\) exit 0 ;;' "$EO"; then bad "enforce-ownership.sh allows OUTSIDE writes (round 6 requires default deny)"; fi
+   grep -Eq '^ *infra/\*\.md\|infra/\*\.markdown\) echo INFRA_DOCS ;;$' "$EO" && grep -q 'deny "infra-documentation"' "$EO" && ok "Markdown under infra/** is denied (decision 4; no infra documentation approved)" || bad "infra/** Markdown denial missing"
+ fi
+ 
+@@ -195,6 +212,29 @@ if [ -f "$G" ]; then
+               'block "record-overwrite-risk"'; do
+     grep -Fq -- "$must" "$G" && ok "guard has (round 3): $must" || bad "guard is missing round 3 rule: $must"
+   done
++  # Phase 1 round 6: exact option allowlists, command-aware classification,
++  # glob/quote-aware secret detection, git/aws local-write targets.
++  for must in 'safe_git_args_ok() {' \
++              'safe_git_args_ok "$SG_SUB" "$@" || sg_die' \
++              'safe_git_args_ok "${R[$i]}" "${R[@]:$((i+1))}"' \
++              '"GIT_TEST_DISALLOW_ABBREVIATED_OPTIONS=1"' \
++              'opts_ok "$SORT_S0" "$SORT_S1" "$SORT_L" "${R[@]:1}"' \
++              'opts_ok "$RG_S0" "$RG_S1" "$RG_L" "${R[@]:1}"' \
++              'check_command_resolution "$CMD" 0' \
++              'check_glob_secrets "$CMD"' \
++              'CMD_DEOB="$(deob "$CMD_LC")"' \
++              'git) check_git_output_targets ;;' \
++              'aws) check_aws_local_targets ;;' \
++              'block "outside-repo-write"' \
++              'block "record-create-via-helper"'; do
++    grep -Fq -- "$must" "$G" && ok "guard has (round 6): $must" || bad "guard is missing round 6 rule: $must"
++  done
++  for bad_opt in -- '--output' '--pre' '--hostname-bin' '--search-zip' '--compress-program' '--temporary-directory' '--open-files-in-pager' '--ext-diff' '--textconv' '--no-index' '--untracked'; do
++    [ "$bad_opt" = "--" ] && continue
++    if grep -E '^(SG_DIFF_L|SG_REV_L|SORT_L|RG_L)=|^ *SG_L=' "$G" | grep -Eq -- "[\" ]${bad_opt}[=?\" ]"; then bad "an exact option allowlist contains the forbidden option $bad_opt"; fi
++  done
++  ok "exact option allowlists checked for forbidden options (--output, --pre, --hostname-bin, --search-zip, --compress-program, --temporary-directory, --open-files-in-pager, --ext-diff, --textconv, --no-index, --untracked)"
++  if grep -Eq '^ *\\\$tmpdir\*\|.*\\\$tmp/\*' "$G"; then bad "guard still allows \$TMP/ write targets by spelling"; fi
+   if awk '/^strict_segment_ok\(\)/{f=1} f && /^    git\)/{g=1; next} g{print; exit}' "$G" | grep -Eq '^[[:space:]]*#|^[[:space:]]*return 1 ;;'; then
+     if awk '/^strict_segment_ok\(\)/{f=1} f && /^    git\)/{g=1; next} g && /return 0/{print "ALLOW"; exit} g && /return 1 ;;/{exit}' "$G" | grep -q ALLOW; then
+       bad "strict fence allows raw git (round 3 requires --safe-git)"
+@@ -238,6 +278,11 @@ if jq empty .claude/settings.json >/dev/null 2>&1; then
+   wired PreToolUse 'Write' enforce-ownership.sh && wired PreToolUse 'Edit' enforce-ownership.sh && ok "PreToolUse Write|Edit -> enforce-ownership.sh" || bad "ownership fence not wired"
+   wired PostToolUse 'Write' format-scala.sh && wired PostToolUse 'Edit' format-scala.sh && ok "floor: PostToolUse Write|Edit -> format-scala.sh" || bad "floor: formatter not wired"
+   wired PostToolUse 'Write' validate-agent-files.sh && ok "PostToolUse Write|Edit -> validate-agent-files.sh" || bad "validator not wired"
++  # Round 6 (finding 14): the PostToolUse hooks also cover MultiEdit and NotebookEdit.
++  for tl in MultiEdit NotebookEdit; do
++    wired PostToolUse "^(.*\\|)?$tl(\\|.*)?\$" format-scala.sh && wired PostToolUse "^(.*\\|)?$tl(\\|.*)?\$" validate-agent-files.sh \
++      && ok "PostToolUse $tl -> format-scala.sh and validate-agent-files.sh (round 6)" || bad "PostToolUse formatter/validator not wired for $tl"
++  done
+   wired Stop '' verify-tests-ran.sh && ok "floor: Stop -> verify-tests-ran.sh" || bad "floor: Stop test gate not wired"
+   wired SubagentStop '' verify-tests-ran.sh && ok "floor: SubagentStop -> verify-tests-ran.sh" || bad "floor: SubagentStop test gate not wired"
+   DENY="$(jq -r '.permissions.deny // [] | .[]' .claude/settings.json)"
+diff --git a/.claude/hooks/verify-tests-ran.sh b/.claude/hooks/verify-tests-ran.sh
+index c8d7934..3ce2ec5 100755
+--- a/.claude/hooks/verify-tests-ran.sh
++++ b/.claude/hooks/verify-tests-ran.sh
+@@ -19,7 +19,10 @@
+ # "Relevant source" (working tree vs HEAD, tracked or untracked, gitignored
+ # files excluded by git):
+ #   *.scala *.sc *.sbt *.java, project/**, .scalafmt.conf, modules/**, tests/**
+-#   excluding target/, project/project/, project/target/, .bsp/ .metals/ .bloop/.
++#   excluding only build output (round 6): target/, project/target/,
++#   project/project/, modules/<module>/target/, tests/target/,
++#   tests/<suite>/target/, and .bsp/ .metals/ .bloop/. A source package
++#   directory named "target" is still relevant source.
+ #   Control-plane and documentation edits (CLAUDE.md, docs/**, .claude/**,
+ #   .mcp.json, README.md) are NOT source and never trigger the gate.
+ #
+@@ -65,9 +68,16 @@ EVENT="$(jqr '.hook_event_name // empty')"
+ AGENT="$(jqr '.agent_type // empty')"
+ ACTIVE="$(jqr '.stop_hook_active // false')"
+ 
++# Round 6 (finding 12): only build-output directories are excluded (top-level
++# target/, project/target/, project/project/, modules/<module>/target/,
++# tests/target/, tests/<suite>/target/), the same set enforce-ownership.sh
++# classifies as GENERATED. Source in a package directory named "target" (for
++# example modules/core/src/main/scala/target/X.scala) is relevant source.
++GENERATED_RE='^(target|project/target|project/project|modules/[^/]+/target|tests/target|tests/[^/]+/target)(/|$)'
+ is_relevant() {
++  if [[ "$1" =~ $GENERATED_RE ]]; then return 1; fi
+   case "$1" in
+-    target|target/*|*/target/*|project/project/*|project/target/*|.bsp/*|.metals/*|.bloop/*) return 1 ;;
++    .bsp/*|.metals/*|.bloop/*) return 1 ;;
+   esac
+   case "$1" in
+     *.scala|*.sc|*.sbt|*.java|project/*|.scalafmt.conf|modules/*|tests/*) return 0 ;;
+diff --git a/.claude/settings.json b/.claude/settings.json
+index 62a7b0a..7211e8e 100644
+--- a/.claude/settings.json
++++ b/.claude/settings.json
+@@ -182,7 +182,7 @@
+     ],
+     "PostToolUse": [
+       {
+-        "matcher": "Write|Edit",
++        "matcher": "Write|Edit|MultiEdit|NotebookEdit",
+         "hooks": [
+           { "type": "command", "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/format-scala.sh", "timeout": 60 },
+           { "type": "command", "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/validate-agent-files.sh", "timeout": 60 }
+diff --git a/docs/agents.md b/docs/agents.md
+index ae7bbb2..bb0b5c6 100644
+--- a/docs/agents.md
++++ b/docs/agents.md
+@@ -71,7 +71,7 @@ Paths are repository-relative and matched case-insensitively. The first matching
+ | `modules/services/**` | service-engineer | Includes API tests |
+ | `tests/**` (`contracts/`, `integration/`, `end-to-end/`, `adversarial/`) | test-engineer | Cross-module test territory only (B1) |
+ | `datasets/**` (incl. `datasets/scripts/**`, manifest, schemas, samples, license records) | dataset-engineer | Download, sampling, checksum scripts (B4) |
+-| `infra/**` (incl. `infra/terraform/**`) | infra-engineer | Infrastructure artifacts only. Application source (`*.scala`, `*.java`, `*.sbt`) and Markdown (`*.md`, `*.markdown`, including `infra/README.md`) under `infra/**` are denied for every agent (decision 4). No infrastructure-documentation artifact is approved. Authoring only, never applying |
++| `infra/**` (incl. `infra/terraform/**`) | infra-engineer | Infrastructure artifacts only. Application source (round 6 list: `*.scala`, `*.sc`, `*.sbt`, `*.java`, `*.kt`, `*.kts`, `*.groovy`, `*.clj`, `*.py`, `*.js`, `*.mjs`, `*.cjs`, `*.ts`, `*.tsx`, `*.jsx`, `*.go`, `*.rb`, `*.rs`, `*.c`, `*.cc`, `*.cpp`, `*.h`, `*.cs`, `*.php`, `*.pl`, `*.swift`) and Markdown (`*.md`, `*.markdown`, including `infra/README.md`) under `infra/**` are denied for every agent (decision 4). Everything else under `infra/**` stays writable by infra-engineer, for example `*.tf`, `*.tfvars` examples, `*.hcl` (including `.terraform.lock.hcl`), JSON/YAML policy and configuration files, and shell scripts. No infrastructure-documentation artifact is approved. Authoring only, never applying |
+ | `scripts/**`, `.github/**` (incl. workflows) | infra-engineer | B4, B7. Authoring only, never applying |
+ | `reports/releases/**`, `reports/deployments/**` | deploy-engineer | Operational release manifest, deployment records, verification evidence (decision 6). **Create-only**: a record is created once, only through the exclusive-create `--create-record` helper (section 5; limitations stated there). An existing record is never overwritten or edited. `Write`/`Edit` to these paths are denied (round 3) |
+ | `reports/final-report.md` (this exact file only; no glob) | documentation-engineer | Final report (decision 6; README Phase 17 path). **B5 split approved by the human architect, PENDING PHASE 1 RATIFICATION** |
+@@ -80,9 +80,13 @@ Paths are repository-relative and matched case-insensitively. The first matching
+ | `docs/incidents/**` | incident-responder | Incident reports and rollback recommendations |
+ | `README.md`, `docs/**` (all else, incl. `docs/tool-versions.md`) | documentation-engineer | Release notes, overview and demo documentation (decision 6); the final report itself is `reports/final-report.md` (row above). Never `docs/agents.md` or `docs/agent-runs/**` |
+ | `LICENSE` | human | Legal baseline. No agent writer (B9) |
+-| `target/`, `**/target/**`, `project/project/**` | none (generated) | Build output |
++| `target/`, `project/target/`, `project/project/`, `modules/<module>/target/`, `tests/target/`, `tests/<suite>/target/` | none (generated) | Build output only (round 6, finding 12). The rule is checked before the module rows but matches only these build-output roots, so a source package directory named `target` (for example `modules/core/src/main/scala/target/X.scala`) keeps its module owner. `verify-tests-ran.sh` uses the same set |
+ | `.git/**`, `.bsp/`, `.metals/`, `.bloop/`, `.idea/`, `.vscode/` | none | VCS and IDE state |
+-| anything else | unowned | Default deny. Route a factory amendment |
++| anything else in the repository | unowned | Default deny. Route a factory amendment |
++| Outside the repository: `/tmp/**`, `/private/tmp/**`, `/var/folders/**`, `/private/var/folders/**`, `$TMPDIR/**` (after symlinks are resolved) | any rostered agent and the main session (`SCRATCH`) | Disposable scratch space only (round 6, finding 8) |
++| Outside the repository: Claude and agent configuration: `~/.claude` and everything under it (`CLAUDE.md`, `agents/**`, `commands/**`, `settings*.json`, hooks, skills, plugins, `projects/*/memory/**`), `~/.claude.json*`, `~/.config/claude*`, `~/Library/Application Support/Claude*`, `/Library/Application Support/ClaudeCode/**`, `$CLAUDE_CONFIG_DIR`, any other directory named `.claude` | none (`CLAUDE_CONFIG`) | Never writable, also not through a symlink from a scratch root (round 6, finding 8). Human only |
++| Outside the repository: credential and shell-startup files (`~/.ssh`, `~/.aws`, `~/.gnupg`, `~/.gitconfig`, shell rc files, `~/.netrc`, `~/.docker/**`, `/etc/**`) | none (`SENSITIVE`) | Never writable |
++| Outside the repository: everything else | none (`OUTSIDE`) | Default deny (round 6, finding 8). Previously allowed. A new location needs human approval through a ratified amendment |
+ 
+ ### Boundary resolutions (human decisions, `prompt.md` Part 3.1; effective only on Phase 1 ratification)
+ 
+@@ -158,7 +162,7 @@ Paths are repository-relative and matched case-insensitively. The first matching
+   | The shared read-only inspection set (the reviewer allowlist below, without the validator): `ls cat head tail wc grep egrep fgrep rg stat diff cmp du pwd echo printf true false test [ basename dirname realpath cut nl comm sort shasum sha256sum md5 md5sum cksum od hexdump strings column which shellcheck jq find`, `bash -n FILE`, with the same per-command limits | Reads and compares release and deployment records, verifies artifact checksums (`shasum`/`sha256sum`), and validates JSON records with `jq empty FILE` |
+   | Read-only git **only through** `.claude/hooks/guard-dangerous.sh --safe-git [-C <dir>] <subcommand> [args]` (the reviewer's git list, plus bare `remote`), and `.claude/hooks/guard-dangerous.sh --sanitized-remotes`. Raw `git` is denied (round 3) | Checks for a clean tree (`--safe-git status --porcelain`), records the commit SHA (`--safe-git rev-parse HEAD`), and verifies the deployed revision. The sanitized remote listing is for destination verification (decision 11) |
+   | Exactly `.claude/hooks/guard-dangerous.sh --create-record <reports/releases/...\|reports/deployments/...> --from <absolute scratch file>` (round 3) | The only way to create a record: exclusive create, refuses an existing path (see "Exclusive record creation" below, including its limitations). Only deploy-engineer may run it (`record-helper-operator`) |
+-  | `aws ...`, then filtered by the subagent read-only AWS policy (describe/list/get, `s3 ls`, `s3 cp` download only) | Verifies deployed revisions, image digests, and rollback targets |
++  | `aws ...`, then filtered by the subagent read-only AWS policy (describe/list/get, `s3 ls`, `s3 cp` download only). Round 6 (finding 7): every local destination of an AWS command (`s3 cp`/`mv`/`sync` destination, the `s3api get-object` output file and other trailing output files, `--outfile`-style values) goes through the same ownership check as any shell write. `reports/releases/**` and `reports/deployments/**` are never a download target (`record-create-via-helper`), and outside the repository only scratch roots are allowed | Verifies deployed revisions, image digests, and rollback targets |
+   | `scripts/<approved>.sh`, `bash scripts/...`, `sh scripts/...`, then filtered by the operator and environment policy (deploy, rollback, smoke-test, run-bounded-pipeline, archive-evidence, check; apply-wrapping scripts blocked; `APPROVED_ENVS` empty) | The approved deployment, rollback and verification procedures |
+ 
+   **Removed in Phase 1 round 2** (not needed for deployment verification):
+@@ -227,12 +231,12 @@ Paths are repository-relative and matched case-insensitively. The first matching
+     - background `&`, subshell parentheses, unbalanced quotes, or more than one line.
+   - **Per-segment rules.** Every segment between unquoted `|`, `||`, `&&`, and `;` must itself be allowlisted. Wrappers are not unwrapped. Not allowlisted: `VAR=value` prefixes, `env`, `exec`, `eval`, `source`, `.`, `xargs`, interpreters (`bash`/`sh`/`zsh`/`python`/`python3`/`node`/`perl`/`ruby`), `./script` execution, build tools (`sbt` in every form, `make`, `mill`, `gradle`, `mvn`), package managers (`pip`, `pip3`, `npm`, `brew`, `uv`, `uvx`, `cs`), `curl`, `wget`, `sudo`, `terraform`, `aws`, and `docker`.
+   - **Allowlist.** `ls cat head tail wc grep egrep fgrep stat diff cmp du pwd echo printf true false test [ basename dirname realpath cut nl comm shasum sha256sum md5 md5sum cksum od hexdump strings column which shellcheck`, with these per-command limits:
+-    - `sort`: no `-o`, `--compress-program`, or `-T`;
+-    - `rg`: no `--pre` or `-z`;
++    - `sort` (round 6, finding 2): only exact allowlisted options. Short flags `-b -d -f -g -h -i -M -n -R -r -V -c -C -m -s -u -z` (groupable) and `-k`, `-t`, `-S` with a value. Long options matched exactly, with no abbreviations. Everything else is denied, including `-o`/`--output`, grouped forms such as `-uo FILE`, `-T`/`--temporary-directory`, `--compress-program`, `--files0-from`, `--random-source`, and abbreviations such as `--out=`, `--temp=`, `--compress-prog=` (Apple sort 2.3 accepts all of these; round 6 real-binary check);
++    - `rg` (round 6, finding 5): only exact allowlisted options (`opts_ok`/`RG_L` in the guard). Denied: `--pre`, `--pre-glob`, `-z`/`--search-zip` (they run programs), `--hostname-bin` (runs a program; the round 6 canary ran it), `--hyperlink-format`, `-f`/`--file` and `--ignore-file` (read arbitrary files), and every unknown option. ripgrep 14.1.1 (bundled with Claude Code) rejects abbreviated flags. Not covered: a `RIPGREP_CONFIG_PATH` set in the session's environment (use `--no-config`, which is allowed);
+     - `find`: no `-exec`, `-ok`, `-delete`, `-fprint*`, or `-fls`;
+     - `jq`: no `env`/`$ENV`;
+     - `bash -n FILE...`: syntax check only, no execution;
+-    - git **only through** `.claude/hooks/guard-dangerous.sh --safe-git [-C <dir>] <subcommand> [args]` (round 3; raw `git` is denied). Subcommands `status`, `diff`, `log`, `show`, `blame`, `ls-files`, `ls-tree`, `rev-parse`, `grep`, `shortlog`, `describe`, `cat-file`, `merge-base`, `name-rev`, `rev-list`, `diff-tree`, plus bare `remote`. No `--output`, `--ext-diff`, `--textconv`, `--filters`, `-O`/`--open-files-in-pager`, `-o`, or submodule options;
++    - git **only through** `.claude/hooks/guard-dangerous.sh --safe-git [-C <dir>] <subcommand> [args]` (round 3; raw `git` is denied). Subcommands `status`, `diff`, `log`, `show`, `blame`, `ls-files`, `ls-tree`, `rev-parse`, `grep`, `shortlog`, `describe`, `cat-file`, `merge-base`, `name-rev`, `rev-list`, `diff-tree`, plus bare `remote`. **Round 6 (finding 1):** each subcommand accepts only its exact allowlisted options (`sg_spec`/`safe_git_args_ok` in the guard). Short flags may be grouped only when every letter is allowlisted. Long options must match exactly, so git's own prefix abbreviation (`grep --open=PROG` is `--open-files-in-pager` and runs PROG, confirmed with git 2.54) and every unknown option are refused. The same check runs in the strict fence before execution and in the wrapper at run time. The wrapper also sets `GIT_TEST_DISALLOW_ABBREVIATED_OPTIONS=1` as defence in depth; git 2.54 then refuses `--open=` itself, but the allowlist does not rely on it. Deliberately absent: `--output`, `--ext-diff`, `--textconv`, `--filters`, `-O`/`--open-files-in-pager`, `-f`, `--contents`, blame `-S`, `--no-index`, `--untracked`, `describe --dirty`/`--broken`, `--show-signature`, `--notes`, `--stdin`, and every submodule option. `ls-files -o` (others) and `grep -o` (only-matching) are now allowed, because they are listed for those subcommands;
+     - exactly `.claude/hooks/validate-agent-files.sh --all` (reviewer mode only);
+     - exactly `.claude/hooks/guard-dangerous.sh --sanitized-remotes`.
+   - **Why the validator is allowlisted (checked in Phase 1 round 2).** `validate-agent-files.sh --all` invokes no Python and no other interpreter. It runs only `jq`, `awk`, `grep`, `sed`, `sort`, `uniq`, `comm`, `tr`, `cut`, `head`, `basename`, `dirname`, `git rev-parse --show-toplevel` (only when `CLAUDE_PROJECT_DIR` is unset), `bash -n`, and, if installed, `shellcheck`. `bash -n` only parses the hook files. The validator sources nothing, executes no repository file, and writes nothing. It is a constitutional file, so the reviewer runs a fixed, human-ratified program, not arbitrary code. It therefore stays on the reviewer allowlist. Relative forms of the fixed tools are accepted only when the working directory is the project root. The only raw git these fixed tools run are `git rev-parse --show-toplevel` (validator, only when `CLAUDE_PROJECT_DIR` is unset), `git remote` and `git config --get-all remote.<name>.url|pushurl` (`--sanitized-remotes`). These read config and refs only: no pager, index refresh, diff driver, filter, fsmonitor, gpg program or hook is reached (round 3 review). Everything else goes through `--safe-git`.
+@@ -309,14 +313,14 @@ Escalate to the human architect through the orchestrator. Stop and return `STATU
+ 
+ | Hook | Event / matcher | Purpose |
+ |---|---|---|
+-| `guard-dangerous.sh` | PreToolUse `Bash`, `mcp__aws-api__.*`, `Read\|Grep\|Glob` | Blocks: <ul><li>Terraform apply/destroy (all forms);</li><li>force pushes (`--force`, `-f`, `--force-with-lease`, `--force-if-includes`, `+refspec`, `--mirror`, remote deletion), also as a whole-text check that survives quoting and `VAR=` prefixes;</li><li>`git reset --hard` and remote changes;</li><li>destructive S3/DynamoDB/Neptune/S3 Vectors/ECR/KMS/EMR/IAM calls, unreviewed EMR scale and termination;</li><li>database drops, disk wipes, recursive deletion of root/home/repo;</li><li>secret reads (`cat`/`head`/`grep`/`less`/`cp`/`base64` of `.env*`, keys, `~/.aws`, `~/.ssh`, `secrets/`, `*.tfstate`), env dumps, forged test markers;</li><li>subagent access to raw remote URLs (decision 11).</li></ul>It applies the strict reviewer and deploy-engineer Bash allowlists (decision 9), the subagent read-only AWS/git policy, the script operator and environment policy (scripts that wrap apply are blocked, decision 7), and best-effort Bash write-target ownership checks. Words are split with a quote-aware tokenizer. Every block prints a rule id, what was blocked, why, and the owning gate. `--sanitized-remotes` mode: section 5.<br>**Round 3:** <ul><li>`--safe-git` read-only git wrapper (section 5);</li><li>`--create-record` exclusive-create record helper, deploy-engineer only (section 5);</li><li>pre-execution record-overwrite scan of scripts (`record-overwrite-risk`);</li><li>the constitution-write check counts a path only if it resolves into this repository's constitutional set;</li><li>fd duplications (`2>&1`, `>&2`) and `/dev/null` redirects are not writes; `sed` without `-i`, a script file, or a `w`/`e` command is a read; `>&word` file redirects, `awk` writes, quoted `sh -c`/`eval` payloads and `git -C … checkout/restore` now count as writes.</li></ul> |
+-| `enforce-ownership.sh` | PreToolUse `Write\|Edit\|MultiEdit\|NotebookEdit` | One-writer fence from section 2, keyed on `agent_type`. <ul><li>Unrostered agent types are denied every write (fail closed), and unowned paths are denied.</li><li>The main session may write only `docs/agent-runs/**`, excluding its README.</li><li>`reports/**` is denied except deploy-engineer's two prefixes and the exact file `reports/final-report.md` (documentation-engineer); B5 split approved by the human architect, pending Phase 1 ratification.</li><li>deploy-engineer records are create-only: Write over an existing file and any Edit are denied (`record-immutable`); Write of a new record is denied (`record-create-via-helper`) because only the exclusive-create `--create-record` helper creates records (round 3).</li><li>`--resolve <path> [base]` standalone mode: prints the normalized absolute path (used by the guard's constitutional-path test).</li><li>Application source and Markdown under `infra/**` are denied (decision 4).</li><li>Symlink writes and generated, personal, and human-owned paths are denied.</li><li>Ledger value-only rule (B3).</li></ul> |
+-| `format-scala.sh` | PostToolUse `Write\|Edit` | Runs scalafmt on the edited `*.scala`/`*.sc`/`*.sbt` file only. <ul><li>Exits 0 harmlessly for non-Scala files.</li><li>If `.scalafmt.conf` is missing (before Phase 2), it exits 0 with a stderr notice.</li><li>If the scalafmt CLI is missing, it exits 0 silently, and `sbt check` remains the backstop.</li></ul> |
+-| `validate-agent-files.sh` | PostToolUse `Write\|Edit` (acts only on control-plane paths); standalone `--all` | Validates: <ul><li>JSON;</li><li>frontmatter, explicit tools, unique names, roster and file parity, hook `ROSTER` parity;</li><li>reviewer tool fence, plus the presence of the reviewer allowlist and denial rules and the decision 11 rules;</li><li>hook wiring, existence, executable bits, syntax, orphan hooks, the deny-rule floor;</li><li>commands that reference real agents;</li><li>ownership coverage; the B5 report rows (exact split, order, no extra rows) and the label "SPLIT APPROVED BY HUMAN ARCHITECT — PENDING PHASE 1 RATIFICATION" (fails if a B5 label says ACCEPTED or RATIFIED without PENDING); the deploy-engineer create-only rule; the `infra/**` source and Markdown denials; no Write tool for dependency-updater;</li><li>no inline MCP credentials, no floating MCP pins unless recorded as PENDING VERIFICATION in section 9 (reported as NOTE, not PASS), no MCP auto-enable;</li><li>round 3: the `--safe-git` wrapper and its sanitizing parts, raw git denied in the strict fence, the `--create-record` helper, `record-helper-operator`, the record-overwrite scan, `record-create-via-helper`, and no `python`, `sbt` or `terraform validate` entry in `permissions.allow` (with `sbt` and `terraform validate` in `ask`).</li></ul> |
++| `guard-dangerous.sh` | PreToolUse `Bash`, `mcp__aws-api__.*`, `Read\|Grep\|Glob` | Blocks: <ul><li>Terraform apply/destroy in the forms tested by the round 6 harness (plain, quoted, escaped, `command`/`env`/absolute-path/`VAR=` prefixes, `sh -c`/`env -S` payloads, `eval`, `xargs`, `$(...)`/backtick/variable/glob/brace-built names, `-auto-approve`, `plan -destroy`, `TF_CLI_ARGS`, `tofu`, `terragrunt`). This is not a claim of "all forms"; see the round 6 limits below;</li><li>force pushes (`--force`, `-f`, `--force-with-lease`, `--force-if-includes`, `+refspec`, `--mirror`, remote deletion), also as a whole-text check that survives quoting and `VAR=` prefixes;</li><li>`git reset --hard` and remote changes;</li><li>destructive S3/DynamoDB/Neptune/S3 Vectors/ECR/KMS/EMR/IAM calls, unreviewed EMR scale and termination;</li><li>database drops, disk wipes, recursive deletion of root/home/repo;</li><li>secret reads (`cat`/`head`/`grep`/`less`/`cp`/`base64` of `.env*`, keys, `~/.aws`, `~/.ssh`, `secrets/`, `*.tfstate`), env dumps, forged test markers;</li><li>subagent access to raw remote URLs (decision 11).</li></ul>It applies the strict reviewer and deploy-engineer Bash allowlists (decision 9), the subagent read-only AWS/git policy, the script operator and environment policy (scripts that wrap apply are blocked, decision 7), and best-effort Bash write-target ownership checks. Words are split with a quote-aware tokenizer. Every block prints a rule id, what was blocked, why, and the owning gate. `--sanitized-remotes` mode: section 5.<br>**Round 3:** <ul><li>`--safe-git` read-only git wrapper (section 5);</li><li>`--create-record` exclusive-create record helper, deploy-engineer only (section 5);</li><li>pre-execution record-overwrite scan of scripts (`record-overwrite-risk`);</li><li>the constitution-write check counts a path only if it resolves into this repository's constitutional set;</li><li>fd duplications (`2>&1`, `>&2`) and `/dev/null` redirects are not writes; `sed` without `-i`, a script file, or a `w`/`e` command is a read; `>&word` file redirects, `awk` writes, quoted `sh -c`/`eval` payloads and `git -C … checkout/restore` now count as writes.</li></ul>**Round 6 (proposal, pending ratification):** <ul><li>findings 1, 2, 5: exact option allowlists for `--safe-git` (per subcommand), `sort` and `rg` in the strict fence (section 5);</li><li>finding 3: on top of the unchanged raw-text checks, the Terraform, AWS, EMR, database, disk-wipe and force-push rules also run on the text with quotes and backslashes removed, and on the text with `$NAME`/`${...}` references removed. `check_command_resolution` classifies each segment, splitting on unquoted `; \| & ( )` and newlines, de-quoting each word, unwrapping `VAR=`, `env` (with `-S`), `command`, `exec`, `nohup`, `time`, `nice`, `timeout`, `stdbuf` and `xargs`, recursing into `sh -c`, `env -S` and `eval` payloads (3 levels; deeper is blocked), and taking the basename of the command name. Fail closed (`unresolvable-command`, `terraform-unresolvable`, `aws-unresolvable`): a command name that cannot be resolved (`$`, backtick, glob, brace) followed by a dangerous verb; a Terraform subcommand or AWS service/operation that cannot be resolved; a Terraform/AWS command fed by `xargs` with no explicit subcommand; any expansion followed later by `apply`/`destroy`/`-auto-approve` or a destructive AWS verb; ANSI-C `$'\x..'` numeric or control escapes (`obfuscated-exec`); `sudo`/`doas` however spelled;</li><li>finding 4: secret paths are matched after quote, escape and variable removal. Unquoted globs are tested against secret sample names (`.en?`, `.e*`, `*.pem`, `~/.ss?/id_*`, ...) and, for pure wildcards such as `*`, by real name-only expansion in the hook cwd. Read and Grep get the same static glob test;</li><li>finding 6: git `--output` and every accepted abbreviation (`--o` through `--output-directory`), `format-patch`/`archive -o`, `format-patch` without `-o`/`--stdout`, and `bundle create` are writes for every caller, resolved against `git -C`, and go through the ownership check (the test marker included);</li><li>finding 7: AWS local destinations go through the ownership check. An `s3 cp/mv/sync` whose operands cannot be identified is blocked (`aws-unresolvable-destination`);</li><li>finding 8: `check_target` no longer allows `/tmp`/`$TMP` by spelling. Every target goes through `enforce-ownership.sh --owner-of`. `SCRATCH` is allowed; `OUTSIDE`, `CLAUDE_CONFIG` and `SENSITIVE` are blocked (`outside-repo-write`). `$TMPDIR` is expanded with the hook's value; `$TMP` and other variables are unresolvable (narrowed). A record path is never a shell or AWS write target (`record-create-via-helper`);</li><li>the `awk` write test looks only at the text after the `awk` word, and counts `>` only after `print`/`printf`, so `awk 'NR>=5' FILE` is a read.</li></ul> |
++| `enforce-ownership.sh` | PreToolUse `Write\|Edit\|MultiEdit\|NotebookEdit` | One-writer fence from section 2, keyed on `agent_type`. <ul><li>Unrostered agent types are denied every write (fail closed), and unowned paths are denied.</li><li>The main session may write only `docs/agent-runs/**`, excluding its README.</li><li>`reports/**` is denied except deploy-engineer's two prefixes and the exact file `reports/final-report.md` (documentation-engineer); B5 split approved by the human architect, pending Phase 1 ratification.</li><li>deploy-engineer records are create-only: Write over an existing file and any Edit are denied (`record-immutable`); Write of a new record is denied (`record-create-via-helper`) because only the exclusive-create `--create-record` helper creates records (round 3).</li><li>`--resolve <path> [base]` standalone mode: prints the normalized absolute path (used by the guard's constitutional-path test).</li><li>Application source and Markdown under `infra/**` are denied (decision 4; round 6 extends the source list, section 2).</li><li>Symlink writes and generated, personal, and human-owned paths are denied.</li><li>Ledger value-only rule (B3).</li><li>Round 6 (finding 8): writes outside the repository are default-deny (`outside-repo-default-deny`). Only the scratch roots are allowed (`SCRATCH`). Claude and agent configuration is never writable (`claude-config`). Every symlink component is resolved first, including dangling links and the leaf (`resolve_links`, 20 hops; a loop is denied), so a scratch-root symlink into `~/.claude` is classified by its target.</li><li>Round 6 (finding 12): `target/` matches build-output roots only (section 2).</li></ul> |
++| `format-scala.sh` | PostToolUse `Write\|Edit\|MultiEdit\|NotebookEdit` (round 6, finding 14; reads `file_path`, or `notebook_path` for NotebookEdit) | Runs scalafmt on the edited `*.scala`/`*.sc`/`*.sbt` file only. <ul><li>Exits 0 harmlessly for non-Scala files.</li><li>If `.scalafmt.conf` is missing (before Phase 2), it exits 0 with a stderr notice.</li><li>If the scalafmt CLI is missing, it exits 0 silently, and `sbt check` remains the backstop.</li></ul> |
++| `validate-agent-files.sh` | PostToolUse `Write\|Edit\|MultiEdit\|NotebookEdit` (round 6; acts only on control-plane paths, read from `file_path` or `notebook_path`); standalone `--all` | Validates: <ul><li>JSON;</li><li>frontmatter, explicit tools, unique names, roster and file parity, hook `ROSTER` parity;</li><li>reviewer tool fence, plus the presence of the reviewer allowlist and denial rules and the decision 11 rules;</li><li>hook wiring, existence, executable bits, syntax, orphan hooks, the deny-rule floor;</li><li>commands that reference real agents;</li><li>ownership coverage; the B5 report rows (exact split, order, no extra rows) and the label "SPLIT APPROVED BY HUMAN ARCHITECT — PENDING PHASE 1 RATIFICATION" (fails if a B5 label says ACCEPTED or RATIFIED without PENDING); the deploy-engineer create-only rule; the `infra/**` source and Markdown denials; no Write tool for dependency-updater;</li><li>no inline MCP credentials, no floating MCP pins unless recorded as PENDING VERIFICATION in section 9 (reported as NOTE, not PASS), no MCP auto-enable;</li><li>round 3: the `--safe-git` wrapper and its sanitizing parts, raw git denied in the strict fence, the `--create-record` helper, `record-helper-operator`, the record-overwrite scan, `record-create-via-helper`, and no `python`, `sbt` or `terraform validate` entry in `permissions.allow` (with `sbt` and `terraform validate` in `ask`);</li><li>round 6: `safe_git_args_ok` used by both the wrapper and the strict fence, `GIT_TEST_DISALLOW_ABBREVIATED_OPTIONS=1`, the `sort`/`rg` `opts_ok` allowlists, and no forbidden option (`--output`, `--pre`, `--hostname-bin`, `--search-zip`, `--compress-program`, `--temporary-directory`, `--open-files-in-pager`, `--ext-diff`, `--textconv`, `--no-index`, `--untracked`) in any allowlist; command resolution, glob secrets, deobfuscated text, git/AWS local-write targets, `outside-repo-write`; the outside-repo default deny, `claude-config` and `resolve_links` in `enforce-ownership.sh`; the complete `infra/**` source-extension row; `target/` limited to build-output roots; PostToolUse wiring for MultiEdit and NotebookEdit.</li></ul> |
+ | `verify-tests-ran.sh` | Stop and SubagentStop | Test-marker freshness gate (below). |
+ 
+ **Test gate semantics.**
+-- "Relevant source" means changed (vs HEAD), tracked or untracked, non-ignored paths matching `*.scala`, `*.sc`, `*.sbt`, `*.java`, `project/**`, `.scalafmt.conf`, `modules/**`, `tests/**`. Paths under `target/` and `project/project/` are excluded. Control-plane and documentation edits are not source.
++- "Relevant source" means changed (vs HEAD), tracked or untracked, non-ignored paths matching `*.scala`, `*.sc`, `*.sbt`, `*.java`, `project/**`, `.scalafmt.conf`, `modules/**`, `tests/**`. Only build-output roots are excluded (round 6): `target/`, `project/target/`, `project/project/`, `modules/<module>/target/`, `tests/target/`, `tests/<suite>/target/`. A source package directory named `target` is still relevant source. Control-plane and documentation edits are not source.
+ - With no relevant change, the gate allows the stop.
+ - With relevant changes, the marker `.claude/.last-test-run` must be newer than every changed path. Deletions are judged by the parent directory's mtime.
+ - An absent marker means unverified, never passed.
+@@ -362,6 +366,15 @@ Only a completion claim (`STATUS: COMPLETE`, or no status) is blocked. The hook
+   - `git fetch` error output is not filtered.
+   - The primary control is to keep credentials out of remote URLs (use a credential helper).
+ - **Secrets.** A recursive `grep -r` could read a stray `.env`. Keep real secrets out of the working tree.
++- **Round 6 residual limits (stated, not covered).**
++  - Command classification is static text analysis. It does not see programs that a script, a compiled program, a function defined in an earlier command, an alias, `source`d files, here-document bodies passed to an interpreter, or `ssh`/`watch`/`parallel` payloads build at run time. Only the raw, de-quoted and variable-stripped text checks and the "expansion before apply/destroy" rule cover those.
++  - A secret path built entirely from variables (`F=.e; cat ${F}nv` is caught, but `cat "$F"` with `F` set to a secret path is not) or read by an interpreter is not detected.
++  - Glob expansion uses the hook's cwd. After `cd` inside the same command, only the static sample-name test applies.
++  - The AWS output-file heuristic treats a trailing path-like word (`/`, `.` or `~`) after a non-option word as an output file. A bare output name without those characters, after an unknown boolean flag, is missed.
++  - Relative write targets are resolved against the hook cwd, not after a `cd` inside the command (pre-existing).
++  - `RIPGREP_CONFIG_PATH` in the inherited environment is not neutralized for the reviewer's `rg`.
++  - The conservative checks can block benign text: a command that contains an expansion and later the bare word `apply`/`destroy`, a quoted awk/sed program containing `;`, `|` or `"…>"`, and globs such as `*.pem` used only for listing.
++  - **Main session memory.** The default deny also blocks the main session's own memory directory (`~/.claude/projects/<project>/memory/**`) and every other `~/.claude` path. This is kept blocked deliberately and is an open question for the human (section 11).
+ - **False positives.** The guard is conservative. It can block benign text that merely mentions a dangerous command, for example in a commit message or a quoted argument.
+   - **Fixed in round 3** (probes F01-F19 in the round 3 report):
+     - `2>&1`, `>&2` and `>/dev/null` counted as writes;
+@@ -397,7 +410,7 @@ Deny beats ask beats allow. Bash argument patterns are bypassable (`sh -c`, abso
+ | Server | Launch (as configured) | Trust boundary | Env vars (names only) | Pin and verification status |
+ |---|---|---|---|---|
+ | `github` | `docker run -i --rm -e GITHUB_PERSONAL_ACCESS_TOKEN -e GITHUB_TOOLSETS ghcr.io/github/github-mcp-server stdio --read-only` | Read-only GitHub API: repos, issues, pull requests. No writes. Use a fine-grained PAT with read-only scope on this repository only | `GITHUB_PERSONAL_ACCESS_TOKEN` (secret, user env), `GITHUB_TOOLSETS` (set in config) | **Pin: PENDING VERIFICATION.** The image is untagged (floats on `latest`). Latest release is v2.2.0, but a GHCR tag `v2.2.0` is UNVERIFIED: the visible GHCR tags were `sha-*`, `edge`, `nightly`, `main`, `latest`. No unverified tag is pinned. `--read-only` is verbatim in the README (as `./github-mcp-server --read-only`), but its placement after `stdio` in the Docker form is UNVERIFIED. `GITHUB_TOOLSETS` is verbatim. `GITHUB_READ_ONLY=1` is UNVERIFIED and deliberately not added. The fine-grained read-only PAT is the primary control. Tool names UNVERIFIED, so no agent is granted them |
+-| `aws-api` | `uvx awslabs.aws-api-mcp-server@latest` | AWS inspection with `READ_OPERATIONS_ONLY=true` and `REQUIRE_MUTATION_CONSENT=true`, local file access `no-access`. IAM remains the primary control: use a read-only IAM profile | `AWS_REGION` (default `us-east-1` placeholder, PENDING Phase 12), `SCHOLARCHAIN_AWS_READONLY_PROFILE` mapped to `AWS_API_MCP_PROFILE_NAME` (default `scholarchain-readonly`) | **Pin: PENDING VERIFICATION.** The PyPI version of `awslabs.aws-api-mcp-server` is UNVERIFIED (the fetch was not permitted), so `@latest` remains and is reported as NOTE by the validator. The server is kept (plan amendment 5). `READ_OPERATIONS_ONLY` is listed in `MIGRATION.md` as an old-server variable and stays `true`. `guard-dangerous.sh` also screens `mcp__aws-api__.*` inputs (input field name `cli_command` UNVERIFIED; the whole input is scanned as a fallback). **Successor option for the human only (not adopted):** `MIGRATION.md` names the managed "AWS MCP Server" at `https://aws-mcp.us-east-1.api.aws/mcp`, launched via `uvx mcp-proxy-for-aws@1.6.3 <url> --metadata AWS_REGION=...`, read-only through IAM condition keys or the proxy `--read-only` flag. Adopting it needs a ratified amendment |
++| `aws-api` | `uvx awslabs.aws-api-mcp-server@latest` | AWS inspection with `READ_OPERATIONS_ONLY=true` and `REQUIRE_MUTATION_CONSENT=true`, local file access `no-access` (`AWS_API_MCP_ALLOW_UNRESTRICTED_LOCAL_FILE_ACCESS=no-access`: the value and its semantics are **UNVERIFIED**, because no official source was confirmed in this repository; round 6, finding 16. The guard independently checks local destinations in `call_aws` inputs, section 5). IAM remains the primary control: use a read-only IAM profile | `AWS_REGION` (default `us-east-1` placeholder, PENDING Phase 12), `SCHOLARCHAIN_AWS_READONLY_PROFILE` mapped to `AWS_API_MCP_PROFILE_NAME` (default `scholarchain-readonly`) | **Pin: PENDING VERIFICATION.** The PyPI version of `awslabs.aws-api-mcp-server` is UNVERIFIED (the fetch was not permitted), so `@latest` remains and is reported as NOTE by the validator. The server is kept (plan amendment 5). `READ_OPERATIONS_ONLY` is listed in `MIGRATION.md` as an old-server variable and stays `true`. `guard-dangerous.sh` also screens `mcp__aws-api__.*` inputs (input field name `cli_command` UNVERIFIED; the whole input is scanned as a fallback). **Successor option for the human only (not adopted):** `MIGRATION.md` names the managed "AWS MCP Server" at `https://aws-mcp.us-east-1.api.aws/mcp`, launched via `uvx mcp-proxy-for-aws@1.6.3 <url> --metadata AWS_REGION=...`, read-only through IAM condition keys or the proxy `--read-only` flag. Adopting it needs a ratified amendment |
+ | `aws-docs` | `uvx awslabs.aws-documentation-mcp-server@1.2.6` | Public AWS documentation only. No credentials | `FASTMCP_LOG_LEVEL`, `AWS_DOCUMENTATION_PARTITION` | **Pinned: 1.2.6, VERIFIED** as the latest PyPI release (released 2026-11-17, PyPI page header). The README itself shows only `uvx awslabs.aws-documentation-mcp-server@latest`; `pkg@X.Y.Z` is standard uvx syntax. Env names and tools (`read_documentation`, `search_documentation`, `recommend`) from the README |
+ | `terraform` | `docker run -i --rm hashicorp/terraform-mcp-server:1.4.1 --toolsets=registry` | Public Terraform Registry (provider and resource docs). No TFE token is configured, so HCP/TFE workspace tools have no credentials | none | **Pinned: 1.4.1, VERIFIED.** It is the latest release, and the Docker Hub tag `1.4.1` exists. The README Docker example appends `--toolsets=...` after the image name with no `stdio` subcommand, so this form is VERIFIED. No toolsets env var exists. `ENABLE_TF_OPERATIONS` defaults to false and is deliberately left unset. Tool names UNVERIFIED, so no agent is granted them |
+ 
+@@ -446,6 +459,9 @@ Versions are recorded in `docs/tool-versions.md` (documentation-engineer).
+   - deploy-engineer creates a record with `--create-record` from its scratch space;
+   - the `CLAUDE_PROJECT_DIR` and `TMPDIR` values that those Bash sessions see.
+ - **MCP pins (decision 10):** the github image tag and the aws-api PyPI version stay PENDING VERIFICATION (section 9).
++- **Seed deviation (code-reviewer finding 17, documented, not changed).** `.claude/agents/factory-engineer.md` is the human-planted seed, preserved except for its existing 3-line Phase 1 amendment. It does not carry the standard report fields used by the other agent files. The orchestrator's agent-report evidence (`docs/agent-runs/phase-01/agent-report.md` Part B) supplies them. Changing the seed needs a separate human-approved proposal.
++- **Open question for the human (round 6, finding 8):** writes outside the repository are now default-deny, and all of `~/.claude/**` is never writable. That includes the main session's own memory directory (`~/.claude/projects/<project>/memory/`). factory-engineer kept it blocked and added no exception. Whether the main session may write its memory directory (and nothing else under `~/.claude`) is a human decision, implemented only by a ratified amendment.
++- **Round 6 live checks (UNVERIFIED until real agent sessions after ratification and restart):** the strict-fence and `--safe-git` option allowlists in real code-reviewer and deploy-engineer sessions; the value of `TMPDIR` that subagent Bash sessions see (scratch writes rely on it, or on `/tmp`).
+ 
+ ## 12. Amendment log
+ 
+@@ -457,3 +473,5 @@ Versions are recorded in `docs/tool-versions.md` (documentation-engineer).
+ | 1 | Round 2, addressing the code-reviewer pre-ratification findings (`docs/agent-runs/phase-01/review-report.md` section 1): <ul><li>B5 proposed split: the exact file `reports/final-report.md` goes to documentation-engineer; all other non-deploy `reports/**` is default-deny (PENDING HUMAN APPROVAL AT RATIFICATION);</li><li>deploy-engineer records are create-only (L3);</li><li>dependency-updater loses Write (L1);</li><li>Markdown under `infra/**` is denied;</li><li>code-reviewer loses `sbt`;</li><li>deploy-engineer Bash loses terraform, `python3 -m json.tool`, sbt and the validator;</li><li>the test-engineer report path is stated (L2);</li><li>the Phase 13 script write fence is carried forward (L4);</li><li>the `repair-NN.md` Phase 1 exception is noted (INFO).</li></ul>MCP pins are unchanged. | The human architect's pre-ratification instructions 1-8 for this round, relayed by the orchestrator. Proposal only, pending human ratification |
+ | 1 | Round 3 hardening: <ul><li>atomic record creation: `--create-record` helper (noclobber/`O_EXCL`), deploy-engineer's Write of record paths denied (`record-create-via-helper`), pre-execution record-overwrite script scan, exact residual risks documented (item 2);</li><li>guard false positives fixed: fd duplications, `/dev/null`, `sed -n`, constitutional paths resolved into this repository only, quoted grep alternations. Strengthened at the same time: `>&word`, `sed w`/`e`, `awk` writes, quoted `sh -c` payloads, `git -C … checkout` (item 3);</li><li>code-reviewer and deploy-engineer git only through the `--safe-git` wrapper (`env -i`, config overrides, forced `--no-ext-diff`/`--no-textconv`), raw git denied (item 4);</li><li>`permissions.allow`: `python3 -m json.tool` swapped for `jq empty`, `sbt` and `terraform validate` moved to `ask`, `--safe-git` read forms allowed, `--create-record` in `ask` (item 5).</li></ul>MCP pins are unchanged and still PENDING VERIFICATION (item 6). B5 stays PROPOSED SPLIT IMPLEMENTED — PENDING HUMAN APPROVAL AT RATIFICATION. | The human architect's round 3 instructions 2-8, relayed by the orchestrator. Proposal only, pending human ratification |
+ | 1 | Round 4 final small amendments: <ul><li>B5 label changed to SPLIT APPROVED BY HUMAN ARCHITECT — PENDING PHASE 1 RATIFICATION (ownership rows and `enforce-ownership.sh` unchanged); the validator requires the new label and fails a B5 label that says ACCEPTED or RATIFIED without PENDING;</li><li>`--create-record` limitations documented (source-swap, partial-write, external-process, storage-level tampering); claims narrowed to behavioural exclusive-create under race fixtures, with `O_EXCL` at syscall level UNVERIFIED; "atomic" wording removed;</li><li>`permissions.allow` gains `Bash(test -x *)` and `Bash(terraform fmt -check)`; `terraform fmt -check *`, the six `--safe-git` forms and `jq empty *` confirmed; `sbt` and `terraform validate` stay in `ask`; deny list unchanged.</li></ul>Hooks other than the validator label check are unchanged. | The human's Round 3 decisions 1-5 (implemented in Round 4), relayed by the orchestrator. Proposal only, pending human ratification and restart |
++| 1 | Round 5, wording-only pass: stale B5-status and "atomic" wording in `enforce-ownership.sh` and `guard-dangerous.sh` comments and messages replaced with accurate wording; "round 4 decisions" renamed to the human's Round 3 decisions (implemented in Round 4). No functional hook change. The full code-reviewer review of the r5 cumulative patch (sha256 `1e1a6e59…84e2`) returned REQUEST_CHANGES (`docs/agent-runs/phase-01/review-report.md` §4.1) | `prompt.md` §3.4 (human Round 5 instructions). Proposal only, pending human ratification |
++| 1 | Round 6 hardening (findings 1-8, 10-14, 16, 17 of review §4.1): <ul><li>exact per-subcommand `--safe-git` option allowlist, plus `GIT_TEST_DISALLOW_ABBREVIATED_OPTIONS=1` as defence in depth (1);</li><li>exact `sort` (2) and `rg` (5) allowlists;</li><li>command-aware, fail-closed Terraform/AWS/database/disk classification on top of the raw checks (3);</li><li>quote-, escape-, variable- and glob-aware secret-read detection (4);</li><li>git output options are writes (6);</li><li>AWS local destinations are ownership-checked, records are never a download target (7);</li><li>outside-repo writes default-deny, Claude configuration never writable, symlinks resolved (8);</li><li>"atomic" removed from `rollback.md` (10);</li><li>`run-pipeline.md` uses `--create-record` (11);</li><li>`target/` limited to build-output roots (12);</li><li>extended `infra/**` source denial (13);</li><li>PostToolUse matchers cover MultiEdit and NotebookEdit (14);</li><li>the aws-api `no-access` value recorded as UNVERIFIED (16);</li><li>seed deviation documented (17);</li><li>awk `NR>=5` false positive fixed;</li><li>narrowing: `$TMP/` is no longer an accepted write target, and the previously allowed non-scratch locations outside the repository are now denied.</li></ul>No permission entry added; no deny rule removed; B5, dependency graph and MCP configuration unchanged | `prompt.md` §3.5 (human Round 6 authorization: hardening only, not ratification). Proposal only, pending code-reviewer re-review, human ratification and restart |

@@ -1,0 +1,177 @@
+git: git version 2.54.0 (Apple Git-157)   repo: /private/tmp/claude-501/-Users-bademba-Desktop-CS-441-Project-ScholarChain/fca04850-cfc9-457b-8e41-1c436036c7d0/scratchpad/r7/rbw/repo
+status    --porcelain            raw=rc129:none r6=rc64:none r7=rc64:none 
+status    --untracked-files      raw=rc129:none r6=rc64:none r7=rc64:none 
+status    --ignored              raw=rc129:none r6=rc64:none r7=rc64:none 
+status    --find-renames         raw=rc129:none r6=rc64:none r7=rc64:none 
+status    -u                     raw=rc129:none r6=rc64:none r7=rc64:none 
+diff      --stat                 raw=rc0:CREATED r6=rc64:none r7=rc64:none 
+diff      --color                raw=rc0:CREATED r6=rc64:none r7=rc64:none 
+diff      --find-renames         raw=rc0:CREATED r6=rc64:none r7=rc64:none 
+diff      --find-copies          raw=rc0:CREATED r6=rc64:none r7=rc64:none 
+diff      --abbrev               raw=rc0:CREATED r6=rc64:none r7=rc64:none 
+diff      --unified              raw=rc0:CREATED r6=rc0:CREATED r7=rc64:none 
+diff      --diff-filter          raw=rc129:none r6=rc129:none r7=rc64:none 
+diff      --relative             raw=rc0:CREATED r6=rc64:none r7=rc64:none 
+diff      --word-diff            raw=rc0:CREATED r6=rc64:none r7=rc64:none 
+diff      --color-words          raw=rc0:CREATED r6=rc64:none r7=rc64:none 
+diff      --dirstat              raw=rc0:CREATED r6=rc64:none r7=rc64:none 
+diff      -M                     raw=rc0:CREATED r6=rc64:none r7=rc64:none 
+diff      -C                     raw=rc0:CREATED r6=rc64:none r7=rc64:none 
+diff      -B                     raw=rc0:CREATED r6=rc64:none r7=rc64:none 
+diff      -U                     raw=rc0:CREATED r6=rc64:none r7=rc64:none 
+log       --stat                 raw=rc0:CREATED r6=rc64:none r7=rc64:none 
+log       --color                raw=rc0:CREATED r6=rc64:none r7=rc64:none 
+log       --find-renames         raw=rc0:CREATED r6=rc64:none r7=rc64:none 
+log       --find-copies          raw=rc0:CREATED r6=rc64:none r7=rc64:none 
+log       --abbrev               raw=rc0:CREATED r6=rc64:none r7=rc64:none 
+log       --unified              raw=rc0:CREATED r6=rc0:CREATED r7=rc64:none 
+log       --diff-filter          raw=rc129:none r6=rc129:none r7=rc64:none 
+log       --relative             raw=rc0:CREATED r6=rc64:none r7=rc64:none 
+log       --word-diff            raw=rc0:CREATED r6=rc64:none r7=rc64:none 
+log       --color-words          raw=rc0:CREATED r6=rc64:none r7=rc64:none 
+log       --dirstat              raw=rc0:CREATED r6=rc64:none r7=rc64:none 
+log       --max-count            raw=rc128:none r6=rc128:none r7=rc64:none 
+log       --skip                 raw=rc128:none r6=rc128:none r7=rc64:none 
+log       --branches             raw=rc0:CREATED r6=rc64:none r7=rc64:none 
+log       --tags                 raw=rc0:CREATED r6=rc64:none r7=rc64:none 
+log       --remotes              raw=rc0:CREATED r6=rc64:none r7=rc64:none 
+log       --since                raw=rc0:none r6=rc0:none r7=rc64:none 
+log       --until                raw=rc0:none r6=rc0:none r7=rc64:none 
+log       --after                raw=rc0:none r6=rc0:none r7=rc64:none 
+log       --before               raw=rc0:none r6=rc0:none r7=rc64:none 
+log       --author               raw=rc0:none r6=rc0:none r7=rc64:none 
+log       --committer            raw=rc0:none r6=rc0:none r7=rc64:none 
+log       --grep                 raw=rc0:none r6=rc0:none r7=rc64:none 
+log       --ancestry-path        raw=rc128:CREATED r6=rc64:none r7=rc64:none 
+log       --decorate             raw=rc0:CREATED r6=rc64:none r7=rc64:none 
+log       --format               raw=rc128:CREATED r6=rc128:CREATED r7=rc64:none 
+log       --pretty               raw=rc0:CREATED r6=rc64:none r7=rc64:none 
+log       --date                 raw=rc128:none r6=rc128:none r7=rc64:none 
+log       -n                     raw=rc128:none r6=rc128:none r7=rc64:none 
+log       -S                     raw=rc0:none r6=rc0:none r7=rc64:none 
+log       -G                     raw=rc0:none r6=rc0:none r7=rc64:none 
+log       -L                     raw=rc128:none r6=rc128:none r7=rc64:none 
+log       -M                     raw=rc0:CREATED r6=rc64:none r7=rc64:none 
+log       -C                     raw=rc0:CREATED r6=rc64:none r7=rc64:none 
+log       -B                     raw=rc0:CREATED r6=rc64:none r7=rc64:none 
+log       -U                     raw=rc0:CREATED r6=rc64:none r7=rc64:none 
+show      --stat                 raw=rc0:CREATED r6=rc64:none r7=rc64:none 
+show      --color                raw=rc0:CREATED r6=rc64:none r7=rc64:none 
+show      --find-renames         raw=rc0:CREATED r6=rc64:none r7=rc64:none 
+show      --find-copies          raw=rc0:CREATED r6=rc64:none r7=rc64:none 
+show      --abbrev               raw=rc0:CREATED r6=rc64:none r7=rc64:none 
+show      --unified              raw=rc0:CREATED r6=rc0:CREATED r7=rc64:none 
+show      --diff-filter          raw=rc129:none r6=rc129:none r7=rc64:none 
+show      --relative             raw=rc0:CREATED r6=rc64:none r7=rc64:none 
+show      --word-diff            raw=rc0:CREATED r6=rc64:none r7=rc64:none 
+show      --color-words          raw=rc0:CREATED r6=rc64:none r7=rc64:none 
+show      --dirstat              raw=rc0:CREATED r6=rc64:none r7=rc64:none 
+show      --format               raw=rc128:CREATED r6=rc128:CREATED r7=rc64:none 
+show      --pretty               raw=rc0:CREATED r6=rc64:none r7=rc64:none 
+show      --date                 raw=rc128:none r6=rc128:none r7=rc64:none 
+show      --decorate             raw=rc0:CREATED r6=rc64:none r7=rc64:none 
+show      -M                     raw=rc0:CREATED r6=rc64:none r7=rc64:none 
+show      -C                     raw=rc0:CREATED r6=rc64:none r7=rc64:none 
+show      -B                     raw=rc0:CREATED r6=rc64:none r7=rc64:none 
+show      -U                     raw=rc0:CREATED r6=rc64:none r7=rc64:none 
+blame     --abbrev               raw=rc0:CREATED r6=rc64:none r7=rc64:none 
+blame     --date                 raw=rc128:none r6=rc128:none r7=rc64:none 
+blame     -L                     raw=rc129:none r6=rc129:none r7=rc64:none 
+blame     -M                     raw=rc0:CREATED r6=rc64:none r7=rc64:none 
+blame     -C                     raw=rc0:CREATED r6=rc64:none r7=rc64:none 
+ls-files  --exclude              raw=rc0:none r6=rc0:none r7=rc64:none 
+ls-files  --with-tree            raw=rc128:none r6=rc128:none r7=rc64:none 
+ls-files  --abbrev               raw=rc129:none r6=rc64:none r7=rc64:none 
+ls-files  --format               raw=rc0:none r6=rc0:none r7=rc64:none 
+ls-files  -x                     raw=rc0:none r6=rc0:none r7=rc64:none 
+ls-tree   --abbrev               raw=rc129:none r6=rc64:none r7=rc64:none 
+ls-tree   --format               raw=rc0:none r6=rc0:none r7=rc64:none 
+rev-parse --show-object-format   raw=rc0:none r6=rc64:none r7=rc64:none 
+rev-parse --short                raw=rc128:none r6=rc64:none r7=rc64:none 
+rev-parse --abbrev-ref           raw=rc0:none r6=rc64:none r7=rc64:none 
+rev-parse --branches             raw=rc0:none r6=rc64:none r7=rc64:none 
+rev-parse --tags                 raw=rc0:none r6=rc64:none r7=rc64:none 
+rev-parse --remotes              raw=rc0:none r6=rc64:none r7=rc64:none 
+grep      --max-depth            raw=rc129:none r6=rc129:none r7=rc64:none 
+grep      --max-count            raw=rc129:none r6=rc129:none r7=rc64:none 
+grep      --context              raw=rc129:none r6=rc129:none r7=rc64:none 
+grep      --after-context        raw=rc129:none r6=rc129:none r7=rc64:none 
+grep      --before-context       raw=rc129:none r6=rc129:none r7=rc64:none 
+grep      --color                raw=rc129:none r6=rc64:none r7=rc64:none 
+grep      --threads              raw=rc129:none r6=rc129:none r7=rc64:none 
+grep      -e                     raw=rc128:none r6=rc128:none r7=rc64:none 
+grep      -A                     raw=rc129:none r6=rc129:none r7=rc64:none 
+grep      -B                     raw=rc129:none r6=rc129:none r7=rc64:none 
+grep      -C                     raw=rc129:none r6=rc129:none r7=rc64:none 
+grep      -m                     raw=rc129:none r6=rc129:none r7=rc64:none 
+shortlog  --format               raw=rc129:none r6=rc129:none r7=rc64:none 
+shortlog  --group                raw=rc129:none r6=rc129:none r7=rc64:none 
+shortlog  --since                raw=rc0:none r6=rc0:none r7=rc64:none 
+shortlog  --until                raw=rc0:none r6=rc0:none r7=rc64:none 
+shortlog  --branches             raw=rc0:CREATED r6=rc64:none r7=rc64:none 
+shortlog  --tags                 raw=rc0:CREATED r6=rc64:none r7=rc64:none 
+shortlog  -w                     raw=rc0:CREATED r6=rc64:none r7=rc64:none 
+describe  --abbrev               raw=rc129:none r6=rc64:none r7=rc64:none 
+describe  --candidates           raw=rc129:none r6=rc129:none r7=rc64:none 
+describe  --match                raw=rc128:none r6=rc128:none r7=rc64:none 
+describe  --exclude              raw=rc128:none r6=rc128:none r7=rc64:none 
+name-rev  --refs                 raw=rc0:none r6=rc0:none r7=rc64:none 
+name-rev  --exclude              raw=rc0:none r6=rc0:none r7=rc64:none 
+rev-list  --max-count            raw=rc128:none r6=rc128:none r7=rc64:none 
+rev-list  --skip                 raw=rc128:none r6=rc128:none r7=rc64:none 
+rev-list  --branches             raw=rc0:CREATED r6=rc64:none r7=rc64:none 
+rev-list  --tags                 raw=rc0:CREATED r6=rc64:none r7=rc64:none 
+rev-list  --remotes              raw=rc0:CREATED r6=rc64:none r7=rc64:none 
+rev-list  --since                raw=rc0:none r6=rc0:none r7=rc64:none 
+rev-list  --until                raw=rc0:none r6=rc0:none r7=rc64:none 
+rev-list  --after                raw=rc0:none r6=rc0:none r7=rc64:none 
+rev-list  --before               raw=rc0:none r6=rc0:none r7=rc64:none 
+rev-list  --author               raw=rc0:none r6=rc0:none r7=rc64:none 
+rev-list  --committer            raw=rc0:none r6=rc0:none r7=rc64:none 
+rev-list  --grep                 raw=rc0:none r6=rc0:none r7=rc64:none 
+rev-list  --ancestry-path        raw=rc128:CREATED r6=rc64:none r7=rc64:none 
+rev-list  -n                     raw=rc128:none r6=rc128:none r7=rc64:none 
+diff-tree --stat                 raw=rc0:CREATED r6=rc64:none r7=rc64:none 
+diff-tree --color                raw=rc0:CREATED r6=rc64:none r7=rc64:none 
+diff-tree --find-renames         raw=rc0:CREATED r6=rc64:none r7=rc64:none 
+diff-tree --find-copies          raw=rc0:CREATED r6=rc64:none r7=rc64:none 
+diff-tree --abbrev               raw=rc0:CREATED r6=rc64:none r7=rc64:none 
+diff-tree --unified              raw=rc0:CREATED r6=rc0:CREATED r7=rc64:none 
+diff-tree --diff-filter          raw=rc129:none r6=rc129:none r7=rc64:none 
+diff-tree --relative             raw=rc0:CREATED r6=rc64:none r7=rc64:none 
+diff-tree --word-diff            raw=rc0:CREATED r6=rc64:none r7=rc64:none 
+diff-tree --color-words          raw=rc0:CREATED r6=rc64:none r7=rc64:none 
+diff-tree --dirstat              raw=rc0:CREATED r6=rc64:none r7=rc64:none 
+diff-tree --pretty               raw=rc0:CREATED r6=rc64:none r7=rc64:none 
+diff-tree --format               raw=rc129:CREATED r6=rc129:CREATED r7=rc64:none 
+diff-tree -M                     raw=rc0:CREATED r6=rc64:none r7=rc64:none 
+diff-tree -C                     raw=rc0:CREATED r6=rc64:none r7=rc64:none 
+diff-tree -B                     raw=rc0:CREATED r6=rc64:none r7=rc64:none 
+diff-tree -U                     raw=rc0:CREATED r6=rc64:none r7=rc64:none 
+---- named scenarios (review-report 5.1)
+shortlog  --format               raw=rc129:none r6=rc129:none r7=rc64:none 
+log       --format               raw=rc128:CREATED r6=rc128:CREATED r7=rc64:none 
+show      --format               raw=rc128:CREATED r6=rc128:CREATED r7=rc64:none 
+diff-tree --format               raw=rc129:CREATED r6=rc129:CREATED r7=rc64:none 
+diff      --unified              raw=rc0:CREATED r6=rc0:CREATED r7=rc64:none 
+log       --unified              raw=rc0:CREATED r6=rc0:CREATED r7=rc64:none 
+show      --unified              raw=rc0:CREATED r6=rc0:CREATED r7=rc64:none 
+---- '--' then --output, and -o forms (r7 must refuse with 64 and create nothing)
+log -- --output=@F                       raw=rc0:none r6=rc0:none r7=rc64:none 
+grep -e needle -- --output=@F            raw=rc1:none r6=rc1:none r7=rc64:none 
+ls-files -o@F                            raw=rc129:none r6=rc64:none r7=rc64:none 
+log -o @F                                raw=rc128:none r6=rc64:none r7=rc64:none 
+diff -o@F                                raw=rc129:none r6=rc64:none r7=rc64:none 
+---- legitimate forms through the r7 wrapper (must run, rc 0)
+PASS r7 log --format=%h -2                 rc=0 75d2255
+PASS r7 log --oneline -n 2                 rc=0 75d2255 second
+PASS r7 diff --unified=1 HEAD~1            rc=0 diff --git a/a.txt b/a.txt
+PASS r7 diff -U1 HEAD~1                    rc=0 diff --git a/a.txt b/a.txt
+PASS r7 log --grep needle --author x       rc=0 
+PASS r7 grep -e needle                     rc=0 a.txt:needle
+PASS r7 grep -e-x                          rc=1 
+PASS r7 shortlog --format=%an -s HEAD      rc=0      2	x
+PASS r7 ls-files --format %(path)          rc=0 a.txt
+PASS r7 log --oneline -- a.txt             rc=0 75d2255 second
+PASS r7 diff --stat HEAD~1                 rc=0  a.txt | 2 +-
+SUMMARY realbin-wrapper r7: 161 probes; raw git created the file in 84; round 6 wrapper created it in 13; round 7 wrapper created it in 0 and refused (rc 64, nothing created) 161/161; legitimate forms 11/11; files left in out/: 0 (removed per probe)

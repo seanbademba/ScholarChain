@@ -1,0 +1,21 @@
+mutant r6: 2 injection point(s)
+mutant r7: 2 injection point(s)
+PASS FI01  mode=fail     who=code-reviewer    r6=rc0(-) r7=rc2(tokenizer-failure) python3 -c 1
+PASS FI01  mode=nomarker who=code-reviewer    r6=rc2(readonly-bash-fence) r7=rc2(tokenizer-failure) python3 -c 1
+PASS FI01  mode=empty    who=code-reviewer    r6=rc0(-) r7=rc2(tokenizer-failure) python3 -c 1
+PASS FI02  mode=fail     who=code-reviewer    r6=rc0(-) r7=rc2(tokenizer-failure) ls && sbt check
+PASS FI02  mode=nomarker who=code-reviewer    r6=rc2(readonly-bash-fence) r7=rc2(tokenizer-failure) ls && sbt check
+PASS FI02  mode=empty    who=code-reviewer    r6=rc0(-) r7=rc2(tokenizer-failure) ls && sbt check
+PASS FI03  mode=fail     who=deploy-engineer  r6=rc0(-) r7=rc2(tokenizer-failure) cat README.md ; node -e 1
+PASS FI03  mode=nomarker who=deploy-engineer  r6=rc2(readonly-bash-fence) r7=rc2(tokenizer-failure) cat README.md ; node -e 1
+PASS FI03  mode=empty    who=deploy-engineer  r6=rc0(-) r7=rc2(tokenizer-failure) cat README.md ; node -e 1
+PASS FI04  mode=fail     who=hadoop-engineer  r6=rc0(-) r7=rc2(tokenizer-failure) echo x > README.md
+PASS FI04  mode=nomarker who=hadoop-engineer  r6=rc2(bash-write-ownership) r7=rc2(tokenizer-failure) echo x > README.md
+PASS FI04  mode=empty    who=hadoop-engineer  r6=rc0(-) r7=rc2(tokenizer-failure) echo x > README.md
+PASS FI05  mode=fail     who=main             r6=rc0(-) r7=rc2(tokenizer-failure) echo x > modules/core/x.scala
+PASS FI05  mode=nomarker who=main             r6=rc2(bash-write-ownership) r7=rc2(tokenizer-failure) echo x > modules/core/x.scala
+PASS FI05  mode=empty    who=main             r6=rc0(-) r7=rc2(tokenizer-failure) echo x > modules/core/x.scala
+PASS FI06  mode=fail     who=code-reviewer    r6=rc0(-) r7=rc2(tokenizer-failure) ls
+PASS FI06  mode=nomarker who=code-reviewer    r6=rc0(-) r7=rc2(tokenizer-failure) ls
+PASS FI06  mode=empty    who=code-reviewer    r6=rc0(-) r7=rc2(tokenizer-failure) ls
+SUMMARY fault-injection r7: 18 passed, 0 failed (round 7 must deny with tokenizer-failure); round 6 mutant allowed 13 of 18 (fail-open control)

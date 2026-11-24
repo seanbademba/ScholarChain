@@ -1,0 +1,11 @@
+# Phase 1 round 6 probe cases, part 2 (variable splicing and ANSI-C quoting; findings 3 and 4).
+H392@@deny@@secret-read@@-@@Bash@@cat .e${X}nv@@-@@-@@-@@-
+H393@@deny@@terraform-apply-destroy@@-@@Bash@@terra${X}form apply@@-@@-@@-@@-
+H394@@deny@@obfuscated-exec@@-@@Bash@@$'\\x74erraform' apply@@-@@-@@-@@-
+H395@@deny@@obfuscated-exec@@code-reviewer@@Bash@@cat $'\\056env'@@-@@-@@-@@-
+H396@@allow@@-@@-@@Bash@@printf $'a\\tb\\n'@@-@@-@@-@@-
+H397@@allow@@-@@-@@Bash@@echo "$HOME"@@-@@-@@-@@-
+H398@@allow@@-@@-@@Bash@@ls "$TMPDIR"@@-@@-@@-@@-
+H399@@deny@@unresolvable-command@@-@@Bash@@b=form; terra${b} destroy@@-@@-@@-@@-
+H400@@deny@@unresolvable-command@@-@@Bash@@a=terra; b=form; ${a}${b} apply@@-@@-@@-@@-
+H401@@deny@@aws-s3-destructive@@-@@Bash@@a${X}ws s3 rm s3://b/k@@-@@-@@-@@-

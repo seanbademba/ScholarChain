@@ -1,0 +1,18 @@
+en dash + python           segments        rc=0 lines=2 
+en dash + python           tokenize        rc=0 lines=6 
+en dash + python           unquoted        rc=0 lines=1 
+en dash + python           split_unquoted  rc=0 lines=2 
+en dash + python           glob_words      rc=2 lines=0 stderr: awk: towc: multibyte conversion failure on: 'â'   input reco
+en dash + python           split_cmd       rc=0 lines=3 
+invalid byte               segments        rc=0 lines=0 stderr: sed: RE error: illegal byte sequence 
+invalid byte               tokenize        rc=0 lines=6 
+invalid byte               unquoted        rc=0 lines=1 
+invalid byte               split_unquoted  rc=0 lines=2 
+invalid byte               glob_words      rc=2 lines=0 stderr: awk: towc: multibyte conversion failure on: 'ÿ'   input reco
+invalid byte               split_cmd       rc=0 lines=3 
+ascii control              segments        rc=0 lines=2 
+ascii control              tokenize        rc=0 lines=6 
+ascii control              unquoted        rc=0 lines=1 
+ascii control              split_unquoted  rc=0 lines=2 
+ascii control              glob_words      rc=0 lines=0 
+ascii control              split_cmd       rc=0 lines=3 

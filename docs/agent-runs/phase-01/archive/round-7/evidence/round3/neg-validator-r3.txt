@@ -1,0 +1,11 @@
+PASS NV0 unmodified copy validates (rc=0)
+PASS NV1 (validator rc=1: FAIL  settings allow still has an sbt entry (Phase 2 amendment only))
+PASS NV2 (validator rc=1: FAIL  settings allow still has a python entry)
+PASS NV3 (validator rc=1: FAIL  settings allow still has terraform validate)
+PASS NV4 (validator rc=1: FAIL  settings ask lacks Bash(sbt *) or Bash(terraform validate *))
+PASS NV5 (validator rc=1: FAIL  strict fence allows raw git (round 3 requires --safe-git))
+PASS NV6 (validator rc=1: FAIL  enforce-ownership.sh lacks record-create-via-helper)
+PASS NV7 (validator rc=1: FAIL  guard is missing round 3 rule: -c core.fsmonitor=false)
+PASS NV8 (validator rc=1: FAIL  guard is missing round 3 rule: ( set -C; exec 4>"$CR_ABS" || exit 65; cat <&3 >&4 || exit 70 ))
+PASS NV9 (validator rc=1: FAIL  guard is missing round 3 rule: check_record_writes "$content")
+SUMMARY negative validator r3: 10 passed, 0 failed

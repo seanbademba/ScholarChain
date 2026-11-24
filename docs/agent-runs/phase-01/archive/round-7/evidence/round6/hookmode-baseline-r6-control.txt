@@ -1,0 +1,19 @@
+FAIL A01 want=block got=allow modules/core/src/main/scala/target/X.scala
+PASS A02 (got allow) modules/core/target/scala-3/classes/X.class
+PASS A03 (got allow) target/x.txt
+PASS A04 (got allow) project/target/x.txt
+PASS A05 (got allow) project/project/x.txt
+FAIL A06 want=block got=allow tests/contracts/src/test/scala/target/T.scala
+PASS A07 (got allow) tests/contracts/target/x.txt
+FAIL A08 want=block got=allow modules/spark/src/main/scala/scholarchain/target/Paths.scala
+FAIL A09 want=block got=allow src/main/scala/target/Y.scala
+PASS A10 (got allow) docs/target/x.md
+PASS B01 (got 0) format-scala MultiEdit .scala, no .scalafmt.conf (notice: format-scala.sh: .scalafmt.conf not found; skipping formatti)
+PASS B01b (got yes) MultiEdit file_path reached the formatter (notice printed)
+PASS B02 (got 0) format-scala NotebookEdit .ipynb exits 0 harmlessly (output: '')
+PASS B03 (got 0) validator MultiEdit on valid copy
+PASS B04 (got 0) validator NotebookEdit on valid copy
+PASS B05 (got 2) validator MultiEdit after breaking .mcp.json reports failure (FAIL  .mcp.json does not parse as JSON)
+FAIL B06 want=2 got=0 validator NotebookEdit (notebook_path in .claude/) after breaking .mcp.json reports failure
+PASS B07 (got 0) validator MultiEdit on a non-control-plane path is a no-op
+SUMMARY hook-mode r6: 13 passed, 5 failed

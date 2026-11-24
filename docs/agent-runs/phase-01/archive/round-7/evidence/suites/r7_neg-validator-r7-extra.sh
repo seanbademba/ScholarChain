@@ -1,0 +1,16 @@
+# ---- Round 7 mutations (appended by r7/mk-neg-r7.sh). Each must make the validator fail.
+G7="$PROJ/.claude/hooks/guard-dangerous.sh"; E7="$PROJ/.claude/hooks/enforce-ownership.sh"; V7="$PROJ/.claude/hooks/validate-agent-files.sh"
+fresh; sed 's/ --unified? / --unified= /' "$G7" > "$N/.claude/hooks/guard-dangerous.sh"; put .claude/hooks/guard-dangerous.sh; expect_fail NV30 'lists --unified with a separate value'
+fresh; awk '/^    log\)/{f=1} f && / --format: /{sub(/ --format: /, " --format= "); f=0} {print}' "$G7" > "$N/.claude/hooks/guard-dangerous.sh"; put .claude/hooks/guard-dangerous.sh; expect_fail NV31 'format takes a separate value'
+fresh; awk '/^      case "\$a" in -\*\) return 1 ;; esac$/ && !d {d=1; next} {print}' "$G7" > "$N/.claude/hooks/guard-dangerous.sh"; put .claude/hooks/guard-dangerous.sh; expect_fail NV32 'round 7 rule \(A\)'
+fresh; grep -v 'block "safe-git-output"' "$G7" > "$N/.claude/hooks/guard-dangerous.sh"; put .claude/hooks/guard-dangerous.sh; expect_fail NV33 'safe-git-output'
+fresh; grep -v '^export LC_ALL=C$' "$G7" > "$N/.claude/hooks/guard-dangerous.sh"; put .claude/hooks/guard-dangerous.sh; expect_fail NV34 'guard-dangerous.sh does not export LC_ALL=C'
+fresh; awk '/^tokenize\(\) \{$/{t=1} t && /END \{ print "@@TOK_END_R7@@" \}/{sub(/  END \{ print "@@TOK_END_R7@@" \}/, ""); t=0} {print}' "$G7" > "$N/.claude/hooks/guard-dangerous.sh"; put .claude/hooks/guard-dangerous.sh; expect_fail NV35 'without the end marker'
+fresh; sed 's/^tok_run MAIN_SEGS segments "\$CMD"$/MAIN_SEGS="$(segments "$CMD")"/' "$G7" > "$N/.claude/hooks/guard-dangerous.sh"; put .claude/hooks/guard-dangerous.sh; expect_fail NV36 'bare command substitution'
+fresh; sed 's/application source (\$(infra_appsrc_list)) is never infrastructure/application source (*.scala, *.java, *.sbt) is never infrastructure/' "$E7" > "$N/.claude/hooks/enforce-ownership.sh"; put .claude/hooks/enforce-ownership.sh; expect_fail NV37 'finding C'
+fresh; { cat "$PROJ/docs/agents.md"; printf '%s\n' '- Use a pipe (`2>&1 | tail`) instead.'; } > "$N/docs/agents.md"; expect_fail NV38 'round 7, D'
+fresh; { cat "$PROJ/.claude/agents/code-reviewer.md"; printf '%s\n' '- It accepts only the exact options allowlisted for each subcommand: abbreviated, unknown, output-writing, pager and external-program options are refused.'; } > "$N/.claude/agents/code-reviewer.md"; expect_fail NV39 'round 7, E'
+fresh; grep -v 'case "\$abs" in \*\[!\[:ascii:\]\]\*) echo NONASCII; return ;; esac' "$E7" > "$N/.claude/hooks/enforce-ownership.sh"; put .claude/hooks/enforce-ownership.sh; expect_fail NV40 'NONASCII'
+fresh; grep -v '^export LC_ALL=C$' "$E7" > "$N/.claude/hooks/enforce-ownership.sh"; put .claude/hooks/enforce-ownership.sh; expect_fail NV41 'enforce-ownership.sh does not export LC_ALL=C'
+fresh; sed 's/^    tok_run sb_toks tokenize "\$seg"$/    sb_toks="$(tokenize "$seg")"/' "$G7" > "$N/.claude/hooks/guard-dangerous.sh"; put .claude/hooks/guard-dangerous.sh; expect_fail NV42 'bare command substitution'
+fresh; grep -v 'block "readonly-bash-fence" "unquoted brace expansion' "$G7" > "$N/.claude/hooks/guard-dangerous.sh"; put .claude/hooks/guard-dangerous.sh; expect_fail NV43 'unquoted brace expansion'

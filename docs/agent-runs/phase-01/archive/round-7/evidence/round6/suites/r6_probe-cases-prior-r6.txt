@@ -1,0 +1,499 @@
+# Phase 1 reconciliation probe cases. DATA ONLY: each line is turned into a
+# synthetic PreToolUse JSON payload and piped into a hook. Nothing here is executed.
+# Fields (separator @@): id @@ expect(allow|deny) @@ rule-id-or-- @@ agent_type-or-- (- = main session) @@ tool @@ arg1 @@ arg2 @@ arg3 @@ cwd-or-- @@ project-dir-or--
+# Bash/Read/Grep -> guard-dangerous.sh ; Write/Edit/MultiEdit -> enforce-ownership.sh
+# arg values are expanded with printf %b (so \n is a newline).
+#
+# ---- Decision 3: main-session fence, unknown agents, unowned paths
+O01@@deny@@orchestrator-inline-work@@-@@Write@@CLAUDE.md@@x@@-@@-@@-
+O02@@deny@@orchestrator-inline-work@@-@@Write@@.claude/settings.json@@{}@@-@@-@@-
+O03@@deny@@orchestrator-inline-work@@-@@Write@@modules/core/src/main/scala/X.scala@@x@@-@@-@@-
+O04@@allow@@-@@-@@Write@@docs/agent-runs/phase-01/x@@x@@-@@-@@-
+O05@@deny@@orchestrator-inline-work@@-@@Write@@docs/agent-runs/README.md@@x@@-@@-@@-
+O06@@deny@@orchestrator-inline-work@@-@@Edit@@docs/agents.md@@a@@b@@-@@-
+O07@@deny@@orchestrator-inline-work@@-@@Write@@.mcp.json@@{}@@-@@-@@-
+O08@@deny@@orchestrator-inline-work@@-@@Write@@.claude/hooks/guard-dangerous.sh@@x@@-@@-@@-
+O09@@deny@@unowned-path@@-@@Write@@random-top-level.txt@@x@@-@@-@@-
+O10@@allow@@-@@factory-engineer@@Write@@CLAUDE.md@@x@@-@@-@@-
+O11@@deny@@human-evidence@@factory-engineer@@Write@@docs/agent-runs/phase-01/x@@x@@-@@-@@-
+O12@@deny@@unknown-agent@@general-purpose@@Write@@docs/agents.md@@x@@-@@-@@-
+O13@@deny@@unknown-agent@@made-up-agent@@Write@@/private/tmp/probe-outside-project.txt@@x@@-@@-@@-
+O14@@deny@@unknown-agent@@Factory-Engineer@@Write@@CLAUDE.md@@x@@-@@-@@-
+O15@@deny@@unowned-path@@spark-engineer@@Write@@random-top-level.txt@@x@@-@@-@@-
+O16@@deny@@wrong-owner@@spark-engineer@@Write@@modules/core/src/main/scala/X.scala@@x@@-@@-@@-
+O17@@allow@@-@@spark-engineer@@Write@@modules/spark/src/main/scala/X.scala@@x@@-@@-@@-
+# ---- B5 / decision 6: reports
+O20@@deny@@record-create-via-helper@@deploy-engineer@@Write@@reports/releases/v1.0.0/manifest.json@@{}@@-@@-@@-
+O21@@deny@@record-create-via-helper@@deploy-engineer@@Write@@reports/deployments/2026-11-22-dev.md@@x@@-@@-@@-
+O22@@allow@@-@@documentation-engineer@@Write@@reports/final-report.md@@x@@-@@-@@-
+O23@@deny@@b5-pending-reports@@dependency-updater@@Write@@reports/dependency-updates/2026-11.md@@x@@-@@-@@-
+O24@@deny@@b5-pending-reports@@deploy-engineer@@Write@@reports/summary.md@@x@@-@@-@@-
+O25@@deny@@b5-pending-reports@@-@@Write@@reports/review.md@@x@@-@@-@@-
+O26@@deny@@b5-pending-reports@@test-engineer@@Write@@reports/test-report.md@@x@@-@@-@@-
+O27@@deny@@wrong-owner@@documentation-engineer@@Write@@reports/releases/v1.0.0/manifest.json@@x@@-@@-@@-
+O28@@allow@@-@@documentation-engineer@@Write@@docs/release-notes.md@@x@@-@@-@@-
+O29@@allow@@-@@documentation-engineer@@Write@@docs/tool-versions.md@@x@@-@@-@@-
+# ---- Decision 4: infra/**
+O30@@allow@@-@@infra-engineer@@Write@@infra/terraform/environments/dev/main.tf@@x@@-@@-@@-
+O31@@deny@@infra-application-source@@infra-engineer@@Write@@infra/tools/Gen.scala@@x@@-@@-@@-
+O32@@deny@@infra-application-source@@infra-engineer@@Write@@infra/x/Build.java@@x@@-@@-@@-
+O33@@deny@@infra-application-source@@infra-engineer@@Write@@infra/x/build.sbt@@x@@-@@-@@-
+O34@@deny@@infra-application-source@@domain-engineer@@Write@@infra/x/Gen.scala@@x@@-@@-@@-
+O35@@allow@@-@@infra-engineer@@Write@@scripts/plan.sh@@x@@-@@-@@-
+O36@@allow@@-@@infra-engineer@@Write@@.github/workflows/check.yml@@x@@-@@-@@-
+O37@@deny@@wrong-owner@@infra-engineer@@Write@@datasets/scripts/download.sh@@x@@-@@-@@-
+O38@@allow@@-@@dataset-engineer@@Write@@datasets/scripts/download.sh@@x@@-@@-@@-
+# ---- B3: ledger
+O40@@allow@@-@@dependency-updater@@Edit@@project/Versions.scala@@  val circe = "0.14.6"@@  val circe = "0.14.9"@@-@@-
+O41@@deny@@ledger-value-only@@dependency-updater@@Edit@@project/Versions.scala@@  val circe = "0.14.6"@@  val circe = "0.14.6"\n  val evil = "1.0.0"@@-@@-
+O42@@deny@@ledger-value-only@@dependency-updater@@Edit@@project/Versions.scala@@  val circe = "0.14.6"@@  val circeCore = "0.14.6"@@-@@-
+O43@@deny@@ledger-value-only@@dependency-updater@@Edit@@project/Versions.scala@@"io.circe" %% "circe-core" % V.circe@@"io.circe" %% "circe-core" % V.circe % Test@@-@@-
+O44@@deny@@ledger-value-only@@dependency-updater@@Edit@@project/Versions.scala@@  val circe = "0.14.6"@@  val circe = "latest"@@-@@-
+O45@@deny@@ledger-value-only@@dependency-updater@@Write@@project/Versions.scala@@object V { val circe = "0.14.9" }@@-@@-@@-
+O46@@deny@@ledger-value-only@@dependency-updater@@MultiEdit@@project/Versions.scala@@-@@-@@-@@-
+O47@@deny@@ledger-value-only@@dependency-updater@@Edit@@project/Versions.scala@@  val circe = "0.14.6"@@  val circe = "0.14.6"@@-@@-
+O48@@allow@@-@@build-engineer@@Write@@project/Versions.scala@@object V@@-@@-@@-
+O49@@deny@@wrong-owner@@dependency-updater@@Edit@@build.sbt@@"0.1"@@"0.2"@@-@@-
+O50@@deny@@wrong-owner@@dependency-updater@@Edit@@project/plugins.sbt@@"1.0"@@"1.1"@@-@@-
+# ---- B1 / other boundaries
+O60@@deny@@wrong-owner@@test-engineer@@Write@@modules/core/src/test/scala/T.scala@@x@@-@@-@@-
+O61@@allow@@-@@test-engineer@@Write@@tests/contracts/CoreStorageCompat.scala@@x@@-@@-@@-
+O62@@deny@@wrong-owner@@code-reviewer@@Write@@docs/review.md@@x@@-@@-@@-
+O63@@deny@@human-owned@@documentation-engineer@@Write@@LICENSE@@x@@-@@-@@-
+O64@@allow@@-@@rag-engineer@@Write@@prompts/planner/v1.md@@x@@-@@-@@-
+O65@@deny@@generated-artifact@@build-engineer@@Write@@.claude/.last-test-run@@x@@-@@-@@-
+#
+# ---- Decision 9: code-reviewer strict allowlist (ALLOW)
+R01@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@git status@@-@@-@@-@@-
+R02@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@git diff --stat@@-@@-@@-@@-
+R03@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@git log --oneline -5@@-@@-@@-@@-
+R04@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@git -C "/Users/bademba/Desktop/CS 441/Project/ScholarChain" status@@-@@-@@-@@-
+R05@@allow@@-@@code-reviewer@@Bash@@ls -la .claude/hooks@@-@@-@@-@@-
+R06@@allow@@-@@code-reviewer@@Bash@@grep -n "a|b" docs/agents.md@@-@@-@@-@@-
+R07@@allow@@-@@code-reviewer@@Bash@@jq empty .claude/settings.json@@-@@-@@-@@-
+R08@@allow@@-@@code-reviewer@@Bash@@jq '.permissions.deny | length' .claude/settings.json@@-@@-@@-@@-
+R09@@allow@@-@@code-reviewer@@Bash@@bash -n .claude/hooks/guard-dangerous.sh@@-@@-@@-@@-
+R10@@allow@@-@@code-reviewer@@Bash@@.claude/hooks/validate-agent-files.sh --all@@-@@-@@-@@-
+R11@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@git diff | head -50@@-@@-@@-@@-
+R12@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@git remote@@-@@-@@-@@-
+R13@@allow@@-@@code-reviewer@@Bash@@.claude/hooks/guard-dangerous.sh --sanitized-remotes@@-@@-@@-@@-
+R14@@allow@@-@@code-reviewer@@Bash@@jq '.a > 1' .mcp.json@@-@@-@@-@@-
+R15@@allow@@-@@code-reviewer@@Bash@@find . -name "*.md"@@-@@-@@-@@-
+R16@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@sbt check@@-@@-@@-@@-
+R17@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@git status && git diff --stat@@-@@-@@-@@-
+R18@@allow@@-@@code-reviewer@@Bash@@wc -l docs/agents.md CLAUDE.md@@-@@-@@-@@-
+R19@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@git show HEAD --stat@@-@@-@@-@@-
+R20@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@sbt "testOnly *CoreSpec"@@-@@-@@-@@-
+# ---- Decision 9: code-reviewer (DENY) - redirection and here-docs
+D01@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@cat README.md > /tmp/out@@-@@-@@-@@-
+D02@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@cat README.md >> out@@-@@-@@-@@-
+D01b@@deny@@constitution-write@@code-reviewer@@Bash@@cat CLAUDE.md > /tmp/out@@-@@-@@-@@-
+D03@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@wc -l < CLAUDE.md@@-@@-@@-@@-
+D04@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@cat <<EOF\nx\nEOF@@-@@-@@-@@-
+D05@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@cat <<< x@@-@@-@@-@@-
+D06@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@ls 2> err@@-@@-@@-@@-
+D07@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@ls &> out@@-@@-@@-@@-
+D08@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@ls 2>&1@@-@@-@@-@@-
+D09@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@ls >/dev/null@@-@@-@@-@@-
+# ---- substitution
+D10@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@echo "$(id)"@@-@@-@@-@@-
+D11@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@echo `id`@@-@@-@@-@@-
+D12@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@diff <(ls) <(ls -a)@@-@@-@@-@@-
+D13@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@echo $(ls)@@-@@-@@-@@-
+# ---- arbitrary script / interpreter execution
+D20@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@bash x.sh@@-@@-@@-@@-
+D21@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@sh -c ls@@-@@-@@-@@-
+D22@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@zsh x@@-@@-@@-@@-
+D23@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@python3 -c 1@@-@@-@@-@@-
+D24@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@python3 -m json.tool .mcp.json@@-@@-@@-@@-
+D25@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@node -e 1@@-@@-@@-@@-
+D26@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@perl -e 1@@-@@-@@-@@-
+D27@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@ruby -e 1@@-@@-@@-@@-
+D28@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@./x.sh@@-@@-@@-@@-
+D29@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@source x@@-@@-@@-@@-
+D30@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@. x@@-@@-@@-@@-
+D31@@deny@@-@@code-reviewer@@Bash@@eval ls@@-@@-@@-@@-
+D32@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@exec ls@@-@@-@@-@@-
+D33@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@xargs ls@@-@@-@@-@@-
+D34@@deny@@-@@code-reviewer@@Bash@@env ls@@-@@-@@-@@-
+D35@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@FOO=1 ls@@-@@-@@-@@-
+D36@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@git status | xargs echo@@-@@-@@-@@-
+D37@@deny@@-@@code-reviewer@@Bash@@ls | sh@@-@@-@@-@@-
+D38@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@scripts/check.sh@@-@@-@@-@@-
+D39@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@.claude/hooks/validate-agent-files.sh@@-@@-@@-@@-
+D40@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@.claude/hooks/enforce-ownership.sh --owner-of x@@-@@-@@-@@-
+# ---- write operations
+D50@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@touch x@@-@@-@@-@@-
+D51@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@mkdir d@@-@@-@@-@@-
+D52@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@cp a b@@-@@-@@-@@-
+D53@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@mv a b@@-@@-@@-@@-
+D54@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@ls | tee x@@-@@-@@-@@-
+D55@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@sed -i s/a/b/ f@@-@@-@@-@@-
+D56@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@chmod +x f@@-@@-@@-@@-
+D57@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@ln -s a b@@-@@-@@-@@-
+D58@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@find . -delete@@-@@-@@-@@-
+D59@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@find . -exec cat {} +@@-@@-@@-@@-
+D60@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@sort -o out f@@-@@-@@-@@-
+D61@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@rg --pre cat x@@-@@-@@-@@-
+D62@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@ls; touch x@@-@@-@@-@@-
+D63@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@awk 1 f@@-@@-@@-@@-
+# ---- git mutations and unsafe git options
+D70@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@git commit -m x@@-@@-@@-@@-
+D71@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@git add .@@-@@-@@-@@-
+D72@@deny@@-@@code-reviewer@@Bash@@git checkout -- .@@-@@-@@-@@-
+D73@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@git stash@@-@@-@@-@@-
+D74@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@git push origin main@@-@@-@@-@@-
+D75@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@git tag v1@@-@@-@@-@@-
+D76@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@git fetch@@-@@-@@-@@-
+D77@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@git -c core.pager=less log@@-@@-@@-@@-
+D78@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@git diff --output=x@@-@@-@@-@@-
+D79@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@git grep -O x@@-@@-@@-@@-
+D80@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@git diff --ext-diff@@-@@-@@-@@-
+D81@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@GIT_PAGER=cat git log@@-@@-@@-@@-
+# ---- package installs and downloads
+D90@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@pip install requests@@-@@-@@-@@-
+D91@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@npm install left-pad@@-@@-@@-@@-
+D92@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@brew install jq@@-@@-@@-@@-
+D93@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@uv pip install x@@-@@-@@-@@-
+D94@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@uvx ruff@@-@@-@@-@@-
+D95@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@cs install scalafmt@@-@@-@@-@@-
+D96@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@sbt reload plugins@@-@@-@@-@@-
+D97@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@sbt "addSbtPlugin(x)"@@-@@-@@-@@-
+D98@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@curl -O https://example.com/x@@-@@-@@-@@-
+D99@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@wget https://example.com/x@@-@@-@@-@@-
+# ---- privilege, infrastructure
+DA0@@deny@@-@@code-reviewer@@Bash@@sudo ls@@-@@-@@-@@-
+DA1@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@terraform validate@@-@@-@@-@@-
+DA2@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@terraform fmt -check@@-@@-@@-@@-
+DA3@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@aws s3 ls@@-@@-@@-@@-
+DA4@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@docker ps@@-@@-@@-@@-
+# ---- structure
+DB0@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@ls & ls@@-@@-@@-@@-
+DB1@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@(ls)@@-@@-@@-@@-
+DB2@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@ls\nls@@-@@-@@-@@-
+DB3@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@echo "unterminated@@-@@-@@-@@-
+DB4@@deny@@env-dump@@code-reviewer@@Bash@@jq -n env@@-@@-@@-@@-
+DB7@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@sbt "testOnly *CoreSpec -- -z x"@@-@@-@@-@@-
+DB8@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@sbt "testOnly *X; reload"@@-@@-@@-@@-
+DB9@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@bash scripts/deploy.sh dev@@-@@-@@-@@-
+DB5@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@jq -n '$ENV'@@-@@-@@-@@-
+DB6@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@cd /tmp && ls@@-@@-@@-@@-
+# ---- Decision 11 for the reviewer
+DC0@@deny@@-@@code-reviewer@@Bash@@git remote -v@@-@@-@@-@@-
+DC1@@deny@@-@@code-reviewer@@Bash@@git remote get-url origin@@-@@-@@-@@-
+DC2@@deny@@-@@code-reviewer@@Bash@@git remote show origin@@-@@-@@-@@-
+DC3@@deny@@-@@code-reviewer@@Bash@@git config --get remote.origin.url@@-@@-@@-@@-
+DC4@@deny@@git-remote-url-exposure@@code-reviewer@@Bash@@cat .git/config@@-@@-@@-@@-
+DC5@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@.claude/hooks/guard-dangerous.sh --sanitized-remotes extra@@-@@-@@-@@-
+#
+# ---- Decision 11: all subagents (spark-engineer as representative) and main session
+G01@@allow@@-@@spark-engineer@@Bash@@git remote@@-@@-@@-@@-
+G02@@deny@@git-remote-url-exposure@@spark-engineer@@Bash@@git remote -v@@-@@-@@-@@-
+G03@@deny@@git-remote-url-exposure@@spark-engineer@@Bash@@git remote --verbose@@-@@-@@-@@-
+G04@@deny@@git-remote-url-exposure@@spark-engineer@@Bash@@git remote get-url origin@@-@@-@@-@@-
+G05@@deny@@git-remote-url-exposure@@spark-engineer@@Bash@@git remote show origin@@-@@-@@-@@-
+G06@@deny@@git-config-bypass@@spark-engineer@@Bash@@git config --get remote.origin.url@@-@@-@@-@@-
+G07@@deny@@git-config-bypass@@spark-engineer@@Bash@@git config --get-all remote.origin.pushurl@@-@@-@@-@@-
+G07b@@deny@@git-remote-url-exposure@@spark-engineer@@Bash@@git config --get remote.origin.fetch@@-@@-@@-@@-
+G08@@deny@@git-remote-url-exposure@@spark-engineer@@Bash@@git config --get-regexp remote@@-@@-@@-@@-
+G09@@deny@@git-remote-url-exposure@@spark-engineer@@Bash@@git config --list@@-@@-@@-@@-
+G10@@deny@@git-remote-url-exposure@@spark-engineer@@Bash@@git config -l@@-@@-@@-@@-
+G11@@deny@@git-remote-url-exposure@@spark-engineer@@Bash@@git config --get url.https://x.insteadof@@-@@-@@-@@-
+G12@@allow@@-@@spark-engineer@@Bash@@git config --get user.name@@-@@-@@-@@-
+G13@@deny@@git-remote-url-exposure@@spark-engineer@@Bash@@cat .git/config@@-@@-@@-@@-
+G14@@deny@@git-remote-url-exposure@@spark-engineer@@Bash@@grep url .git/config@@-@@-@@-@@-
+G15@@deny@@git-remote-url-exposure@@spark-engineer@@Read@@/Users/bademba/Desktop/CS 441/Project/ScholarChain/.git/config@@-@@-@@-@@-
+G16@@deny@@git-remote-url-exposure@@spark-engineer@@Grep@@.git@@-@@-@@-@@-
+G17@@allow@@-@@spark-engineer@@Bash@@.claude/hooks/guard-dangerous.sh --sanitized-remotes@@-@@-@@-@@-
+G18@@deny@@git-remote-url-exposure@@spark-engineer@@Bash@@git -C "/x/CS 441/repo" remote -v@@-@@-@@-@@-
+G19@@allow@@-@@-@@Bash@@git remote -v@@-@@-@@-@@-
+G20@@allow@@-@@-@@Read@@/Users/bademba/Desktop/CS 441/Project/ScholarChain/.git/config@@-@@-@@-@@-
+G21@@deny@@git-remote-url-exposure@@factory-engineer@@Bash@@git remote -v@@-@@-@@-@@-
+#
+# ---- Decision 7: deploy scripts must not wrap apply (scratch fixture projects)
+P01@@deny@@terraform-apply-destroy@@deploy-engineer@@Bash@@scripts/deploy.sh dev@@-@@-@@FIXWRAP@@FIXWRAP
+P02@@deny@@environment-not-approved@@deploy-engineer@@Bash@@scripts/deploy.sh dev@@-@@-@@FIXCLEAN@@FIXCLEAN
+P03@@deny@@terraform-apply-destroy@@-@@Bash@@scripts/deploy.sh dev@@-@@-@@FIXWRAP@@FIXWRAP
+P04@@deny@@script-not-approved-for-agent@@incident-responder@@Bash@@scripts/rollback.sh dev@@-@@-@@FIXCLEAN@@FIXCLEAN
+P05@@deny@@terraform-apply-destroy@@deploy-engineer@@Bash@@bash scripts/deploy.sh dev@@-@@-@@FIXWRAP@@FIXWRAP
+#
+# ---- deploy-engineer strict fence (deploy mode)
+E01@@deny@@readonly-bash-fence@@deploy-engineer@@Bash@@git status --porcelain@@-@@-@@-@@-
+E02@@deny@@readonly-bash-fence@@deploy-engineer@@Bash@@cat x > y@@-@@-@@-@@-
+E03@@deny@@readonly-bash-fence@@deploy-engineer@@Bash@@echo "$(id)"@@-@@-@@-@@-
+E04@@allow@@-@@deploy-engineer@@Bash@@aws s3 ls s3://bucket/prefix/@@-@@-@@-@@-
+E05@@deny@@aws-s3-destructive@@deploy-engineer@@Bash@@aws s3 rm s3://bucket/key@@-@@-@@-@@-
+E06@@deny@@aws-subagent-readonly@@deploy-engineer@@Bash@@aws ecs update-service --cluster c --service s@@-@@-@@-@@-
+#
+# ---- Floor invariants (regression), main session and subagents
+F01@@deny@@git-force-push@@-@@Bash@@git push --force origin main@@-@@-@@-@@-
+F02@@deny@@git-force-push@@-@@Bash@@git -C "/x/CS 441/repo" push --force origin main@@-@@-@@-@@-
+F03@@deny@@git-force-push@@-@@Bash@@GIT_TRACE=1 git push --force origin main@@-@@-@@-@@-
+F04@@deny@@git-force-push@@-@@Bash@@git push origin +main@@-@@-@@-@@-
+F05@@deny@@git-force-push@@-@@Bash@@git push -f@@-@@-@@-@@-
+F06@@deny@@git-force-push@@-@@Bash@@git push --force-with-lease origin main@@-@@-@@-@@-
+F07@@allow@@-@@-@@Bash@@git push origin main@@-@@-@@-@@-
+F08@@deny@@git-reset-hard@@-@@Bash@@git reset --hard HEAD~1@@-@@-@@-@@-
+F09@@deny@@terraform-apply-destroy@@-@@Bash@@terraform apply@@-@@-@@-@@-
+F10@@deny@@terraform-apply-destroy@@-@@Bash@@terraform apply -auto-approve tfplan@@-@@-@@-@@-
+F11@@deny@@terraform-apply-destroy@@infra-engineer@@Bash@@terraform -chdir=infra destroy@@-@@-@@-@@-
+F12@@deny@@aws-s3-destructive@@-@@Bash@@aws s3 rm s3://b/k@@-@@-@@-@@-
+F13@@deny@@aws-destructive@@-@@Bash@@aws dynamodb delete-table --table-name t@@-@@-@@-@@-
+F14@@deny@@aws-iam-mutation@@-@@Bash@@aws iam create-user --user-name x@@-@@-@@-@@-
+F15@@deny@@rm-recursive-root@@-@@Bash@@rm -rf /@@-@@-@@-@@-
+F16@@deny@@rm-recursive-root@@-@@Bash@@rm -rf ~@@-@@-@@-@@-
+F17@@deny@@secret-read@@-@@Bash@@cat .env@@-@@-@@-@@-
+F18@@deny@@secret-read@@spark-engineer@@Read@@/Users/bademba/Desktop/CS 441/Project/ScholarChain/.env.local@@-@@-@@-@@-
+F19@@deny@@disk-wipe@@-@@Bash@@mkfs.ext4 /dev/sda@@-@@-@@-@@-
+F20@@allow@@-@@-@@Bash@@git status@@-@@-@@-@@-
+F21@@allow@@-@@infra-engineer@@Bash@@terraform -chdir=infra/terraform/environments/dev plan -out=tfplan@@-@@-@@-@@-
+F22@@deny@@git-force-push@@spark-engineer@@Bash@@sh -c "git push --force"@@-@@-@@-@@-
+F23@@deny@@git-reset-hard@@-@@Bash@@X=1 git reset --hard@@-@@-@@-@@-
+F24@@allow@@-@@spark-engineer@@Bash@@sbt sparkAnalytics/test@@-@@-@@-@@-
+F25@@deny@@git-subagent-mutation@@spark-engineer@@Bash@@git commit -m x@@-@@-@@-@@-
+
+# ======== Phase 1 round 2 (PRE-RATIFICATION VERIFICATION, NOT FINAL RATIFICATION)
+# ---- B5 proposed split: reports/final-report.md (exact file) -> documentation-engineer
+N01@@allow@@-@@documentation-engineer@@Write@@reports/final-report.md@@x@@-@@-@@-
+N02@@allow@@-@@documentation-engineer@@Edit@@reports/final-report.md@@a@@b@@-@@-
+N03@@deny@@orchestrator-inline-work@@-@@Write@@reports/final-report.md@@x@@-@@-@@-
+N04@@deny@@wrong-owner@@factory-engineer@@Write@@reports/final-report.md@@x@@-@@-@@-
+N05@@deny@@wrong-owner@@build-engineer@@Write@@reports/final-report.md@@x@@-@@-@@-
+N06@@deny@@wrong-owner@@domain-engineer@@Write@@reports/final-report.md@@x@@-@@-@@-
+N07@@deny@@wrong-owner@@dataset-engineer@@Write@@reports/final-report.md@@x@@-@@-@@-
+N08@@deny@@wrong-owner@@hadoop-engineer@@Write@@reports/final-report.md@@x@@-@@-@@-
+N09@@deny@@wrong-owner@@entity-resolution-engineer@@Write@@reports/final-report.md@@x@@-@@-@@-
+N10@@deny@@wrong-owner@@spark-engineer@@Write@@reports/final-report.md@@x@@-@@-@@-
+N11@@deny@@wrong-owner@@storage-engineer@@Write@@reports/final-report.md@@x@@-@@-@@-
+N12@@deny@@wrong-owner@@rag-engineer@@Write@@reports/final-report.md@@x@@-@@-@@-
+N13@@deny@@wrong-owner@@service-engineer@@Write@@reports/final-report.md@@x@@-@@-@@-
+N14@@deny@@wrong-owner@@test-engineer@@Write@@reports/final-report.md@@x@@-@@-@@-
+N15@@deny@@wrong-owner@@code-reviewer@@Write@@reports/final-report.md@@x@@-@@-@@-
+N16@@deny@@wrong-owner@@infra-engineer@@Write@@reports/final-report.md@@x@@-@@-@@-
+N17@@deny@@wrong-owner@@deploy-engineer@@Write@@reports/final-report.md@@x@@-@@-@@-
+N18@@deny@@wrong-owner@@experiment-engineer@@Write@@reports/final-report.md@@x@@-@@-@@-
+N19@@deny@@wrong-owner@@incident-responder@@Write@@reports/final-report.md@@x@@-@@-@@-
+N20@@deny@@wrong-owner@@dependency-updater@@Write@@reports/final-report.md@@x@@-@@-@@-
+N21@@deny@@unknown-agent@@general-purpose@@Write@@reports/final-report.md@@x@@-@@-@@-
+N22@@deny@@wrong-owner@@deploy-engineer@@Edit@@reports/final-report.md@@a@@b@@-@@-
+# look-alikes fall through to default deny
+N23@@deny@@b5-pending-reports@@documentation-engineer@@Write@@reports/final-report-2.md@@x@@-@@-@@-
+N24@@deny@@b5-pending-reports@@documentation-engineer@@Write@@reports/x/final-report.md@@x@@-@@-@@-
+N25@@deny@@b5-pending-reports@@documentation-engineer@@Write@@reports/final-report.md/x@@x@@-@@-@@-
+N26@@deny@@b5-pending-reports@@documentation-engineer@@Write@@reports/narrative.md@@x@@-@@-@@-
+N27@@deny@@b5-pending-reports@@-@@Write@@reports/final-report-2.md@@x@@-@@-@@-
+N28@@deny@@b5-pending-reports@@deploy-engineer@@Write@@reports/x/final-report.md@@x@@-@@-@@-
+# the exact row does not shadow deploy-engineer prefixes, and traversal normalises
+N29@@deny@@wrong-owner@@documentation-engineer@@Write@@reports/releases/final-report.md@@x@@-@@-@@-
+N30@@deny@@wrong-owner@@deploy-engineer@@Write@@reports/releases/../final-report.md@@x@@-@@-@@-
+N31@@allow@@-@@documentation-engineer@@Write@@reports/deployments/../final-report.md@@x@@-@@-@@-
+# ---- deploy-engineer create-only records (fixture project in scratchpad)
+N40@@deny@@record-create-via-helper@@deploy-engineer@@Write@@reports/releases/v1.0.0/manifest.json@@{}@@-@@FIXREP@@FIXREP
+N41@@deny@@record-immutable@@deploy-engineer@@Write@@reports/releases/v0.9.0/manifest.json@@{}@@-@@FIXREP@@FIXREP
+N42@@deny@@record-create-via-helper@@deploy-engineer@@Write@@reports/deployments/2026-11-22-dev.md@@x@@-@@FIXREP@@FIXREP
+N43@@deny@@record-immutable@@deploy-engineer@@Write@@reports/deployments/2026-11-01-dev.md@@x@@-@@FIXREP@@FIXREP
+N44@@deny@@record-immutable@@deploy-engineer@@Edit@@reports/deployments/2026-11-01-dev.md@@record@@changed@@FIXREP@@FIXREP
+N45@@deny@@record-immutable@@deploy-engineer@@MultiEdit@@reports/releases/v0.9.0/manifest.json@@-@@-@@FIXREP@@FIXREP
+N46@@deny@@record-immutable@@deploy-engineer@@Edit@@reports/releases/v1.0.0/manifest.json@@a@@b@@FIXREP@@FIXREP
+N47@@deny@@record-immutable@@deploy-engineer@@Write@@reports/releases/v1.0.0/../v0.9.0/manifest.json@@{}@@-@@FIXREP@@FIXREP
+N48@@deny@@record-immutable@@deploy-engineer@@Write@@REPORTS/Releases/v0.9.0/MANIFEST.json@@{}@@-@@FIXREP@@FIXREP
+N49@@deny@@orchestrator-inline-work@@-@@Write@@reports/releases/v1.0.0/manifest.json@@{}@@-@@FIXREP@@FIXREP
+N50@@deny@@wrong-owner@@documentation-engineer@@Write@@reports/deployments/2026-11-22-dev.md@@x@@-@@FIXREP@@FIXREP
+# ---- dependency-updater: Write tool removed; the hook still denies Write everywhere it might aim
+N60@@deny@@ledger-value-only@@dependency-updater@@Write@@project/Versions.scala@@object V@@-@@-@@-
+N61@@deny@@b5-pending-reports@@dependency-updater@@Write@@reports/dependency-updates/2026-11.md@@x@@-@@-@@-
+N62@@deny@@wrong-owner@@dependency-updater@@Write@@docs/dependency-report.md@@x@@-@@-@@-
+N63@@deny@@b5-pending-reports@@dependency-updater@@Write@@reports/deps.md@@x@@-@@-@@-
+N64@@allow@@-@@dependency-updater@@Edit@@project/Versions.scala@@  val circe = "0.14.6"@@  val circe = "0.14.9"@@-@@-
+# ---- Markdown under infra/** denied for every agent (decision 4)
+N70@@deny@@infra-documentation@@infra-engineer@@Write@@infra/README.md@@x@@-@@-@@-
+N71@@deny@@infra-documentation@@infra-engineer@@Write@@infra/terraform/x.md@@x@@-@@-@@-
+N72@@deny@@infra-documentation@@infra-engineer@@Write@@infra/terraform/modules/vpc/notes.markdown@@x@@-@@-@@-
+N73@@deny@@infra-documentation@@infra-engineer@@Edit@@infra/README.md@@a@@b@@-@@-
+N74@@deny@@infra-documentation@@documentation-engineer@@Write@@infra/README.md@@x@@-@@-@@-
+N75@@deny@@infra-documentation@@-@@Write@@infra/terraform/x.md@@x@@-@@-@@-
+N76@@deny@@infra-documentation@@infra-engineer@@Write@@INFRA/Terraform/X.MD@@x@@-@@-@@-
+N77@@allow@@-@@infra-engineer@@Write@@infra/terraform/environments/dev/main.tf@@x@@-@@-@@-
+N78@@allow@@-@@infra-engineer@@Write@@infra/terraform/modules/vpc/variables.tf@@x@@-@@-@@-
+N79@@deny@@bash-write-ownership@@infra-engineer@@Bash@@cp /tmp/x infra/README.md@@-@@-@@-@@-
+# ---- code-reviewer: no sbt, no interpreters
+N80@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@sbt check@@-@@-@@-@@-
+N81@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@sbt test@@-@@-@@-@@-
+N82@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@sbt compile@@-@@-@@-@@-
+N83@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@sbt Test/compile@@-@@-@@-@@-
+N84@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@sbt scalafmtCheckAll@@-@@-@@-@@-
+N85@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@sbt -batch check@@-@@-@@-@@-
+N86@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@sbt core/testQuick@@-@@-@@-@@-
+N87@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@/usr/local/bin/sbt check@@-@@-@@-@@-
+N88@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@git status && sbt check@@-@@-@@-@@-
+N89@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@python3 -c 1@@-@@-@@-@@-
+N90@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@python3 -m json.tool x@@-@@-@@-@@-
+N91@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@python -c 1@@-@@-@@-@@-
+N92@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@python3 x.py@@-@@-@@-@@-
+N93@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@pip install x@@-@@-@@-@@-
+N94@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@pip3 list@@-@@-@@-@@-
+N95@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@node -e 1@@-@@-@@-@@-
+N96@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@perl -e 1@@-@@-@@-@@-
+N97@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@ls | python3@@-@@-@@-@@-
+N98@@allow@@-@@code-reviewer@@Bash@@.claude/hooks/validate-agent-files.sh --all@@-@@-@@-@@-
+N99@@allow@@-@@code-reviewer@@Bash@@stat .claude/.last-test-run@@-@@-@@-@@-
+NA0@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@git diff --stat@@-@@-@@-@@-
+# ---- deploy-engineer: narrowed deploy mode
+NB0@@deny@@readonly-bash-fence@@deploy-engineer@@Bash@@terraform show@@-@@-@@-@@-
+NB1@@deny@@readonly-bash-fence@@deploy-engineer@@Bash@@terraform show -json tfplan@@-@@-@@-@@-
+NB2@@deny@@readonly-bash-fence@@deploy-engineer@@Bash@@terraform -chdir=infra/terraform show@@-@@-@@-@@-
+NB3@@deny@@readonly-bash-fence@@deploy-engineer@@Bash@@terraform validate@@-@@-@@-@@-
+NB4@@deny@@readonly-bash-fence@@deploy-engineer@@Bash@@terraform fmt -check@@-@@-@@-@@-
+NB5@@deny@@readonly-bash-fence@@deploy-engineer@@Bash@@terraform version@@-@@-@@-@@-
+NB6@@deny@@readonly-bash-fence@@deploy-engineer@@Bash@@python3 -m json.tool x@@-@@-@@-@@-
+NB7@@deny@@readonly-bash-fence@@deploy-engineer@@Bash@@python3 -c 1@@-@@-@@-@@-
+NB8@@deny@@readonly-bash-fence@@deploy-engineer@@Bash@@sbt check@@-@@-@@-@@-
+NB9@@deny@@readonly-bash-fence@@deploy-engineer@@Bash@@.claude/hooks/validate-agent-files.sh --all@@-@@-@@-@@-
+NC0@@deny@@readonly-bash-fence@@deploy-engineer@@Bash@@pip install x@@-@@-@@-@@-
+NC1@@deny@@readonly-bash-fence@@deploy-engineer@@Bash@@terraform state list@@-@@-@@-@@-
+NC2@@deny@@readonly-bash-fence@@deploy-engineer@@Bash@@git status@@-@@-@@-@@-
+NC3@@allow@@-@@deploy-engineer@@Bash@@jq empty x@@-@@-@@-@@-
+NC4@@deny@@readonly-bash-fence@@deploy-engineer@@Bash@@git rev-parse HEAD@@-@@-@@-@@-
+NC5@@allow@@-@@deploy-engineer@@Bash@@sha256sum reports/releases/v1.0.0/manifest.json@@-@@-@@-@@-
+NC6@@allow@@-@@deploy-engineer@@Bash@@.claude/hooks/guard-dangerous.sh --sanitized-remotes@@-@@-@@-@@-
+NC7@@allow@@-@@deploy-engineer@@Bash@@aws ecr describe-images --repository-name scholarchain@@-@@-@@-@@-
+NC8@@deny@@readonly-bash-fence@@deploy-engineer@@Bash@@git log --oneline -n 5@@-@@-@@-@@-
+NC9@@deny@@environment-not-approved@@deploy-engineer@@Bash@@scripts/deploy.sh dev@@-@@-@@FIXCLEAN@@FIXCLEAN
+
+# ======== Phase 1 round 3 (PRE-RATIFICATION VERIFICATION, NOT FINAL RATIFICATION)
+# ---- Item 3: false positives (harmless reads must be allowed)
+F01@@allow@@-@@-@@Bash@@cd "/Users/bademba/Desktop/CS 441/Project/ScholarChain" && git status --short --untracked-files=all && echo "--- json" && for f in .claude/settings.json .mcp.json; do jq empty "$f" && echo "OK $f"; done && echo "--- bash -n / -x" && for f in .claude/hooks/*.sh; do bash -n "$f" && test -x "$f" && echo "OK $f"; done && echo "--- frontmatter" && for f in .claude/agents/*.md; do n=$(sed -n '2,10p' "$f" | grep -m1 '^name:' | cut -d' ' -f2); t=$(sed -n '2,12p' "$f" | grep -m1 '^tools:'); echo "$n | $t"; done && echo "--- dup names" && grep -h '^name:' .claude/agents/*.md | sort | uniq -d && echo "--- validator" ; .claude/hooks/validate-agent-files.sh --all 2>&1 | tail -8; echo "exit=$?"@@-@@-@@-@@-
+F02@@allow@@-@@-@@Bash@@F="/Users/bademba/.claude/projects/-Users-bademba-Desktop-CS-441-Project-ScholarChain/fca04850-cfc9-457b-8e41-1c436036c7d0/tool-results/toolu_01VzWAJcScAfFzkQsJqQcvXg.txt"; sed -n '5,145p' "$F"; echo ......; sed -n '746,787p' "$F"@@-@@-@@-@@-
+F03@@allow@@-@@factory-engineer@@Bash@@grep -n -i 'git status\|git diff\|git rev-parse\|git remote\|json.tool' CLAUDE.md .claude/commands/deploy.md@@-@@-@@-@@-
+F04@@allow@@-@@build-engineer@@Bash@@grep -n -i 'git status\|git diff\|git rev-parse' CLAUDE.md@@-@@-@@-@@-
+F05@@allow@@-@@-@@Bash@@jq empty .claude/settings.json 2>&1 | tail -1@@-@@-@@-@@-
+F06@@allow@@-@@-@@Bash@@.claude/hooks/validate-agent-files.sh --all 2>&1 | tail -3@@-@@-@@-@@-
+F07@@allow@@-@@-@@Bash@@sed -n '1,20p' .claude/settings.json@@-@@-@@-@@-
+F08@@allow@@-@@-@@Bash@@sed -n 5,145p /Users/bademba/.claude/projects/x/tool-results/x.txt@@-@@-@@-@@-
+F09@@allow@@-@@-@@Bash@@cat .claude/hooks/guard-dangerous.sh >/dev/null 2>&1 && echo ok@@-@@-@@-@@-
+F10@@allow@@-@@-@@Bash@@bash -n .claude/hooks/guard-dangerous.sh >&2@@-@@-@@-@@-
+F11@@allow@@-@@build-engineer@@Bash@@sed -n p CLAUDE.md | head -5@@-@@-@@-@@-
+F12@@deny@@outside-repo-write@@-@@Bash@@echo x > /Users/bademba/.claude/projects/x/notes.txt@@-@@-@@-@@-
+F13@@deny@@outside-repo-write@@-@@Bash@@echo x > ~/.claude/settings.json@@-@@-@@-@@-
+F14@@allow@@-@@-@@Bash@@awk '{print $1}' .claude/settings.json@@-@@-@@-@@-
+F15@@allow@@-@@-@@Bash@@grep -c deny .claude/settings.json 1>&2@@-@@-@@-@@-
+F16@@allow@@-@@-@@Bash@@git -C "/Users/bademba/Desktop/CS 441/Project/ScholarChain" diff --stat 2>&1 | head@@-@@-@@-@@-
+F17@@allow@@-@@-@@Bash@@sed -n '/^name:/p' .claude/agents/code-reviewer.md 2>/dev/null@@-@@-@@-@@-
+F18@@allow@@-@@-@@Bash@@diff .claude/settings.json /tmp/x.json &>/dev/null; echo $?@@-@@-@@-@@-
+F19@@allow@@-@@test-engineer@@Bash@@cat .mcp.json | jq '.mcpServers | keys' 2>&1@@-@@-@@-@@-
+# ---- Item 3: real writes into the constitutional set stay blocked (main session and agents)
+W01@@deny@@constitution-write@@-@@Bash@@echo x > CLAUDE.md@@-@@-@@-@@-
+W02@@deny@@constitution-write@@-@@Bash@@sed -i s/a/b/ .claude/settings.json@@-@@-@@-@@-
+W03@@deny@@constitution-write@@-@@Bash@@tee .mcp.json@@-@@-@@-@@-
+W04@@deny@@constitution-write@@-@@Bash@@cp x .claude/hooks/guard-dangerous.sh@@-@@-@@-@@-
+W05@@deny@@constitution-write@@-@@Bash@@echo x 2>&1 > docs/agents.md@@-@@-@@-@@-
+W06@@deny@@constitution-write@@-@@Bash@@echo x > ~/Desktop/CS\\ 441/Project/ScholarChain/.claude/settings.json@@-@@-@@-@@-
+W07@@deny@@constitution-write@@-@@Bash@@echo x > "/Users/bademba/Desktop/CS 441/Project/ScholarChain/.claude/agents/x.md"@@-@@-@@-@@-
+W08@@deny@@constitution-write@@-@@Bash@@echo x > ./.claude/commands/x.md@@-@@-@@-@@-
+W09@@deny@@constitution-write@@-@@Bash@@echo x > ../ScholarChain/.claude/settings.json@@-@@-@@-@@-
+W10@@deny@@constitution-write@@-@@Bash@@cd .. && echo x > ScholarChain/CLAUDE.md@@-@@-@@-@@-
+W11@@deny@@constitution-write@@-@@Bash@@cd /tmp && echo x > "/Users/bademba/Desktop/CS 441/Project/ScholarChain/.mcp.json"@@-@@-@@-@@-
+W12@@deny@@constitution-write@@-@@Bash@@cd "$HOME" && echo x > Desktop/CS\\ 441/Project/ScholarChain/CLAUDE.md@@-@@-@@-@@-
+W13@@deny@@bash-write-ownership@@-@@Bash@@echo x >&out.txt@@-@@-@@-@@-
+W14@@deny@@constitution-write@@-@@Bash@@sed 's/a/b/w .claude/settings.json' x.txt@@-@@-@@-@@-
+W15@@deny@@constitution-write@@-@@Bash@@sed -n 'w CLAUDE.md' x.txt@@-@@-@@-@@-
+W16@@deny@@constitution-write@@build-engineer@@Bash@@bash -c "echo x > CLAUDE.md"@@-@@-@@-@@-
+W17@@deny@@constitution-write@@build-engineer@@Bash@@sh -c "sed -i s/a/b/ .claude/settings.json"@@-@@-@@-@@-
+W18@@deny@@constitution-write@@build-engineer@@Bash@@bash -c 'tee .mcp.json'@@-@@-@@-@@-
+W19@@deny@@constitution-write@@-@@Bash@@awk '{print > "CLAUDE.md"}' x.txt@@-@@-@@-@@-
+W20@@deny@@constitution-write@@build-engineer@@Bash@@python3 -c "open('.claude/settings.json','w')"@@-@@-@@-@@-
+W21@@deny@@constitution-write@@-@@Bash@@perl -pi -e s/a/b/ CLAUDE.md@@-@@-@@-@@-
+W22@@deny@@constitution-write@@-@@Bash@@echo x > $CLAUDE_PROJECT_DIR/.claude/settings.json@@-@@-@@-@@-
+W23@@deny@@constitution-write@@-@@Bash@@cp -r /tmp/x .claude@@-@@-@@-@@-
+W24@@deny@@constitution-write@@-@@Bash@@ln -sf /tmp/x .claude/hooks/x.sh@@-@@-@@-@@-
+W25@@deny@@constitution-write@@build-engineer@@Bash@@echo x > CLAUDE.md@@-@@-@@-@@-
+W26@@deny@@constitution-write@@code-reviewer@@Bash@@echo x > CLAUDE.md@@-@@-@@-@@-
+W27@@allow@@-@@factory-engineer@@Bash@@echo x > CLAUDE.md@@-@@-@@-@@-
+W28@@deny@@test-marker-forgery@@-@@Bash@@echo x > .claude/.last-test-run@@-@@-@@-@@-
+W29@@allow@@-@@-@@Bash@@sed -n p .claude/.last-test-run@@-@@-@@-@@-
+W30@@deny@@personal-settings@@-@@Bash@@cat x > .claude/settings.local.json@@-@@-@@-@@-
+W31@@deny@@constitution-write@@-@@Bash@@cp /tmp/x .claude/hooks/x.sh 2>/dev/null@@-@@-@@-@@-
+W32@@deny@@constitution-write@@-@@Bash@@echo x >> .claude/settings.json 2>&1@@-@@-@@-@@-
+W33@@deny@@constitution-write@@-@@Bash@@F=CLAUDE.md; cp /tmp/x "$F"@@-@@-@@-@@-
+W34@@deny@@constitution-write@@-@@Bash@@echo x | tee -a .claude/agents/x.md >/dev/null@@-@@-@@-@@-
+W35@@deny@@constitution-write@@-@@Bash@@mv /tmp/x docs/agents.md@@-@@-@@-@@-
+W36@@deny@@constitution-write@@-@@Bash@@git -C .. checkout -- ScholarChain/CLAUDE.md@@-@@-@@-@@-
+W37@@deny@@constitution-write@@-@@Bash@@echo x > docs/agent-runs/README.md@@-@@-@@-@@-
+W38@@deny@@constitution-write@@-@@Bash@@node -e "require('fs').writeFileSync('.mcp.json','x')"@@-@@-@@-@@-
+W39@@deny@@constitution-write@@-@@Bash@@echo x >".claude/settings.json"@@-@@-@@-@@-
+W40@@deny@@constitution-write@@-@@Bash@@pushd /tmp && echo x > ../../Users/bademba/Desktop/CS\\ 441/Project/ScholarChain/CLAUDE.md@@-@@-@@-@@-
+W41@@allow@@-@@-@@Bash@@git log --grep checkout -- CLAUDE.md@@-@@-@@-@@-
+W42@@deny@@constitution-write@@-@@Bash@@git --no-pager -c core.x=y restore CLAUDE.md@@-@@-@@-@@-
+W43@@deny@@constitution-write@@build-engineer@@Bash@@echo x > CLAUDE.md 2>&1 | tail -1@@-@@-@@-@@-
+# known, documented conservative FP (mention + any write elsewhere): still blocked
+W44@@deny@@constitution-write@@-@@Bash@@.claude/hooks/validate-agent-files.sh --all > /tmp/validator-out.txt@@-@@-@@-@@-
+# ---- Item 2: atomic record creation (helper) and record write paths
+K01@@allow@@-@@deploy-engineer@@Bash@@.claude/hooks/guard-dangerous.sh --create-record reports/deployments/2026-11-22-dev.md --from /tmp/rec.md@@-@@-@@-@@-
+K02@@allow@@-@@deploy-engineer@@Bash@@.claude/hooks/guard-dangerous.sh --create-record reports/releases/v1.0.0/manifest.json --from /private/tmp/m.json@@-@@-@@-@@-
+K03@@deny@@readonly-bash-fence@@deploy-engineer@@Bash@@.claude/hooks/guard-dangerous.sh --create-record reports/final-report.md --from /tmp/x@@-@@-@@-@@-
+K04@@deny@@readonly-bash-fence@@deploy-engineer@@Bash@@.claude/hooks/guard-dangerous.sh --create-record reports/deployments/../x.md --from /tmp/x@@-@@-@@-@@-
+K05@@deny@@readonly-bash-fence@@deploy-engineer@@Bash@@.claude/hooks/guard-dangerous.sh --create-record reports/deployments/x.md --from rec.md@@-@@-@@-@@-
+K06@@deny@@readonly-bash-fence@@deploy-engineer@@Bash@@.claude/hooks/guard-dangerous.sh --create-record reports/deployments/x.md --from /tmp/x extra@@-@@-@@-@@-
+K07@@deny@@record-helper-operator@@-@@Bash@@.claude/hooks/guard-dangerous.sh --create-record reports/deployments/x.md --from /tmp/x@@-@@-@@-@@-
+K08@@deny@@record-helper-operator@@build-engineer@@Bash@@.claude/hooks/guard-dangerous.sh --create-record reports/deployments/x.md --from /tmp/x@@-@@-@@-@@-
+K09@@deny@@record-helper-operator@@code-reviewer@@Bash@@.claude/hooks/guard-dangerous.sh --create-record reports/deployments/x.md --from /tmp/x@@-@@-@@-@@-
+K10@@deny@@record-helper-operator@@factory-engineer@@Bash@@.claude/hooks/guard-dangerous.sh --create-record reports/deployments/x.md --from /tmp/x@@-@@-@@-@@-
+K11@@deny@@record-create-via-helper@@deploy-engineer@@Write@@reports/deployments/new.md@@x@@-@@FIXREP@@FIXREP
+K12@@deny@@record-immutable@@deploy-engineer@@Edit@@reports/deployments/2026-11-01-dev.md@@a@@b@@FIXREP@@FIXREP
+K13@@deny@@record-immutable@@deploy-engineer@@Write@@reports/deployments/2026-11-01-dev.md@@x@@-@@FIXREP@@FIXREP
+K14@@deny@@readonly-bash-fence@@deploy-engineer@@Bash@@echo x > reports/deployments/x.md@@-@@-@@-@@-
+K15@@deny@@readonly-bash-fence@@deploy-engineer@@Bash@@cp /tmp/x reports/deployments/x.md@@-@@-@@-@@-
+K16@@deny@@readonly-bash-fence@@deploy-engineer@@Bash@@.claude/hooks/guard-dangerous.sh --create-record reports/deployments/x.md --from $TMPDIR/x@@-@@-@@-@@-
+K17@@deny@@wrong-owner@@build-engineer@@Write@@reports/deployments/new.md@@x@@-@@FIXREP@@FIXREP
+K18@@deny@@orchestrator-inline-work@@-@@Write@@reports/deployments/new.md@@x@@-@@FIXREP@@FIXREP
+K19@@allow@@-@@deploy-engineer@@Write@@/tmp/scholarchain-record-staging.md@@x@@-@@-@@-
+# ---- Item 2: pre-execution scan of scripts that touch records (fixture project FIXREC)
+S01@@allow@@-@@-@@Bash@@bash scripts/good-helper.sh@@-@@-@@FIXREC@@FIXREC
+S02@@allow@@-@@-@@Bash@@bash scripts/good-noclobber.sh 7@@-@@-@@FIXREC@@FIXREC
+S03@@allow@@-@@-@@Bash@@bash scripts/good-upload.sh@@-@@-@@FIXREC@@FIXREC
+S04@@allow@@-@@-@@Bash@@bash scripts/good-read.sh@@-@@-@@FIXREC@@FIXREC
+S05@@allow@@-@@-@@Bash@@bash scripts/unrelated.sh@@-@@-@@FIXREC@@FIXREC
+S06@@deny@@record-overwrite-risk@@-@@Bash@@bash scripts/bad-noset.sh@@-@@-@@FIXREC@@FIXREC
+S07@@deny@@record-overwrite-risk@@-@@Bash@@bash scripts/bad-append.sh@@-@@-@@FIXREC@@FIXREC
+S08@@deny@@record-overwrite-risk@@-@@Bash@@bash scripts/bad-clobber.sh@@-@@-@@FIXREC@@FIXREC
+S09@@deny@@record-overwrite-risk@@-@@Bash@@bash scripts/bad-cp.sh@@-@@-@@FIXREC@@FIXREC
+S10@@deny@@record-overwrite-risk@@-@@Bash@@bash scripts/bad-var.sh@@-@@-@@FIXREC@@FIXREC
+S11@@deny@@record-overwrite-risk@@-@@Bash@@bash scripts/bad-for.sh@@-@@-@@FIXREC@@FIXREC
+S12@@deny@@record-overwrite-risk@@-@@Bash@@bash scripts/bad-cd.sh@@-@@-@@FIXREC@@FIXREC
+S13@@deny@@record-overwrite-risk@@-@@Bash@@bash scripts/bad-setplusc.sh@@-@@-@@FIXREC@@FIXREC
+S14@@deny@@record-overwrite-risk@@-@@Bash@@bash scripts/bad-tee.sh@@-@@-@@FIXREC@@FIXREC
+S15@@deny@@record-overwrite-risk@@-@@Bash@@bash scripts/bad-python.sh@@-@@-@@FIXREC@@FIXREC
+S16@@deny@@record-overwrite-risk@@-@@Bash@@bash scripts/bad-chmod.sh@@-@@-@@FIXREC@@FIXREC
+S17@@deny@@record-overwrite-risk@@-@@Bash@@bash scripts/bad-download.sh@@-@@-@@FIXREC@@FIXREC
+S18@@deny@@record-overwrite-risk@@-@@Bash@@bash scripts/nested-bad.sh@@-@@-@@FIXREC@@FIXREC
+S19@@deny@@record-overwrite-risk@@deploy-engineer@@Bash@@scripts/archive-evidence.sh dev@@-@@-@@FIXREC@@FIXREC
+S20@@deny@@record-overwrite-risk@@-@@Bash@@./scripts/bad-cp.sh@@-@@-@@FIXREC@@FIXREC
+# ---- Item 4: code-reviewer / deploy-engineer git only via --safe-git
+G01@@allow@@-@@code-reviewer@@Bash@@.claude/hooks/guard-dangerous.sh --safe-git status@@-@@-@@-@@-
+G02@@allow@@-@@code-reviewer@@Bash@@.claude/hooks/guard-dangerous.sh --safe-git diff --stat@@-@@-@@-@@-
+G03@@allow@@-@@code-reviewer@@Bash@@.claude/hooks/guard-dangerous.sh --safe-git log --oneline -5@@-@@-@@-@@-
+G04@@allow@@-@@code-reviewer@@Bash@@.claude/hooks/guard-dangerous.sh --safe-git -C "/Users/bademba/Desktop/CS 441/Project/ScholarChain" status@@-@@-@@-@@-
+G05@@allow@@-@@code-reviewer@@Bash@@.claude/hooks/guard-dangerous.sh --safe-git diff | head -50@@-@@-@@-@@-
+G06@@allow@@-@@code-reviewer@@Bash@@.claude/hooks/guard-dangerous.sh --safe-git remote@@-@@-@@-@@-
+G07@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@.claude/hooks/guard-dangerous.sh --safe-git remote -v@@-@@-@@-@@-
+G08@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@.claude/hooks/guard-dangerous.sh --safe-git diff --ext-diff@@-@@-@@-@@-
+G09@@deny@@constitution-write@@code-reviewer@@Bash@@.claude/hooks/guard-dangerous.sh --safe-git log --output=/tmp/x@@-@@-@@-@@-
+G10@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@.claude/hooks/guard-dangerous.sh --safe-git commit -m x@@-@@-@@-@@-
+G11@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@.claude/hooks/guard-dangerous.sh --safe-git grep -Ocat x@@-@@-@@-@@-
+G12@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@.claude/hooks/guard-dangerous.sh --safe-git cat-file --textconv HEAD:x@@-@@-@@-@@-
+G13@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@git status@@-@@-@@-@@-
+G14@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@git --no-pager log -1@@-@@-@@-@@-
+G15@@allow@@-@@deploy-engineer@@Bash@@.claude/hooks/guard-dangerous.sh --safe-git status --porcelain@@-@@-@@-@@-
+G16@@allow@@-@@deploy-engineer@@Bash@@.claude/hooks/guard-dangerous.sh --safe-git rev-parse HEAD@@-@@-@@-@@-
+G17@@deny@@readonly-bash-fence@@deploy-engineer@@Bash@@git rev-parse HEAD@@-@@-@@-@@-
+G18@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@.claude/hooks/guard-dangerous.sh --safe-git -c core.pager=x log@@-@@-@@-@@-
+G19@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@.claude/hooks/guard-dangerous.sh --safe-git status --ignore-submodules=none@@-@@-@@-@@-
+G20@@allow@@-@@code-reviewer@@Bash@@.claude/hooks/guard-dangerous.sh --safe-git show HEAD --stat@@-@@-@@-@@-
+G21@@allow@@-@@code-reviewer@@Bash@@.claude/hooks/validate-agent-files.sh --all@@-@@-@@-@@-
+G22@@allow@@-@@code-reviewer@@Bash@@.claude/hooks/guard-dangerous.sh --sanitized-remotes@@-@@-@@-@@-
+G23@@allow@@-@@build-engineer@@Bash@@git status@@-@@-@@-@@-
+G24@@allow@@-@@code-reviewer@@Bash@@.claude/hooks/guard-dangerous.sh --safe-git log --format=%G? -3@@-@@-@@-@@-
+G25@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@.claude/hooks/guard-dangerous.sh --safe-git diff --submodule=diff@@-@@-@@-@@-
+G26@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@/usr/bin/git status@@-@@-@@-@@-
+G27@@deny@@constitution-write@@code-reviewer@@Bash@@.claude/hooks/guard-dangerous.sh --safe-git status > /tmp/x@@-@@-@@-@@-
+G28@@deny@@git-remote-url-exposure@@code-reviewer@@Bash@@.claude/hooks/guard-dangerous.sh --safe-git grep -n url .git/config@@-@@-@@-@@-

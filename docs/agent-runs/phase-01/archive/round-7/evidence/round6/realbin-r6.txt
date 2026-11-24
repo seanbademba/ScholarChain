@@ -1,0 +1,24 @@
+== sort: 2.3-Apple (201)
+sort --out=FILE rc=0 created=yes
+sort -uo FILE rc=0 created=yes
+sort -oFILE rc=0 created=yes
+sort --outp=FILE rc=0 created=yes
+sort --compress-prog=CANARY rc=0 (canary log lines: 0; compression runs only when sort spills to temp files)
+sort --temp=DIR rc=0 (abbreviation of --temporary-directory accepted when rc=0)
+sort -To (T with attached value 'o') rc=0
+== git: git version 2.54.0 (Apple Git-157)
+git grep --open=CANARY rc=0 canary lines: 1
+git grep --op=CANARY rc=0 canary lines: 1
+git log --out=FILE rc=128 created=no
+git diff --outp=FILE rc=129 created=no
+git show --output=FILE rc=0 created=yes
+git diff --ext (abbrev of --ext-diff) rc=129
+GIT_TEST_DISALLOW_ABBREVIATED_OPTIONS=1 git grep --open=CANARY rc=128 canary lines: 0 stderr: fatal: disallowed abbreviated or ambiguous option 'open'
+GIT_TEST_DISALLOW_ABBREVIATED_OPTIONS=1 git log --out=FILE rc=128 created=no stderr: fatal: unrecognized argument: --out=/private/tmp/claude-501/-Users-bademba-Desktop-CS-441-Project-ScholarChain/fca04850-cfc9-457b-8e41-1c436036c7d0/scratchpad/r
+== rg
+rg is the Claude Code bundled ripgrep (shell function 'rg' -> ARGV0=rg /Users/bademba/.local/share/claude/versions/2.1.330): ripgrep 14.1.1 (rev 6634fc3b5b)
+rg --hostname-bin=CANARY rc=0 canary lines: 1 (rg runs it only for hyperlink formats)
+rg --hostname-bin=CANARY --hyperlink-format=default rc=0 canary lines: 1
+rg --pre=CANARY rc=1 canary lines: 1
+rg --hostn=X (abbreviation) rc=2 stderr: rg: unrecognized flag --hostn 
+rg --pr=X (abbreviation) rc=2 stderr: rg: unrecognized flag --pr 

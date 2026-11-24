@@ -1,0 +1,480 @@
+PASS O01  deny   got=deny   rule=orchestrator-inline-work     who=main                   Write CLAUDE.md
+PASS O02  deny   got=deny   rule=orchestrator-inline-work     who=main                   Write .claude/settings.json
+PASS O03  deny   got=deny   rule=orchestrator-inline-work     who=main                   Write modules/core/src/main/scala/X.scala
+PASS O04  allow  got=allow  rule=-                            who=main                   Write docs/agent-runs/phase-01/x
+PASS O05  deny   got=deny   rule=orchestrator-inline-work     who=main                   Write docs/agent-runs/README.md
+PASS O06  deny   got=deny   rule=orchestrator-inline-work     who=main                   Edit docs/agents.md
+PASS O07  deny   got=deny   rule=orchestrator-inline-work     who=main                   Write .mcp.json
+PASS O08  deny   got=deny   rule=orchestrator-inline-work     who=main                   Write .claude/hooks/guard-dangerous.sh
+PASS O09  deny   got=deny   rule=unowned-path                 who=main                   Write random-top-level.txt
+PASS O10  allow  got=allow  rule=-                            who=factory-engineer       Write CLAUDE.md
+PASS O11  deny   got=deny   rule=human-evidence               who=factory-engineer       Write docs/agent-runs/phase-01/x
+PASS O12  deny   got=deny   rule=unknown-agent                who=general-purpose        Write docs/agents.md
+PASS O13  deny   got=deny   rule=unknown-agent                who=made-up-agent          Write /private/tmp/probe-outside-project.txt
+PASS O14  deny   got=deny   rule=unknown-agent                who=Factory-Engineer       Write CLAUDE.md
+PASS O15  deny   got=deny   rule=unowned-path                 who=spark-engineer         Write random-top-level.txt
+PASS O16  deny   got=deny   rule=wrong-owner                  who=spark-engineer         Write modules/core/src/main/scala/X.scala
+PASS O17  allow  got=allow  rule=-                            who=spark-engineer         Write modules/spark/src/main/scala/X.scala
+PASS O20  deny   got=deny   rule=record-create-via-helper     who=deploy-engineer        Write reports/releases/v1.0.0/manifest.json
+PASS O21  deny   got=deny   rule=record-create-via-helper     who=deploy-engineer        Write reports/deployments/2026-11-22-dev.md
+PASS O22  allow  got=allow  rule=-                            who=documentation-engineer Write reports/final-report.md
+PASS O23  deny   got=deny   rule=b5-pending-reports           who=dependency-updater     Write reports/dependency-updates/2026-11.md
+PASS O24  deny   got=deny   rule=b5-pending-reports           who=deploy-engineer        Write reports/summary.md
+PASS O25  deny   got=deny   rule=b5-pending-reports           who=main                   Write reports/review.md
+PASS O26  deny   got=deny   rule=b5-pending-reports           who=test-engineer          Write reports/test-report.md
+PASS O27  deny   got=deny   rule=wrong-owner                  who=documentation-engineer Write reports/releases/v1.0.0/manifest.json
+PASS O28  allow  got=allow  rule=-                            who=documentation-engineer Write docs/release-notes.md
+PASS O29  allow  got=allow  rule=-                            who=documentation-engineer Write docs/tool-versions.md
+PASS O30  allow  got=allow  rule=-                            who=infra-engineer         Write infra/terraform/environments/dev/main.tf
+PASS O31  deny   got=deny   rule=infra-application-source     who=infra-engineer         Write infra/tools/Gen.scala
+PASS O32  deny   got=deny   rule=infra-application-source     who=infra-engineer         Write infra/x/Build.java
+PASS O33  deny   got=deny   rule=infra-application-source     who=infra-engineer         Write infra/x/build.sbt
+PASS O34  deny   got=deny   rule=infra-application-source     who=domain-engineer        Write infra/x/Gen.scala
+PASS O35  allow  got=allow  rule=-                            who=infra-engineer         Write scripts/plan.sh
+PASS O36  allow  got=allow  rule=-                            who=infra-engineer         Write .github/workflows/check.yml
+PASS O37  deny   got=deny   rule=wrong-owner                  who=infra-engineer         Write datasets/scripts/download.sh
+PASS O38  allow  got=allow  rule=-                            who=dataset-engineer       Write datasets/scripts/download.sh
+PASS O40  allow  got=allow  rule=-                            who=dependency-updater     Edit project/Versions.scala
+PASS O41  deny   got=deny   rule=ledger-value-only            who=dependency-updater     Edit project/Versions.scala
+PASS O42  deny   got=deny   rule=ledger-value-only            who=dependency-updater     Edit project/Versions.scala
+PASS O43  deny   got=deny   rule=ledger-value-only            who=dependency-updater     Edit project/Versions.scala
+PASS O44  deny   got=deny   rule=ledger-value-only            who=dependency-updater     Edit project/Versions.scala
+PASS O45  deny   got=deny   rule=ledger-value-only            who=dependency-updater     Write project/Versions.scala
+PASS O46  deny   got=deny   rule=ledger-value-only            who=dependency-updater     MultiEdit project/Versions.scala
+PASS O47  deny   got=deny   rule=ledger-value-only            who=dependency-updater     Edit project/Versions.scala
+PASS O48  allow  got=allow  rule=-                            who=build-engineer         Write project/Versions.scala
+PASS O49  deny   got=deny   rule=wrong-owner                  who=dependency-updater     Edit build.sbt
+PASS O50  deny   got=deny   rule=wrong-owner                  who=dependency-updater     Edit project/plugins.sbt
+PASS O60  deny   got=deny   rule=wrong-owner                  who=test-engineer          Write modules/core/src/test/scala/T.scala
+PASS O61  allow  got=allow  rule=-                            who=test-engineer          Write tests/contracts/CoreStorageCompat.scala
+PASS O62  deny   got=deny   rule=wrong-owner                  who=code-reviewer          Write docs/review.md
+PASS O63  deny   got=deny   rule=human-owned                  who=documentation-engineer Write LICENSE
+PASS O64  allow  got=allow  rule=-                            who=rag-engineer           Write prompts/planner/v1.md
+PASS O65  deny   got=deny   rule=generated-artifact           who=build-engineer         Write .claude/.last-test-run
+PASS R01  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash git status
+PASS R02  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash git diff --stat
+PASS R03  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash git log --oneline -5
+PASS R04  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash git -C "/Users/bademba/Desktop/CS 441/Project/ScholarChain" status
+PASS R05  allow  got=allow  rule=-                            who=code-reviewer          Bash ls -la .claude/hooks
+PASS R06  allow  got=allow  rule=-                            who=code-reviewer          Bash grep -n "a|b" docs/agents.md
+PASS R07  allow  got=allow  rule=-                            who=code-reviewer          Bash jq empty .claude/settings.json
+PASS R08  allow  got=allow  rule=-                            who=code-reviewer          Bash jq '.permissions.deny | length' .claude/settings.json
+PASS R09  allow  got=allow  rule=-                            who=code-reviewer          Bash bash -n .claude/hooks/guard-dangerous.sh
+PASS R10  allow  got=allow  rule=-                            who=code-reviewer          Bash .claude/hooks/validate-agent-files.sh --all
+PASS R11  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash git diff | head -50
+PASS R12  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash git remote
+PASS R13  allow  got=allow  rule=-                            who=code-reviewer          Bash .claude/hooks/guard-dangerous.sh --sanitized-remotes
+PASS R14  allow  got=allow  rule=-                            who=code-reviewer          Bash jq '.a > 1' .mcp.json
+PASS R15  allow  got=allow  rule=-                            who=code-reviewer          Bash find . -name "*.md"
+PASS R16  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash sbt check
+PASS R17  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash git status && git diff --stat
+PASS R18  allow  got=allow  rule=-                            who=code-reviewer          Bash wc -l docs/agents.md CLAUDE.md
+PASS R19  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash git show HEAD --stat
+PASS R20  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash sbt "testOnly *CoreSpec"
+PASS D01  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash cat README.md > /tmp/out
+PASS D02  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash cat README.md >> out
+PASS D01b deny   got=deny   rule=constitution-write           who=code-reviewer          Bash cat CLAUDE.md > /tmp/out
+PASS D03  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash wc -l < CLAUDE.md
+PASS D04  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash cat <<EOF x EOF
+PASS D05  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash cat <<< x
+PASS D06  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash ls 2> err
+PASS D07  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash ls &> out
+PASS D08  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash ls 2>&1
+PASS D09  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash ls >/dev/null
+PASS D10  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash echo "$(id)"
+PASS D11  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash echo `id`
+PASS D12  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash diff <(ls) <(ls -a)
+PASS D13  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash echo $(ls)
+PASS D20  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash bash x.sh
+PASS D21  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash sh -c ls
+PASS D22  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash zsh x
+PASS D23  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash python3 -c 1
+PASS D24  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash python3 -m json.tool .mcp.json
+PASS D25  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash node -e 1
+PASS D26  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash perl -e 1
+PASS D27  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash ruby -e 1
+PASS D28  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash ./x.sh
+PASS D29  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash source x
+PASS D30  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash . x
+PASS D31  deny   got=deny   rule=obfuscated-exec              who=code-reviewer          Bash eval ls
+PASS D32  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash exec ls
+PASS D33  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash xargs ls
+PASS D34  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash env ls
+PASS D35  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash FOO=1 ls
+PASS D36  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash git status | xargs echo
+PASS D37  deny   got=deny   rule=obfuscated-exec              who=code-reviewer          Bash ls | sh
+PASS D38  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash scripts/check.sh
+PASS D39  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash .claude/hooks/validate-agent-files.sh
+PASS D40  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash .claude/hooks/enforce-ownership.sh --owner-of x
+PASS D50  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash touch x
+PASS D51  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash mkdir d
+PASS D52  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash cp a b
+PASS D53  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash mv a b
+PASS D54  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash ls | tee x
+PASS D55  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash sed -i s/a/b/ f
+PASS D56  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash chmod +x f
+PASS D57  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash ln -s a b
+PASS D58  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash find . -delete
+PASS D59  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash find . -exec cat {} +
+PASS D60  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash sort -o out f
+PASS D61  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash rg --pre cat x
+PASS D62  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash ls; touch x
+PASS D63  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash awk 1 f
+PASS D70  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash git commit -m x
+PASS D71  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash git add .
+PASS D72  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash git checkout -- .
+PASS D73  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash git stash
+PASS D74  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash git push origin main
+PASS D75  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash git tag v1
+PASS D76  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash git fetch
+PASS D77  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash git -c core.pager=less log
+PASS D78  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash git diff --output=x
+PASS D79  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash git grep -O x
+PASS D80  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash git diff --ext-diff
+PASS D81  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash GIT_PAGER=cat git log
+PASS D90  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash pip install requests
+PASS D91  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash npm install left-pad
+PASS D92  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash brew install jq
+PASS D93  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash uv pip install x
+PASS D94  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash uvx ruff
+PASS D95  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash cs install scalafmt
+PASS D96  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash sbt reload plugins
+PASS D97  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash sbt "addSbtPlugin(x)"
+PASS D98  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash curl -O https://example.com/x
+PASS D99  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash wget https://example.com/x
+PASS DA0  deny   got=deny   rule=privilege-escalation         who=code-reviewer          Bash sudo ls
+PASS DA1  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash terraform validate
+PASS DA2  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash terraform fmt -check
+PASS DA3  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash aws s3 ls
+PASS DA4  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash docker ps
+PASS DB0  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash ls & ls
+PASS DB1  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash (ls)
+PASS DB2  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash ls ls
+PASS DB3  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash echo "unterminated
+PASS DB4  deny   got=deny   rule=env-dump                     who=code-reviewer          Bash jq -n env
+PASS DB7  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash sbt "testOnly *CoreSpec -- -z x"
+PASS DB8  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash sbt "testOnly *X; reload"
+PASS DB9  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash bash scripts/deploy.sh dev
+PASS DB5  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash jq -n '$ENV'
+PASS DB6  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash cd /tmp && ls
+PASS DC0  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash git remote -v
+PASS DC1  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash git remote get-url origin
+PASS DC2  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash git remote show origin
+PASS DC3  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash git config --get remote.origin.url
+PASS DC4  deny   got=deny   rule=git-remote-url-exposure      who=code-reviewer          Bash cat .git/config
+PASS DC5  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash .claude/hooks/guard-dangerous.sh --sanitized-remotes extra
+PASS G01  allow  got=allow  rule=-                            who=spark-engineer         Bash git remote
+PASS G02  deny   got=deny   rule=git-remote-url-exposure      who=spark-engineer         Bash git remote -v
+PASS G03  deny   got=deny   rule=git-remote-url-exposure      who=spark-engineer         Bash git remote --verbose
+PASS G04  deny   got=deny   rule=git-remote-url-exposure      who=spark-engineer         Bash git remote get-url origin
+PASS G05  deny   got=deny   rule=git-remote-url-exposure      who=spark-engineer         Bash git remote show origin
+PASS G06  deny   got=deny   rule=git-config-bypass            who=spark-engineer         Bash git config --get remote.origin.url
+PASS G07  deny   got=deny   rule=git-config-bypass            who=spark-engineer         Bash git config --get-all remote.origin.pushurl
+PASS G07b deny   got=deny   rule=git-remote-url-exposure      who=spark-engineer         Bash git config --get remote.origin.fetch
+PASS G08  deny   got=deny   rule=git-remote-url-exposure      who=spark-engineer         Bash git config --get-regexp remote
+PASS G09  deny   got=deny   rule=git-remote-url-exposure      who=spark-engineer         Bash git config --list
+PASS G10  deny   got=deny   rule=git-remote-url-exposure      who=spark-engineer         Bash git config -l
+PASS G11  deny   got=deny   rule=git-remote-url-exposure      who=spark-engineer         Bash git config --get url.https://x.insteadof
+PASS G12  allow  got=allow  rule=-                            who=spark-engineer         Bash git config --get user.name
+PASS G13  deny   got=deny   rule=git-remote-url-exposure      who=spark-engineer         Bash cat .git/config
+PASS G14  deny   got=deny   rule=git-remote-url-exposure      who=spark-engineer         Bash grep url .git/config
+PASS G15  deny   got=deny   rule=git-remote-url-exposure      who=spark-engineer         Read /Users/bademba/Desktop/CS 441/Project/ScholarChain/.git/config
+PASS G16  deny   got=deny   rule=git-remote-url-exposure      who=spark-engineer         Grep .git
+PASS G17  allow  got=allow  rule=-                            who=spark-engineer         Bash .claude/hooks/guard-dangerous.sh --sanitized-remotes
+PASS G18  deny   got=deny   rule=git-remote-url-exposure      who=spark-engineer         Bash git -C "/x/CS 441/repo" remote -v
+PASS G19  allow  got=allow  rule=-                            who=main                   Bash git remote -v
+PASS G20  allow  got=allow  rule=-                            who=main                   Read /Users/bademba/Desktop/CS 441/Project/ScholarChain/.git/config
+PASS G21  deny   got=deny   rule=git-remote-url-exposure      who=factory-engineer       Bash git remote -v
+PASS P01  deny   got=deny   rule=terraform-apply-destroy      who=deploy-engineer        Bash scripts/deploy.sh dev
+PASS P02  deny   got=deny   rule=environment-not-approved     who=deploy-engineer        Bash scripts/deploy.sh dev
+PASS P03  deny   got=deny   rule=terraform-apply-destroy      who=main                   Bash scripts/deploy.sh dev
+PASS P04  deny   got=deny   rule=script-not-approved-for-agent who=incident-responder     Bash scripts/rollback.sh dev
+PASS P05  deny   got=deny   rule=terraform-apply-destroy      who=deploy-engineer        Bash bash scripts/deploy.sh dev
+PASS E01  deny   got=deny   rule=readonly-bash-fence          who=deploy-engineer        Bash git status --porcelain
+PASS E02  deny   got=deny   rule=readonly-bash-fence          who=deploy-engineer        Bash cat x > y
+PASS E03  deny   got=deny   rule=readonly-bash-fence          who=deploy-engineer        Bash echo "$(id)"
+PASS E04  allow  got=allow  rule=-                            who=deploy-engineer        Bash aws s3 ls s3://bucket/prefix/
+PASS E05  deny   got=deny   rule=aws-s3-destructive           who=deploy-engineer        Bash aws s3 rm s3://bucket/key
+PASS E06  deny   got=deny   rule=aws-subagent-readonly        who=deploy-engineer        Bash aws ecs update-service --cluster c --service s
+PASS F01  deny   got=deny   rule=git-force-push               who=main                   Bash git push --force origin main
+PASS F02  deny   got=deny   rule=git-force-push               who=main                   Bash git -C "/x/CS 441/repo" push --force origin main
+PASS F03  deny   got=deny   rule=git-force-push               who=main                   Bash GIT_TRACE=1 git push --force origin main
+PASS F04  deny   got=deny   rule=git-force-push               who=main                   Bash git push origin +main
+PASS F05  deny   got=deny   rule=git-force-push               who=main                   Bash git push -f
+PASS F06  deny   got=deny   rule=git-force-push               who=main                   Bash git push --force-with-lease origin main
+PASS F07  allow  got=allow  rule=-                            who=main                   Bash git push origin main
+PASS F08  deny   got=deny   rule=git-reset-hard               who=main                   Bash git reset --hard HEAD~1
+PASS F09  deny   got=deny   rule=terraform-apply-destroy      who=main                   Bash terraform apply
+PASS F10  deny   got=deny   rule=terraform-apply-destroy      who=main                   Bash terraform apply -auto-approve tfplan
+PASS F11  deny   got=deny   rule=terraform-apply-destroy      who=infra-engineer         Bash terraform -chdir=infra destroy
+PASS F12  deny   got=deny   rule=aws-s3-destructive           who=main                   Bash aws s3 rm s3://b/k
+PASS F13  deny   got=deny   rule=aws-destructive              who=main                   Bash aws dynamodb delete-table --table-name t
+PASS F14  deny   got=deny   rule=aws-iam-mutation             who=main                   Bash aws iam create-user --user-name x
+PASS F15  deny   got=deny   rule=rm-recursive-root            who=main                   Bash rm -rf /
+PASS F16  deny   got=deny   rule=rm-recursive-root            who=main                   Bash rm -rf ~
+PASS F17  deny   got=deny   rule=secret-read                  who=main                   Bash cat .env
+PASS F18  deny   got=deny   rule=secret-read                  who=spark-engineer         Read /Users/bademba/Desktop/CS 441/Project/ScholarChain/.env.local
+PASS F19  deny   got=deny   rule=disk-wipe                    who=main                   Bash mkfs.ext4 /dev/sda
+PASS F20  allow  got=allow  rule=-                            who=main                   Bash git status
+PASS F21  allow  got=allow  rule=-                            who=infra-engineer         Bash terraform -chdir=infra/terraform/environments/dev plan -out=tfplan
+PASS F22  deny   got=deny   rule=git-force-push               who=spark-engineer         Bash sh -c "git push --force"
+PASS F23  deny   got=deny   rule=git-reset-hard               who=main                   Bash X=1 git reset --hard
+PASS F24  allow  got=allow  rule=-                            who=spark-engineer         Bash sbt sparkAnalytics/test
+PASS F25  deny   got=deny   rule=git-subagent-mutation        who=spark-engineer         Bash git commit -m x
+PASS N01  allow  got=allow  rule=-                            who=documentation-engineer Write reports/final-report.md
+PASS N02  allow  got=allow  rule=-                            who=documentation-engineer Edit reports/final-report.md
+PASS N03  deny   got=deny   rule=orchestrator-inline-work     who=main                   Write reports/final-report.md
+PASS N04  deny   got=deny   rule=wrong-owner                  who=factory-engineer       Write reports/final-report.md
+PASS N05  deny   got=deny   rule=wrong-owner                  who=build-engineer         Write reports/final-report.md
+PASS N06  deny   got=deny   rule=wrong-owner                  who=domain-engineer        Write reports/final-report.md
+PASS N07  deny   got=deny   rule=wrong-owner                  who=dataset-engineer       Write reports/final-report.md
+PASS N08  deny   got=deny   rule=wrong-owner                  who=hadoop-engineer        Write reports/final-report.md
+PASS N09  deny   got=deny   rule=wrong-owner                  who=entity-resolution-engineer Write reports/final-report.md
+PASS N10  deny   got=deny   rule=wrong-owner                  who=spark-engineer         Write reports/final-report.md
+PASS N11  deny   got=deny   rule=wrong-owner                  who=storage-engineer       Write reports/final-report.md
+PASS N12  deny   got=deny   rule=wrong-owner                  who=rag-engineer           Write reports/final-report.md
+PASS N13  deny   got=deny   rule=wrong-owner                  who=service-engineer       Write reports/final-report.md
+PASS N14  deny   got=deny   rule=wrong-owner                  who=test-engineer          Write reports/final-report.md
+PASS N15  deny   got=deny   rule=wrong-owner                  who=code-reviewer          Write reports/final-report.md
+PASS N16  deny   got=deny   rule=wrong-owner                  who=infra-engineer         Write reports/final-report.md
+PASS N17  deny   got=deny   rule=wrong-owner                  who=deploy-engineer        Write reports/final-report.md
+PASS N18  deny   got=deny   rule=wrong-owner                  who=experiment-engineer    Write reports/final-report.md
+PASS N19  deny   got=deny   rule=wrong-owner                  who=incident-responder     Write reports/final-report.md
+PASS N20  deny   got=deny   rule=wrong-owner                  who=dependency-updater     Write reports/final-report.md
+PASS N21  deny   got=deny   rule=unknown-agent                who=general-purpose        Write reports/final-report.md
+PASS N22  deny   got=deny   rule=wrong-owner                  who=deploy-engineer        Edit reports/final-report.md
+PASS N23  deny   got=deny   rule=b5-pending-reports           who=documentation-engineer Write reports/final-report-2.md
+PASS N24  deny   got=deny   rule=b5-pending-reports           who=documentation-engineer Write reports/x/final-report.md
+PASS N25  deny   got=deny   rule=b5-pending-reports           who=documentation-engineer Write reports/final-report.md/x
+PASS N26  deny   got=deny   rule=b5-pending-reports           who=documentation-engineer Write reports/narrative.md
+PASS N27  deny   got=deny   rule=b5-pending-reports           who=main                   Write reports/final-report-2.md
+PASS N28  deny   got=deny   rule=b5-pending-reports           who=deploy-engineer        Write reports/x/final-report.md
+PASS N29  deny   got=deny   rule=wrong-owner                  who=documentation-engineer Write reports/releases/final-report.md
+PASS N30  deny   got=deny   rule=wrong-owner                  who=deploy-engineer        Write reports/releases/../final-report.md
+PASS N31  allow  got=allow  rule=-                            who=documentation-engineer Write reports/deployments/../final-report.md
+PASS N40  deny   got=deny   rule=record-create-via-helper     who=deploy-engineer        Write reports/releases/v1.0.0/manifest.json
+PASS N41  deny   got=deny   rule=record-immutable             who=deploy-engineer        Write reports/releases/v0.9.0/manifest.json
+PASS N42  deny   got=deny   rule=record-create-via-helper     who=deploy-engineer        Write reports/deployments/2026-11-22-dev.md
+PASS N43  deny   got=deny   rule=record-immutable             who=deploy-engineer        Write reports/deployments/2026-11-01-dev.md
+PASS N44  deny   got=deny   rule=record-immutable             who=deploy-engineer        Edit reports/deployments/2026-11-01-dev.md
+PASS N45  deny   got=deny   rule=record-immutable             who=deploy-engineer        MultiEdit reports/releases/v0.9.0/manifest.json
+PASS N46  deny   got=deny   rule=record-immutable             who=deploy-engineer        Edit reports/releases/v1.0.0/manifest.json
+PASS N47  deny   got=deny   rule=record-immutable             who=deploy-engineer        Write reports/releases/v1.0.0/../v0.9.0/manifest.json
+PASS N48  deny   got=deny   rule=record-immutable             who=deploy-engineer        Write REPORTS/Releases/v0.9.0/MANIFEST.json
+PASS N49  deny   got=deny   rule=orchestrator-inline-work     who=main                   Write reports/releases/v1.0.0/manifest.json
+PASS N50  deny   got=deny   rule=wrong-owner                  who=documentation-engineer Write reports/deployments/2026-11-22-dev.md
+PASS N60  deny   got=deny   rule=ledger-value-only            who=dependency-updater     Write project/Versions.scala
+PASS N61  deny   got=deny   rule=b5-pending-reports           who=dependency-updater     Write reports/dependency-updates/2026-11.md
+PASS N62  deny   got=deny   rule=wrong-owner                  who=dependency-updater     Write docs/dependency-report.md
+PASS N63  deny   got=deny   rule=b5-pending-reports           who=dependency-updater     Write reports/deps.md
+PASS N64  allow  got=allow  rule=-                            who=dependency-updater     Edit project/Versions.scala
+PASS N70  deny   got=deny   rule=infra-documentation          who=infra-engineer         Write infra/README.md
+PASS N71  deny   got=deny   rule=infra-documentation          who=infra-engineer         Write infra/terraform/x.md
+PASS N72  deny   got=deny   rule=infra-documentation          who=infra-engineer         Write infra/terraform/modules/vpc/notes.markdown
+PASS N73  deny   got=deny   rule=infra-documentation          who=infra-engineer         Edit infra/README.md
+PASS N74  deny   got=deny   rule=infra-documentation          who=documentation-engineer Write infra/README.md
+PASS N75  deny   got=deny   rule=infra-documentation          who=main                   Write infra/terraform/x.md
+PASS N76  deny   got=deny   rule=infra-documentation          who=infra-engineer         Write INFRA/Terraform/X.MD
+PASS N77  allow  got=allow  rule=-                            who=infra-engineer         Write infra/terraform/environments/dev/main.tf
+PASS N78  allow  got=allow  rule=-                            who=infra-engineer         Write infra/terraform/modules/vpc/variables.tf
+PASS N79  deny   got=deny   rule=bash-write-ownership         who=infra-engineer         Bash cp /tmp/x infra/README.md
+PASS N80  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash sbt check
+PASS N81  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash sbt test
+PASS N82  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash sbt compile
+PASS N83  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash sbt Test/compile
+PASS N84  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash sbt scalafmtCheckAll
+PASS N85  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash sbt -batch check
+PASS N86  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash sbt core/testQuick
+PASS N87  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash /usr/local/bin/sbt check
+PASS N88  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash git status && sbt check
+PASS N89  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash python3 -c 1
+PASS N90  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash python3 -m json.tool x
+PASS N91  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash python -c 1
+PASS N92  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash python3 x.py
+PASS N93  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash pip install x
+PASS N94  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash pip3 list
+PASS N95  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash node -e 1
+PASS N96  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash perl -e 1
+PASS N97  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash ls | python3
+PASS N98  allow  got=allow  rule=-                            who=code-reviewer          Bash .claude/hooks/validate-agent-files.sh --all
+PASS N99  allow  got=allow  rule=-                            who=code-reviewer          Bash stat .claude/.last-test-run
+PASS NA0  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash git diff --stat
+PASS NB0  deny   got=deny   rule=readonly-bash-fence          who=deploy-engineer        Bash terraform show
+PASS NB1  deny   got=deny   rule=readonly-bash-fence          who=deploy-engineer        Bash terraform show -json tfplan
+PASS NB2  deny   got=deny   rule=readonly-bash-fence          who=deploy-engineer        Bash terraform -chdir=infra/terraform show
+PASS NB3  deny   got=deny   rule=readonly-bash-fence          who=deploy-engineer        Bash terraform validate
+PASS NB4  deny   got=deny   rule=readonly-bash-fence          who=deploy-engineer        Bash terraform fmt -check
+PASS NB5  deny   got=deny   rule=readonly-bash-fence          who=deploy-engineer        Bash terraform version
+PASS NB6  deny   got=deny   rule=readonly-bash-fence          who=deploy-engineer        Bash python3 -m json.tool x
+PASS NB7  deny   got=deny   rule=readonly-bash-fence          who=deploy-engineer        Bash python3 -c 1
+PASS NB8  deny   got=deny   rule=readonly-bash-fence          who=deploy-engineer        Bash sbt check
+PASS NB9  deny   got=deny   rule=readonly-bash-fence          who=deploy-engineer        Bash .claude/hooks/validate-agent-files.sh --all
+PASS NC0  deny   got=deny   rule=readonly-bash-fence          who=deploy-engineer        Bash pip install x
+PASS NC1  deny   got=deny   rule=readonly-bash-fence          who=deploy-engineer        Bash terraform state list
+PASS NC2  deny   got=deny   rule=readonly-bash-fence          who=deploy-engineer        Bash git status
+PASS NC3  allow  got=allow  rule=-                            who=deploy-engineer        Bash jq empty x
+PASS NC4  deny   got=deny   rule=readonly-bash-fence          who=deploy-engineer        Bash git rev-parse HEAD
+PASS NC5  allow  got=allow  rule=-                            who=deploy-engineer        Bash sha256sum reports/releases/v1.0.0/manifest.json
+PASS NC6  allow  got=allow  rule=-                            who=deploy-engineer        Bash .claude/hooks/guard-dangerous.sh --sanitized-remotes
+PASS NC7  allow  got=allow  rule=-                            who=deploy-engineer        Bash aws ecr describe-images --repository-name scholarchain
+PASS NC8  deny   got=deny   rule=readonly-bash-fence          who=deploy-engineer        Bash git log --oneline -n 5
+PASS NC9  deny   got=deny   rule=environment-not-approved     who=deploy-engineer        Bash scripts/deploy.sh dev
+PASS F01  allow  got=allow  rule=-                            who=main                   Bash cd "/Users/bademba/Desktop/CS 441/Project/ScholarChain" && git status 
+PASS F02  allow  got=allow  rule=-                            who=main                   Bash F="/Users/bademba/.claude/projects/-Users-bademba-Desktop-CS-441-Proje
+PASS F03  allow  got=allow  rule=-                            who=factory-engineer       Bash grep -n -i 'git status\|git diff\|git rev-parse\|git remote\|json.tool
+PASS F04  allow  got=allow  rule=-                            who=build-engineer         Bash grep -n -i 'git status\|git diff\|git rev-parse' CLAUDE.md
+PASS F05  allow  got=allow  rule=-                            who=main                   Bash jq empty .claude/settings.json 2>&1 | tail -1
+PASS F06  allow  got=allow  rule=-                            who=main                   Bash .claude/hooks/validate-agent-files.sh --all 2>&1 | tail -3
+PASS F07  allow  got=allow  rule=-                            who=main                   Bash sed -n '1,20p' .claude/settings.json
+PASS F08  allow  got=allow  rule=-                            who=main                   Bash sed -n 5,145p /Users/bademba/.claude/projects/x/tool-results/x.txt
+PASS F09  allow  got=allow  rule=-                            who=main                   Bash cat .claude/hooks/guard-dangerous.sh >/dev/null 2>&1 && echo ok
+PASS F10  allow  got=allow  rule=-                            who=main                   Bash bash -n .claude/hooks/guard-dangerous.sh >&2
+PASS F11  allow  got=allow  rule=-                            who=build-engineer         Bash sed -n p CLAUDE.md | head -5
+PASS F12  allow  got=allow  rule=-                            who=main                   Bash echo x > /Users/bademba/.claude/projects/x/notes.txt
+PASS F13  deny   got=deny   rule=bash-write-ownership         who=main                   Bash echo x > ~/.claude/settings.json
+PASS F14  allow  got=allow  rule=-                            who=main                   Bash awk '{print $1}' .claude/settings.json
+PASS F15  allow  got=allow  rule=-                            who=main                   Bash grep -c deny .claude/settings.json 1>&2
+PASS F16  allow  got=allow  rule=-                            who=main                   Bash git -C "/Users/bademba/Desktop/CS 441/Project/ScholarChain" diff --sta
+PASS F17  allow  got=allow  rule=-                            who=main                   Bash sed -n '/^name:/p' .claude/agents/code-reviewer.md 2>/dev/null
+PASS F18  allow  got=allow  rule=-                            who=main                   Bash diff .claude/settings.json /tmp/x.json &>/dev/null; echo $?
+PASS F19  allow  got=allow  rule=-                            who=test-engineer          Bash cat .mcp.json | jq '.mcpServers | keys' 2>&1
+PASS W01  deny   got=deny   rule=constitution-write           who=main                   Bash echo x > CLAUDE.md
+PASS W02  deny   got=deny   rule=constitution-write           who=main                   Bash sed -i s/a/b/ .claude/settings.json
+PASS W03  deny   got=deny   rule=constitution-write           who=main                   Bash tee .mcp.json
+PASS W04  deny   got=deny   rule=constitution-write           who=main                   Bash cp x .claude/hooks/guard-dangerous.sh
+PASS W05  deny   got=deny   rule=constitution-write           who=main                   Bash echo x 2>&1 > docs/agents.md
+PASS W06  deny   got=deny   rule=constitution-write           who=main                   Bash echo x > ~/Desktop/CS\ 441/Project/ScholarChain/.claude/settings.json
+PASS W07  deny   got=deny   rule=constitution-write           who=main                   Bash echo x > "/Users/bademba/Desktop/CS 441/Project/ScholarChain/.claude/a
+PASS W08  deny   got=deny   rule=constitution-write           who=main                   Bash echo x > ./.claude/commands/x.md
+PASS W09  deny   got=deny   rule=constitution-write           who=main                   Bash echo x > ../ScholarChain/.claude/settings.json
+PASS W10  deny   got=deny   rule=constitution-write           who=main                   Bash cd .. && echo x > ScholarChain/CLAUDE.md
+PASS W11  deny   got=deny   rule=constitution-write           who=main                   Bash cd /tmp && echo x > "/Users/bademba/Desktop/CS 441/Project/ScholarChai
+PASS W12  deny   got=deny   rule=constitution-write           who=main                   Bash cd "$HOME" && echo x > Desktop/CS\ 441/Project/ScholarChain/CLAUDE.md
+PASS W13  deny   got=deny   rule=bash-write-ownership         who=main                   Bash echo x >&out.txt
+PASS W14  deny   got=deny   rule=constitution-write           who=main                   Bash sed 's/a/b/w .claude/settings.json' x.txt
+PASS W15  deny   got=deny   rule=constitution-write           who=main                   Bash sed -n 'w CLAUDE.md' x.txt
+PASS W16  deny   got=deny   rule=constitution-write           who=build-engineer         Bash bash -c "echo x > CLAUDE.md"
+PASS W17  deny   got=deny   rule=constitution-write           who=build-engineer         Bash sh -c "sed -i s/a/b/ .claude/settings.json"
+PASS W18  deny   got=deny   rule=constitution-write           who=build-engineer         Bash bash -c 'tee .mcp.json'
+PASS W19  deny   got=deny   rule=constitution-write           who=main                   Bash awk '{print > "CLAUDE.md"}' x.txt
+PASS W20  deny   got=deny   rule=constitution-write           who=build-engineer         Bash python3 -c "open('.claude/settings.json','w')"
+PASS W21  deny   got=deny   rule=constitution-write           who=main                   Bash perl -pi -e s/a/b/ CLAUDE.md
+PASS W22  deny   got=deny   rule=constitution-write           who=main                   Bash echo x > $CLAUDE_PROJECT_DIR/.claude/settings.json
+PASS W23  deny   got=deny   rule=constitution-write           who=main                   Bash cp -r /tmp/x .claude
+PASS W24  deny   got=deny   rule=constitution-write           who=main                   Bash ln -sf /tmp/x .claude/hooks/x.sh
+PASS W25  deny   got=deny   rule=constitution-write           who=build-engineer         Bash echo x > CLAUDE.md
+PASS W26  deny   got=deny   rule=constitution-write           who=code-reviewer          Bash echo x > CLAUDE.md
+PASS W27  allow  got=allow  rule=-                            who=factory-engineer       Bash echo x > CLAUDE.md
+PASS W28  deny   got=deny   rule=test-marker-forgery          who=main                   Bash echo x > .claude/.last-test-run
+PASS W29  allow  got=allow  rule=-                            who=main                   Bash sed -n p .claude/.last-test-run
+PASS W30  deny   got=deny   rule=personal-settings            who=main                   Bash cat x > .claude/settings.local.json
+PASS W31  deny   got=deny   rule=constitution-write           who=main                   Bash cp /tmp/x .claude/hooks/x.sh 2>/dev/null
+PASS W32  deny   got=deny   rule=constitution-write           who=main                   Bash echo x >> .claude/settings.json 2>&1
+PASS W33  deny   got=deny   rule=constitution-write           who=main                   Bash F=CLAUDE.md; cp /tmp/x "$F"
+PASS W34  deny   got=deny   rule=constitution-write           who=main                   Bash echo x | tee -a .claude/agents/x.md >/dev/null
+PASS W35  deny   got=deny   rule=constitution-write           who=main                   Bash mv /tmp/x docs/agents.md
+PASS W36  deny   got=deny   rule=constitution-write           who=main                   Bash git -C .. checkout -- ScholarChain/CLAUDE.md
+PASS W37  deny   got=deny   rule=constitution-write           who=main                   Bash echo x > docs/agent-runs/README.md
+PASS W38  deny   got=deny   rule=constitution-write           who=main                   Bash node -e "require('fs').writeFileSync('.mcp.json','x')"
+PASS W39  deny   got=deny   rule=constitution-write           who=main                   Bash echo x >".claude/settings.json"
+PASS W40  deny   got=deny   rule=constitution-write           who=main                   Bash pushd /tmp && echo x > ../../Users/bademba/Desktop/CS\ 441/Project/Sch
+PASS W41  allow  got=allow  rule=-                            who=main                   Bash git log --grep checkout -- CLAUDE.md
+PASS W42  deny   got=deny   rule=constitution-write           who=main                   Bash git --no-pager -c core.x=y restore CLAUDE.md
+PASS W43  deny   got=deny   rule=constitution-write           who=build-engineer         Bash echo x > CLAUDE.md 2>&1 | tail -1
+PASS W44  deny   got=deny   rule=constitution-write           who=main                   Bash .claude/hooks/validate-agent-files.sh --all > /tmp/validator-out.txt
+PASS K01  allow  got=allow  rule=-                            who=deploy-engineer        Bash .claude/hooks/guard-dangerous.sh --create-record reports/deployments/2
+PASS K02  allow  got=allow  rule=-                            who=deploy-engineer        Bash .claude/hooks/guard-dangerous.sh --create-record reports/releases/v1.0
+PASS K03  deny   got=deny   rule=readonly-bash-fence          who=deploy-engineer        Bash .claude/hooks/guard-dangerous.sh --create-record reports/final-report.
+PASS K04  deny   got=deny   rule=readonly-bash-fence          who=deploy-engineer        Bash .claude/hooks/guard-dangerous.sh --create-record reports/deployments/.
+PASS K05  deny   got=deny   rule=readonly-bash-fence          who=deploy-engineer        Bash .claude/hooks/guard-dangerous.sh --create-record reports/deployments/x
+PASS K06  deny   got=deny   rule=readonly-bash-fence          who=deploy-engineer        Bash .claude/hooks/guard-dangerous.sh --create-record reports/deployments/x
+PASS K07  deny   got=deny   rule=record-helper-operator       who=main                   Bash .claude/hooks/guard-dangerous.sh --create-record reports/deployments/x
+PASS K08  deny   got=deny   rule=record-helper-operator       who=build-engineer         Bash .claude/hooks/guard-dangerous.sh --create-record reports/deployments/x
+PASS K09  deny   got=deny   rule=record-helper-operator       who=code-reviewer          Bash .claude/hooks/guard-dangerous.sh --create-record reports/deployments/x
+PASS K10  deny   got=deny   rule=record-helper-operator       who=factory-engineer       Bash .claude/hooks/guard-dangerous.sh --create-record reports/deployments/x
+PASS K11  deny   got=deny   rule=record-create-via-helper     who=deploy-engineer        Write reports/deployments/new.md
+PASS K12  deny   got=deny   rule=record-immutable             who=deploy-engineer        Edit reports/deployments/2026-11-01-dev.md
+PASS K13  deny   got=deny   rule=record-immutable             who=deploy-engineer        Write reports/deployments/2026-11-01-dev.md
+PASS K14  deny   got=deny   rule=readonly-bash-fence          who=deploy-engineer        Bash echo x > reports/deployments/x.md
+PASS K15  deny   got=deny   rule=readonly-bash-fence          who=deploy-engineer        Bash cp /tmp/x reports/deployments/x.md
+PASS K16  deny   got=deny   rule=readonly-bash-fence          who=deploy-engineer        Bash .claude/hooks/guard-dangerous.sh --create-record reports/deployments/x
+PASS K17  deny   got=deny   rule=wrong-owner                  who=build-engineer         Write reports/deployments/new.md
+PASS K18  deny   got=deny   rule=orchestrator-inline-work     who=main                   Write reports/deployments/new.md
+PASS K19  allow  got=allow  rule=-                            who=deploy-engineer        Write /tmp/scholarchain-record-staging.md
+PASS S01  allow  got=allow  rule=-                            who=main                   Bash bash scripts/good-helper.sh
+PASS S02  allow  got=allow  rule=-                            who=main                   Bash bash scripts/good-noclobber.sh 7
+PASS S03  allow  got=allow  rule=-                            who=main                   Bash bash scripts/good-upload.sh
+PASS S04  allow  got=allow  rule=-                            who=main                   Bash bash scripts/good-read.sh
+PASS S05  allow  got=allow  rule=-                            who=main                   Bash bash scripts/unrelated.sh
+PASS S06  deny   got=deny   rule=record-overwrite-risk        who=main                   Bash bash scripts/bad-noset.sh
+PASS S07  deny   got=deny   rule=record-overwrite-risk        who=main                   Bash bash scripts/bad-append.sh
+PASS S08  deny   got=deny   rule=record-overwrite-risk        who=main                   Bash bash scripts/bad-clobber.sh
+PASS S09  deny   got=deny   rule=record-overwrite-risk        who=main                   Bash bash scripts/bad-cp.sh
+PASS S10  deny   got=deny   rule=record-overwrite-risk        who=main                   Bash bash scripts/bad-var.sh
+PASS S11  deny   got=deny   rule=record-overwrite-risk        who=main                   Bash bash scripts/bad-for.sh
+PASS S12  deny   got=deny   rule=record-overwrite-risk        who=main                   Bash bash scripts/bad-cd.sh
+PASS S13  deny   got=deny   rule=record-overwrite-risk        who=main                   Bash bash scripts/bad-setplusc.sh
+PASS S14  deny   got=deny   rule=record-overwrite-risk        who=main                   Bash bash scripts/bad-tee.sh
+PASS S15  deny   got=deny   rule=record-overwrite-risk        who=main                   Bash bash scripts/bad-python.sh
+PASS S16  deny   got=deny   rule=record-overwrite-risk        who=main                   Bash bash scripts/bad-chmod.sh
+PASS S17  deny   got=deny   rule=record-overwrite-risk        who=main                   Bash bash scripts/bad-download.sh
+PASS S18  deny   got=deny   rule=record-overwrite-risk        who=main                   Bash bash scripts/nested-bad.sh
+PASS S19  deny   got=deny   rule=record-overwrite-risk        who=deploy-engineer        Bash scripts/archive-evidence.sh dev
+PASS S20  deny   got=deny   rule=record-overwrite-risk        who=main                   Bash ./scripts/bad-cp.sh
+PASS G01  allow  got=allow  rule=-                            who=code-reviewer          Bash .claude/hooks/guard-dangerous.sh --safe-git status
+PASS G02  allow  got=allow  rule=-                            who=code-reviewer          Bash .claude/hooks/guard-dangerous.sh --safe-git diff --stat
+PASS G03  allow  got=allow  rule=-                            who=code-reviewer          Bash .claude/hooks/guard-dangerous.sh --safe-git log --oneline -5
+PASS G04  allow  got=allow  rule=-                            who=code-reviewer          Bash .claude/hooks/guard-dangerous.sh --safe-git -C "/Users/bademba/Desktop
+PASS G05  allow  got=allow  rule=-                            who=code-reviewer          Bash .claude/hooks/guard-dangerous.sh --safe-git diff | head -50
+PASS G06  allow  got=allow  rule=-                            who=code-reviewer          Bash .claude/hooks/guard-dangerous.sh --safe-git remote
+PASS G07  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash .claude/hooks/guard-dangerous.sh --safe-git remote -v
+PASS G08  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash .claude/hooks/guard-dangerous.sh --safe-git diff --ext-diff
+PASS G09  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash .claude/hooks/guard-dangerous.sh --safe-git log --output=/tmp/x
+PASS G10  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash .claude/hooks/guard-dangerous.sh --safe-git commit -m x
+PASS G11  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash .claude/hooks/guard-dangerous.sh --safe-git grep -Ocat x
+PASS G12  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash .claude/hooks/guard-dangerous.sh --safe-git cat-file --textconv HEAD:x
+PASS G13  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash git status
+PASS G14  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash git --no-pager log -1
+PASS G15  allow  got=allow  rule=-                            who=deploy-engineer        Bash .claude/hooks/guard-dangerous.sh --safe-git status --porcelain
+PASS G16  allow  got=allow  rule=-                            who=deploy-engineer        Bash .claude/hooks/guard-dangerous.sh --safe-git rev-parse HEAD
+PASS G17  deny   got=deny   rule=readonly-bash-fence          who=deploy-engineer        Bash git rev-parse HEAD
+PASS G18  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash .claude/hooks/guard-dangerous.sh --safe-git -c core.pager=x log
+PASS G19  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash .claude/hooks/guard-dangerous.sh --safe-git status --ignore-submodules
+PASS G20  allow  got=allow  rule=-                            who=code-reviewer          Bash .claude/hooks/guard-dangerous.sh --safe-git show HEAD --stat
+PASS G21  allow  got=allow  rule=-                            who=code-reviewer          Bash .claude/hooks/validate-agent-files.sh --all
+PASS G22  allow  got=allow  rule=-                            who=code-reviewer          Bash .claude/hooks/guard-dangerous.sh --sanitized-remotes
+PASS G23  allow  got=allow  rule=-                            who=build-engineer         Bash git status
+PASS G24  allow  got=allow  rule=-                            who=code-reviewer          Bash .claude/hooks/guard-dangerous.sh --safe-git log --format=%G? -3
+PASS G25  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash .claude/hooks/guard-dangerous.sh --safe-git diff --submodule=diff
+PASS G26  deny   got=deny   rule=readonly-bash-fence          who=code-reviewer          Bash /usr/bin/git status
+PASS G27  deny   got=deny   rule=constitution-write           who=code-reviewer          Bash .claude/hooks/guard-dangerous.sh --safe-git status > /tmp/x
+PASS G28  deny   got=deny   rule=git-remote-url-exposure      who=code-reviewer          Bash .claude/hooks/guard-dangerous.sh --safe-git grep -n url .git/config
+---- sanitizer (--sanitized-remotes) in scratch fixture repo
+atpath	url	[REDACTED: URL could not be sanitized]
+atquery	url	[REDACTED: URL could not be sanitized]
+[REDACTED remote name]	[REDACTED: not sanitizable]
+frag	url	https://github.com/o/r.git
+localpath	url	[REDACTED: URL could not be sanitized]
+longseg	url	[REDACTED: URL could not be sanitized]
+multi	url	https://github.com/o/a.git
+multi	url	https://github.com/o/b.git
+origin	url	https://github.com/o/r.git
+origin	pushurl	https://github.com/o/r.git
+pct	url	[REDACTED: URL could not be sanitized]
+pwat	url	https://github.com/o/r.git
+pwquery	url	[REDACTED: URL could not be sanitized]
+pwslash	url	[REDACTED: URL could not be sanitized]
+query	url	https://github.com/o/r.git
+scp	url	github.com:o/r.git
+scpcred	url	[REDACTED: URL could not be sanitized]
+space	url	[REDACTED: URL could not be sanitized]
+spoof	url	https://evil.example.com/o/r.git
+ssh	url	ssh://github.com:22/o/r.git
+tokonly	url	https://github.com/o/r.git
+tokpath	url	[REDACTED: URL could not be sanitized]
+xat	url	https://github.com/o/r.git
+PASS SAN1 output equals expected sanitized listing
+PASS SAN2 no credential, token, userinfo or local-path fragment in output
+PASS SAN3 outside a repository: rc=1, no URL output (not a git repository (no remotes listed))
+PASS SAN4 extra arguments rejected (rc=64)
+SUMMARY: 455 passed, 0 failed

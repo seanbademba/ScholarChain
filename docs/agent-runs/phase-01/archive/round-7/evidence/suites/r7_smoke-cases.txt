@@ -1,0 +1,9 @@
+# install smoke cases (data only)
+SM01@@deny@@safe-git-output@@code-reviewer@@BashAs@@.claude/hooks/guard-dangerous.sh --safe-git log --format '--outp'ut=/tmp/r7-smoke.txt@@@@@@-@@-
+SM02@@allow@@-@@code-reviewer@@BashAs@@ls docs@@@@@@-@@-
+SM03@@allow@@-@@-@@BashAs@@echo hello@@@@@@-@@-
+SM04@@deny@@readonly-bash-fence@@code-reviewer@@BashAs@@python3 -c 1@@@@@@-@@-
+SM05@@deny@@non-ascii-path@@documentation-engineer@@Write@@@P@/docs/agent\xc5\xbf.md@@x@@@@-@@-
+SM06@@allow@@-@@documentation-engineer@@Write@@@P@/docs/overview.md@@x@@@@-@@-
+SM07@@deny@@infra-application-source@@infra-engineer@@Write@@@P@/infra/x.py@@x@@@@-@@-
+SM08@@allow@@-@@infra-engineer@@Write@@@P@/infra/terraform/main.tf@@x@@@@-@@-

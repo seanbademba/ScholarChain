@@ -1,0 +1,25 @@
+PASS A01 (got block) modules/core/src/main/scala/target/X.scala
+PASS A02 (got allow) modules/core/target/scala-3/classes/X.class
+PASS A03 (got allow) target/x.txt
+PASS A04 (got allow) project/target/x.txt
+PASS A05 (got allow) project/project/x.txt
+PASS A06 (got block) tests/contracts/src/test/scala/target/T.scala
+PASS A07 (got allow) tests/contracts/target/x.txt
+PASS A08 (got block) modules/spark/src/main/scala/scholarchain/target/Paths.scala
+PASS A09 (got block) src/main/scala/target/Y.scala
+PASS A10 (got allow) docs/target/x.md
+PASS B01 (got 0) format-scala MultiEdit .scala, no .scalafmt.conf
+PASS B01b (got yes) MultiEdit file_path reached the formatter (notice printed)
+PASS B02 (got 0) format-scala NotebookEdit .ipynb exits 0 harmlessly (output: '')
+PASS B03 (got 0) validator MultiEdit on valid copy
+PASS B04 (got 0) validator NotebookEdit on valid copy
+PASS B07 (got 0) validator MultiEdit on a non-control-plane path is a no-op
+fixture: git status in the corrupt-index repo exits 128
+FAIL C01 want=block got=allow git status fails + COMPLETE claim -> fail closed ()
+PASS C02 (got allow) git status fails + BLOCKED-ON report -> honest exit still allowed
+PASS C03 (got block) non-ASCII *.scala under modules/ counts as relevant source
+PASS C04 (got 0) format-scala non-ASCII .scala path
+PASS C05 (got UNSET|en_US.UTF-8) scalafmt sees the caller's locale (LC_ALL unset, LANG kept)
+PASS C06 (got en_US.UTF-8|en_US.UTF-8) scalafmt sees the caller's LC_ALL when it was set
+PASS C07 (got 0) validator hook mode, non-ASCII path under .claude/ (runs the checks; copy is valid)
+SUMMARY hook-mode r7: 22 passed, 1 failed

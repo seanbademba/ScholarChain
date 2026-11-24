@@ -1,0 +1,8 @@
+PASS C21  rc=65  (want 65) dangling symlink at destination                    BLOCKED by guard-dangerous.sh [record-immutable] What: create of existing record reports/deployments/dangling.md 
+PASS C21b no file created through the dangling symlink
+PASS C22  rc=65  (want 65) symlinked parent directory                         BLOCKED by guard-dangerous.sh [create-record-path] What: reports/deployments/linkdir/x.md 
+PASS C22b nothing written through the symlinked parent
+PASS C23  rc=65  (want 65) existing record made writable still refused        BLOCKED by guard-dangerous.sh [record-immutable] What: create of existing record reports/deployments/2026-11-22-dev.md 
+PASS C23b content unchanged
+PASS C24 race: 20 rounds x 15 concurrent helpers, exactly 1 created, 14 refused, content = winner's source
+SUMMARY create-record phase 2: 7 passed, 0 failed

@@ -1,0 +1,11 @@
+bash: 3.2.57(1)-release
+PASS 1 new file created
+PASS 2 existing file refused, content intact
+PASS 3 dangling symlink refused, no target created
+PASS 4 symlink to regular refused
+PASS 5 '>|' overrides noclobber (must be banned in record scripts)
+PASS 6 '>>' appends under noclobber (must be banned)
+PASS 7 race: 40 rounds x 25 concurrent creators, exactly one winner, uninterleaved content
+FAIL 8 -ef /dev/fd unsupported
+PASS 8b -ef distinguishes a different file
+SUMMARY noclobber: 8 passed, 1 failed

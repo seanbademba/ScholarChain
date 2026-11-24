@@ -1,0 +1,47 @@
+== jq empty
+jq empty OK .claude/settings.json
+jq empty OK .mcp.json
+== bash -n / test -x
+bash -n OK .claude/hooks/enforce-ownership.sh
+test -x OK .claude/hooks/enforce-ownership.sh
+bash -n OK .claude/hooks/format-scala.sh
+test -x OK .claude/hooks/format-scala.sh
+bash -n OK .claude/hooks/guard-dangerous.sh
+test -x OK .claude/hooks/guard-dangerous.sh
+bash -n OK .claude/hooks/validate-agent-files.sh
+test -x OK .claude/hooks/validate-agent-files.sh
+bash -n OK .claude/hooks/verify-tests-ran.sh
+test -x OK .claude/hooks/verify-tests-ran.sh
+== referenced hooks executable
+test -x OK (referenced) .claude/hooks/enforce-ownership.sh
+test -x OK (referenced) .claude/hooks/format-scala.sh
+test -x OK (referenced) .claude/hooks/guard-dangerous.sh
+test -x OK (referenced) .claude/hooks/validate-agent-files.sh
+test -x OK (referenced) .claude/hooks/verify-tests-ran.sh
+== modes vs baseline-r6
+755 -> 755 .claude/hooks/enforce-ownership.sh
+755 -> 755 .claude/hooks/format-scala.sh
+755 -> 755 .claude/hooks/guard-dangerous.sh
+755 -> 755 .claude/hooks/validate-agent-files.sh
+755 -> 755 .claude/hooks/verify-tests-ran.sh
+== shellcheck
+shellcheck not installed
+== frontmatter
+.claude/agents/build-engineer.md | name: build-engineer | description: present | tools: Read, Grep, Glob, Write, Edit, Bash
+.claude/agents/code-reviewer.md | name: code-reviewer | description: present | tools: Read, Grep, Glob, Bash
+.claude/agents/dataset-engineer.md | name: dataset-engineer | description: present | tools: Read, Grep, Glob, Write, Edit, Bash, WebFetch
+.claude/agents/dependency-updater.md | name: dependency-updater | description: present | tools: Read, Grep, Glob, Edit, Bash, WebFetch
+.claude/agents/deploy-engineer.md | name: deploy-engineer | description: present | tools: Read, Grep, Glob, Write, Bash, mcp__aws-api__call_aws
+.claude/agents/documentation-engineer.md | name: documentation-engineer | description: present | tools: Read, Grep, Glob, Write, Edit, Bash, mcp__aws-docs__read_documentation, mcp__aws-docs__search_documentation
+.claude/agents/domain-engineer.md | name: domain-engineer | description: present | tools: Read, Grep, Glob, Write, Edit, Bash
+.claude/agents/entity-resolution-engineer.md | name: entity-resolution-engineer | description: present | tools: Read, Grep, Glob, Write, Edit, Bash
+.claude/agents/experiment-engineer.md | name: experiment-engineer | description: present | tools: Read, Grep, Glob, Write, Edit, Bash, mcp__aws-api__call_aws
+.claude/agents/factory-engineer.md | name: factory-engineer | description: present | tools: Read, Grep, Glob, Write, Edit, Bash
+.claude/agents/hadoop-engineer.md | name: hadoop-engineer | description: present | tools: Read, Grep, Glob, Write, Edit, Bash
+.claude/agents/incident-responder.md | name: incident-responder | description: present | tools: Read, Grep, Glob, Write, Edit, Bash, mcp__aws-api__call_aws
+.claude/agents/infra-engineer.md | name: infra-engineer | description: present | tools: Read, Grep, Glob, Write, Edit, Bash, mcp__aws-api__call_aws, mcp__aws-api__suggest_aws_commands, mcp__aws-docs__read_documentation, mcp__aws-docs__search_documentation, mcp__aws-docs__recommend
+.claude/agents/rag-engineer.md | name: rag-engineer | description: present | tools: Read, Grep, Glob, Write, Edit, Bash
+.claude/agents/service-engineer.md | name: service-engineer | description: present | tools: Read, Grep, Glob, Write, Edit, Bash
+.claude/agents/spark-engineer.md | name: spark-engineer | description: present | tools: Read, Grep, Glob, Write, Edit, Bash
+.claude/agents/storage-engineer.md | name: storage-engineer | description: present | tools: Read, Grep, Glob, Write, Edit, Bash, mcp__aws-docs__read_documentation, mcp__aws-docs__search_documentation
+.claude/agents/test-engineer.md | name: test-engineer | description: present | tools: Read, Grep, Glob, Write, Edit, Bash

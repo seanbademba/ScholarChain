@@ -1,0 +1,38 @@
+Phase 1 round 7 evidence (PRE-RATIFICATION VERIFICATION - NOT FINAL RATIFICATION).
+All commands are scratch-only. P = repository root, S = session scratchpad.
+  P="/Users/bademba/Desktop/CS 441/Project/ScholarChain"
+  S=/private/tmp/claude-501/-Users-bademba-Desktop-CS-441-Project-ScholarChain/fca04850-cfc9-457b-8e41-1c436036c7d0/scratchpad
+Baseline: $S/baseline-r7 = every control-plane file as it stood after round 6
+(snapshot taken before any round 7 edit; per-file sha256 in baseline-r7.SHA256SUMS).
+
+1. All automatic suites (writes r7/evidence/*.txt):   bash "$S/r7/verify-r7.sh" "$P" "$S"
+   - static checks (jq empty, bash -n, test -x, modes, frontmatter, unchanged files) -> static-checks-r7.txt
+   - validator --all                                                  -> validator-r7.txt
+   - probe harness r7 (hooks run with LANG=en_US.UTF-8, LC_ALL unset):
+       prior = the full round 6 suite (r6/probe-cases-r6-all.txt) with 4 rule ids changed (r7/mk-prior-r7.awk)
+       + round 7 hand-written cases (r7/probe-cases-r7-misc.txt: AR, AS, AL, NB, NF, DD)
+       + round 7 generated finding A cases (r7/gen-cases-a-r7.sh, from the installed guard's specs)
+       + 4 sanitizer checks                                           -> probe-results-r7.txt
+   - negative control: the round 7 new cases against the round 6 hooks -> probe-new-vs-baseline-control-r7.txt
+   - finding A real binary: arity survey (raw git)                    -> realbin-git-arity-r7.txt
+                            raw git vs round 6 vs round 7 wrapper     -> realbin-wrapper-r7.txt
+   - finding B fault injection (mutant copies, r6 and r7)             -> fault-injection-r7.txt
+   - finding B diagnosis of the round 6 tokenizers                    -> b-trace-round6-tokenizers.txt
+   - APFS fold survey; jq handling of invalid bytes                   -> apfs-fold-r7.txt, jq-bytes-r7.txt
+   - safe-git canary (round 3 scenarios + round 6 block, unchanged)   -> safegit-canary-r7.txt
+   - noclobber (round 3 suite, unchanged)                             -> noclobber-r7.txt
+   - hook-mode r7 (round 6 parts A/B + round 7 part C), and control   -> hookmode-r7.txt, hookmode-baseline-r7-control.txt
+   - negative validator NV0-NV43 (NV21 retargeted), and control       -> neg-validator-r7.txt, neg-validator-baseline-r7-control.txt
+   - create-record phase 1                                            -> create-record-r7-phase1.txt
+2. create-record phase 2 (after phase 1). Plant the fixtures as SEPARATE shell commands,
+   because the guard's record scan blocks ln/chmod on record paths inside scripts:
+     mkdir -p <S>/r7/cr/elsewhere/real
+     ln -s <S>/r7/cr/elsewhere/target.md   <S>/r7/cr/proj/<records-dir>/dangling.md
+     ln -s <S>/r7/cr/elsewhere/real        <S>/r7/cr/proj/<records-dir>/linkdir
+     chmod 0644 <S>/r7/cr/proj/<records-dir>/2026-11-22-dev.md
+   where <records-dir> is the deployments records directory of the scratch fixture project;
+   then: bash "$S/r3/create-record-test.sh" "$P/.claude/hooks" "$S/r7/cr" 2  -> create-record-r7-phase2.txt
+3. Patches: bash "$S/r7/mkpatches-r7.sh"
+   -> $S/r7/phase01-round7.patch (vs baseline-r7) and $S/phase01-final-cumulative-r7.patch (vs HEAD)
+4. Frozen earlier outputs are carried under round3/, round5/ and round6/. Re-running a
+   round 3 or round 6 suite today exercises the round 7 hooks, not the hooks of that round.

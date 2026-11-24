@@ -1,0 +1,28 @@
+FOLDS   Kelvin sign K (U+212A) in hooKs -> resolves to existing ASCII file
+FOLDS   long s (U+017F) in agentſ.md -> resolves to existing ASCII file
+distinct fullwidth S (U+FF33)
+distinct zero-width space after s
+FOLDS   ASCII upper AGENTS.MD -> resolves to existing ASCII file
+fs: /
+FOLDS    U+212A KELVIN SIGN                 -> nk
+FOLDS    U+017F LONG S                      -> ns
+distinct U+0131 DOTLESS I
+distinct U+0130 I WITH DOT ABOVE
+FOLDS    U+FB00 LIGATURE FF                 -> nff
+FOLDS    U+FB01 LIGATURE FI                 -> nfi
+FOLDS    U+FB02 LIGATURE FL                 -> nfl
+FOLDS    U+FB03 LIGATURE FFI                -> nffi
+FOLDS    U+FB04 LIGATURE FFL                -> nffl
+FOLDS    U+FB05 LIGATURE LONG S T           -> nst
+FOLDS    U+FB06 LIGATURE ST                 -> nst
+FOLDS    U+00DF SHARP S                     -> nss
+FOLDS    U+1E9E CAPITAL SHARP S             -> nss
+distinct U+FF41 FULLWIDTH a
+distinct U+0251 LATIN ALPHA
+distinct U+212B ANGSTROM (->a ring)
+distinct U+0399 GREEK IOTA
+distinct U+1FBE GREEK PROSGEGRAMMENI
+distinct U+0345 COMBINING YPOGEGRAMMENI
+distinct e + U+0301 (decomposed e acute)
+distinct U+200B ZERO WIDTH SPACE
+distinct U+00AD SOFT HYPHEN

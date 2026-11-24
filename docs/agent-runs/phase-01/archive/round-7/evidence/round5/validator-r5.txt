@@ -1,0 +1,195 @@
+PASS  .claude/settings.json parses as JSON
+PASS  .mcp.json parses as JSON
+PASS  .claude/agents/build-engineer.md has name (build-engineer)
+PASS  .claude/agents/build-engineer.md has description
+PASS  .claude/agents/build-engineer.md tools: Read, Grep, Glob, Write, Edit, Bash
+PASS  .claude/agents/code-reviewer.md has name (code-reviewer)
+PASS  .claude/agents/code-reviewer.md has description
+PASS  .claude/agents/code-reviewer.md tools: Read, Grep, Glob, Bash
+PASS  .claude/agents/code-reviewer.md reviewer-class agent has no write tools
+NOTE  .claude/agents/code-reviewer.md reviewer has Bash; it is fenced to read-only allowlisted commands by guard-dangerous.sh (flagged for human attention)
+PASS  .claude/agents/dataset-engineer.md has name (dataset-engineer)
+PASS  .claude/agents/dataset-engineer.md has description
+PASS  .claude/agents/dataset-engineer.md tools: Read, Grep, Glob, Write, Edit, Bash, WebFetch
+PASS  .claude/agents/dependency-updater.md has name (dependency-updater)
+PASS  .claude/agents/dependency-updater.md has description
+PASS  .claude/agents/dependency-updater.md tools: Read, Grep, Glob, Edit, Bash, WebFetch
+PASS  .claude/agents/deploy-engineer.md has name (deploy-engineer)
+PASS  .claude/agents/deploy-engineer.md has description
+PASS  .claude/agents/deploy-engineer.md tools: Read, Grep, Glob, Write, Bash, mcp__aws-api__call_aws
+PASS  .claude/agents/documentation-engineer.md has name (documentation-engineer)
+PASS  .claude/agents/documentation-engineer.md has description
+PASS  .claude/agents/documentation-engineer.md tools: Read, Grep, Glob, Write, Edit, Bash, mcp__aws-docs__read_documentation, mcp__aws-docs__search_documentation
+PASS  .claude/agents/domain-engineer.md has name (domain-engineer)
+PASS  .claude/agents/domain-engineer.md has description
+PASS  .claude/agents/domain-engineer.md tools: Read, Grep, Glob, Write, Edit, Bash
+PASS  .claude/agents/entity-resolution-engineer.md has name (entity-resolution-engineer)
+PASS  .claude/agents/entity-resolution-engineer.md has description
+PASS  .claude/agents/entity-resolution-engineer.md tools: Read, Grep, Glob, Write, Edit, Bash
+PASS  .claude/agents/experiment-engineer.md has name (experiment-engineer)
+PASS  .claude/agents/experiment-engineer.md has description
+PASS  .claude/agents/experiment-engineer.md tools: Read, Grep, Glob, Write, Edit, Bash, mcp__aws-api__call_aws
+PASS  .claude/agents/factory-engineer.md has name (factory-engineer)
+PASS  .claude/agents/factory-engineer.md has description
+PASS  .claude/agents/factory-engineer.md tools: Read, Grep, Glob, Write, Edit, Bash
+PASS  .claude/agents/hadoop-engineer.md has name (hadoop-engineer)
+PASS  .claude/agents/hadoop-engineer.md has description
+PASS  .claude/agents/hadoop-engineer.md tools: Read, Grep, Glob, Write, Edit, Bash
+PASS  .claude/agents/incident-responder.md has name (incident-responder)
+PASS  .claude/agents/incident-responder.md has description
+PASS  .claude/agents/incident-responder.md tools: Read, Grep, Glob, Write, Edit, Bash, mcp__aws-api__call_aws
+PASS  .claude/agents/infra-engineer.md has name (infra-engineer)
+PASS  .claude/agents/infra-engineer.md has description
+PASS  .claude/agents/infra-engineer.md tools: Read, Grep, Glob, Write, Edit, Bash, mcp__aws-api__call_aws, mcp__aws-api__suggest_aws_commands, mcp__aws-docs__read_documentation, mcp__aws-docs__search_documentation, mcp__aws-docs__recommend
+PASS  .claude/agents/rag-engineer.md has name (rag-engineer)
+PASS  .claude/agents/rag-engineer.md has description
+PASS  .claude/agents/rag-engineer.md tools: Read, Grep, Glob, Write, Edit, Bash
+PASS  .claude/agents/service-engineer.md has name (service-engineer)
+PASS  .claude/agents/service-engineer.md has description
+PASS  .claude/agents/service-engineer.md tools: Read, Grep, Glob, Write, Edit, Bash
+PASS  .claude/agents/spark-engineer.md has name (spark-engineer)
+PASS  .claude/agents/spark-engineer.md has description
+PASS  .claude/agents/spark-engineer.md tools: Read, Grep, Glob, Write, Edit, Bash
+PASS  .claude/agents/storage-engineer.md has name (storage-engineer)
+PASS  .claude/agents/storage-engineer.md has description
+PASS  .claude/agents/storage-engineer.md tools: Read, Grep, Glob, Write, Edit, Bash, mcp__aws-docs__read_documentation, mcp__aws-docs__search_documentation
+PASS  .claude/agents/test-engineer.md has name (test-engineer)
+PASS  .claude/agents/test-engineer.md has description
+PASS  .claude/agents/test-engineer.md tools: Read, Grep, Glob, Write, Edit, Bash
+PASS  agent names are unique
+PASS  required agent present: factory-engineer
+PASS  required agent present: build-engineer
+PASS  required agent present: domain-engineer
+PASS  required agent present: dataset-engineer
+PASS  required agent present: hadoop-engineer
+PASS  required agent present: entity-resolution-engineer
+PASS  required agent present: spark-engineer
+PASS  required agent present: storage-engineer
+PASS  required agent present: rag-engineer
+PASS  required agent present: service-engineer
+PASS  required agent present: test-engineer
+PASS  required agent present: code-reviewer
+PASS  required agent present: infra-engineer
+PASS  required agent present: deploy-engineer
+PASS  required agent present: experiment-engineer
+PASS  required agent present: documentation-engineer
+PASS  required agent present: incident-responder
+PASS  required agent present: dependency-updater
+PASS  every roster agent has a file
+PASS  every agent file is in the docs/agents.md roster
+PASS  ownership map has paths for build-engineer
+PASS  ownership map has paths for dataset-engineer
+PASS  ownership map grants dependency-updater a bounded share (LEDGER rule)
+PASS  ownership map has paths for deploy-engineer
+PASS  ownership map has paths for documentation-engineer
+PASS  ownership map has paths for domain-engineer
+PASS  ownership map has paths for entity-resolution-engineer
+PASS  ownership map has paths for experiment-engineer
+PASS  ownership map has paths for factory-engineer
+PASS  ownership map has paths for hadoop-engineer
+PASS  ownership map has paths for incident-responder
+PASS  ownership map has paths for infra-engineer
+PASS  ownership map has paths for rag-engineer
+PASS  ownership map has paths for service-engineer
+PASS  ownership map has paths for spark-engineer
+PASS  ownership map has paths for storage-engineer
+PASS  ownership map has paths for test-engineer
+PASS  code-reviewer owns no paths
+PASS  enforce-ownership.sh ROSTER equals the agent files
+PASS  unknown agents are denied (fail closed)
+PASS  reports/** split (B5, approved, pending Phase 1 ratification): reports/releases/** + reports/deployments/** -> deploy-engineer, exactly reports/final-report.md -> documentation-engineer (ordered between them and the catch-all), all else default-deny
+PASS  deploy-engineer records are create-only (record-immutable)
+PASS  application source under infra/** is denied (decision 4)
+PASS  Markdown under infra/** is denied (decision 4; no infra documentation approved)
+PASS  dependency-updater has no Write tool
+PASS  docs/agents.md labels B5 SPLIT APPROVED BY HUMAN ARCHITECT — PENDING PHASE 1 RATIFICATION
+PASS  guard has: code-reviewer) [ "$TOOL" = "Bash" ] && check_strict_bash "$CMD" reviewer
+PASS  guard has: strict_segment_ok()
+PASS  guard has: command or process substitution
+PASS  guard has: shell redirection or here-document
+PASS  guard has: background execution or &-redirection
+PASS  guard has: subshell or grouping parentheses
+PASS  guard has: block "git-remote-url-exposure"
+PASS  guard has: --sanitized-remotes
+PASS  guard has (round 3): if [ "${1:-}" = "--safe-git" ]; then
+PASS  guard has (round 3): SG_ENV=(env -i 
+PASS  guard has (round 3): "GIT_CONFIG_NOSYSTEM=1" "GIT_CONFIG_GLOBAL=/dev/null"
+PASS  guard has (round 3): -c core.fsmonitor=false
+PASS  guard has (round 3): diff|log|show) SG_FORCE=(--no-ext-diff --no-textconv --ignore-submodules=all) ;;
+PASS  guard has (round 3): if [ "${1:-}" = "--create-record" ]; then
+PASS  guard has (round 3): ( set -C; exec 4>"$CR_ABS" || exit 65; cat <&3 >&4 || exit 70 )
+PASS  guard has (round 3): block "record-helper-operator"
+PASS  guard has (round 3): check_record_writes "$content"
+PASS  guard has (round 3): block "record-overwrite-risk"
+PASS  strict fence denies raw git for code-reviewer and deploy-engineer (round 3)
+PASS  deploy-engineer Write of a new record is routed to the exclusive-create helper (record-create-via-helper)
+PASS  settings allow has no python entry (python3 -m json.tool removed; jq empty)
+PASS  settings allow has no sbt entry (ask until a Phase 2 amendment)
+PASS  settings allow has no terraform validate (ask)
+PASS  settings ask has sbt and terraform validate
+PASS  referenced hook exists: .claude/hooks/enforce-ownership.sh
+PASS  referenced hook executable: .claude/hooks/enforce-ownership.sh
+PASS  referenced hook exists: .claude/hooks/format-scala.sh
+PASS  referenced hook executable: .claude/hooks/format-scala.sh
+PASS  referenced hook exists: .claude/hooks/guard-dangerous.sh
+PASS  referenced hook executable: .claude/hooks/guard-dangerous.sh
+PASS  referenced hook exists: .claude/hooks/validate-agent-files.sh
+PASS  referenced hook executable: .claude/hooks/validate-agent-files.sh
+PASS  referenced hook exists: .claude/hooks/verify-tests-ran.sh
+PASS  referenced hook executable: .claude/hooks/verify-tests-ran.sh
+PASS  hook referenced in settings: .claude/hooks/enforce-ownership.sh
+PASS  hook referenced in settings: .claude/hooks/format-scala.sh
+PASS  hook referenced in settings: .claude/hooks/guard-dangerous.sh
+PASS  hook referenced in settings: .claude/hooks/validate-agent-files.sh
+PASS  hook referenced in settings: .claude/hooks/verify-tests-ran.sh
+PASS  floor: PreToolUse Bash -> guard-dangerous.sh
+PASS  floor: PreToolUse Read|Grep|Glob -> guard-dangerous.sh (secret paths)
+PASS  PreToolUse mcp__aws-api -> guard-dangerous.sh
+PASS  PreToolUse Write|Edit -> enforce-ownership.sh
+PASS  floor: PostToolUse Write|Edit -> format-scala.sh
+PASS  PostToolUse Write|Edit -> validate-agent-files.sh
+PASS  floor: Stop -> verify-tests-ran.sh
+PASS  floor: SubagentStop -> verify-tests-ran.sh
+PASS  deny rule present: Bash(terraform apply
+PASS  deny rule present: Bash(terraform destroy
+PASS  deny rule present: Bash(git push --force
+PASS  deny rule present: Bash(git push -f
+PASS  deny rule present: Bash(git push --force-with-lease
+PASS  deny rule present: Read(./.env)
+PASS  deny rule present: Read(./.env.*)
+PASS  deny rule present: Bash(aws s3 rb
+PASS  deny rule present: Bash(aws s3 rm
+PASS  deny rule present: Bash(aws * delete-*)
+PASS  bash -n .claude/hooks/enforce-ownership.sh
+PASS  bash -n .claude/hooks/format-scala.sh
+PASS  bash -n .claude/hooks/guard-dangerous.sh
+PASS  bash -n .claude/hooks/validate-agent-files.sh
+PASS  bash -n .claude/hooks/verify-tests-ran.sh
+NOTE  shellcheck not installed; skipped
+PASS  command present: /deploy
+PASS  command present: /rollback
+PASS  command present: /incident
+PASS  command present: /run-pipeline
+PASS  command present: /experiment
+PASS  .claude/commands/deploy.md -> deploy-engineer exists
+PASS  .claude/commands/deploy.md states gates
+PASS  .claude/commands/experiment.md -> experiment-engineer exists
+PASS  .claude/commands/experiment.md states gates
+PASS  .claude/commands/incident.md -> deploy-engineer exists
+PASS  .claude/commands/incident.md -> incident-responder exists
+PASS  .claude/commands/incident.md states gates
+PASS  .claude/commands/rollback.md -> deploy-engineer exists
+PASS  .claude/commands/rollback.md -> incident-responder exists
+PASS  .claude/commands/rollback.md states gates
+PASS  .claude/commands/run-pipeline.md -> deploy-engineer exists
+PASS  .claude/commands/run-pipeline.md -> infra-engineer exists
+PASS  .claude/commands/run-pipeline.md states gates
+PASS  .mcp.json has no inline credential patterns
+PASS  .mcp.json secret-like env vars use ${VAR} placeholders
+NOTE  .mcp.json server 'aws-api' still floats (@latest or untagged image); its pin is PENDING VERIFICATION in docs/agents.md section 9 (not a pass)
+PASS  .mcp.json server 'aws-docs' is pinned (no @latest, image tagged)
+NOTE  .mcp.json server 'github' still floats (@latest or untagged image); its pin is PENDING VERIFICATION in docs/agents.md section 9 (not a pass)
+PASS  .mcp.json server 'terraform' is pinned (no @latest, image tagged)
+PASS  .claude/settings.json does not auto-enable project MCP servers
+PASS  CLAUDE.md imports @docs/agents.md outside code fences
+SUMMARY: 0 failure(s)

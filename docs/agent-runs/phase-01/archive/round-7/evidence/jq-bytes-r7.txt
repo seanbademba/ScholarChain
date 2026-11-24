@@ -1,0 +1,6 @@
+jq: jq-1.7.1-apple
+           61  ef  bf  bd  62  0a                                        
+
+jq: parse error: Invalid \uXXXX\uXXXX surrogate pair escape at line 1, column 15
+           61  e2  80  93  62  0a                                        
+

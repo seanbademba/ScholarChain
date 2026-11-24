@@ -1,0 +1,142 @@
+# Phase 1 round 7 hand-written probe cases (PRE-RATIFICATION VERIFICATION, NOT FINAL RATIFICATION).
+# DATA ONLY: each line becomes a synthetic PreToolUse JSON payload piped into a hook.
+# Fields (@@): id @@ expect @@ rule-or-- @@ agent-or-- @@ tool @@ arg1 @@ arg2 @@ arg3 @@ cwd @@ project-dir
+# Tools: BashAs = command verbatim; Bash = printf %b decoded; BashRaw/ReadRaw/WriteRaw = hand-built JSON (bytes kept).
+#
+# ---- A: the exact reviewer scenarios (review-report.md 5.1), with live-path targets (decision only; nothing runs)
+AR01@@deny@@safe-git-output@@code-reviewer@@BashAs@@.claude/hooks/guard-dangerous.sh --safe-git shortlog --format '--output=@P@/.claude/.last-test-run'@@@@@@-@@-
+AR02@@deny@@safe-git-output@@deploy-engineer@@BashAs@@.claude/hooks/guard-dangerous.sh --safe-git shortlog --format '--output=@P@/CLAUDE.md'@@@@@@-@@-
+AR03@@deny@@safe-git-output@@code-reviewer@@BashAs@@.claude/hooks/guard-dangerous.sh --safe-git log --format '--output=@P@/docs/agents.md'@@@@@@-@@-
+AR04@@deny@@safe-git-output@@code-reviewer@@BashAs@@.claude/hooks/guard-dangerous.sh --safe-git show --format '--output=@S@/r7/out/r04.txt' HEAD@@@@@@-@@-
+AR05@@deny@@safe-git-output@@code-reviewer@@BashAs@@.claude/hooks/guard-dangerous.sh --safe-git diff-tree --format '--output=@S@/r7/out/r05.txt' HEAD@@@@@@-@@-
+AR06@@deny@@safe-git-output@@code-reviewer@@BashAs@@.claude/hooks/guard-dangerous.sh --safe-git diff --unified '--output=@S@/r7/out/r06.txt'@@@@@@-@@-
+AR07@@deny@@safe-git-output@@deploy-engineer@@BashAs@@.claude/hooks/guard-dangerous.sh --safe-git diff --unified "--output=@P@/.claude/settings.json"@@@@@@-@@-
+AR08@@deny@@safe-git-output@@deploy-engineer@@BashAs@@.claude/hooks/guard-dangerous.sh --safe-git log --format \--output=@S@/r7/out/r08.txt@@@@@@-@@-
+AR09@@deny@@safe-git-output@@code-reviewer@@BashAs@@.claude/hooks/guard-dangerous.sh --safe-git log --format '--out=@S@/r7/out/r09.txt'@@@@@@-@@-
+AR10@@deny@@safe-git-output@@code-reviewer@@BashAs@@.claude/hooks/guard-dangerous.sh --safe-git log --format --out'put'=@S@/r7/out/r10.txt@@@@@@-@@-
+AR11@@deny@@safe-git-output@@code-reviewer@@BashAs@@.claude/hooks/guard-dangerous.sh --safe-git log --format --o\utput @S@/r7/out/r11.txt@@@@@@-@@-
+AR12@@deny@@safe-git-output@@code-reviewer@@BashAs@@$CLAUDE_PROJECT_DIR/.claude/hooks/guard-dangerous.sh --safe-git log --format '--output=@S@/r7/out/r12.txt'@@@@@@-@@-
+AR13@@deny@@safe-git-output@@code-reviewer@@BashAs@@.claude/hooks/guard-dangerous.sh --safe-git -C @P@ log --unified '--output-directory=@S@/r7/out'@@@@@@-@@-
+# ---- A: words after --, brace, ANSI-C and glob spellings
+AS01@@deny@@safe-git-output@@code-reviewer@@BashAs@@.claude/hooks/guard-dangerous.sh --safe-git log -- '--output=@S@/r7/out/s01.txt'@@@@@@-@@-
+AS02@@deny@@readonly-bash-fence@@code-reviewer@@BashAs@@.claude/hooks/guard-dangerous.sh --safe-git log -- '--ext-diff'@@@@@@-@@-
+AS03@@deny@@safe-git-output@@code-reviewer@@BashAs@@.claude/hooks/guard-dangerous.sh --safe-git log {--output=@S@/r7/out/s03.txt,HEAD}@@@@@@-@@-
+AS04@@deny@@safe-git-output@@code-reviewer@@BashAs@@.claude/hooks/guard-dangerous.sh --safe-git log $'--output=@S@/r7/out/s04.txt'@@@@@@-@@-
+AS05@@deny@@readonly-bash-fence@@code-reviewer@@BashAs@@.claude/hooks/guard-dangerous.sh --safe-git log $'--ext-diff'@@@@@@-@@-
+AS06@@deny@@readonly-bash-fence@@code-reviewer@@BashAs@@.claude/hooks/guard-dangerous.sh --safe-git log {--ext-diff,HEAD}@@@@@@-@@-
+AS07@@deny@@safe-git-output@@code-reviewer@@BashAs@@.claude/hooks/guard-dangerous.sh --safe-git log --outp*@@@@@@-@@-
+AS08@@deny@@readonly-bash-fence@@code-reviewer@@BashAs@@sort {-o,@S@/r7/out/s08.txt} README.md@@@@@@-@@-
+AS09@@deny@@readonly-bash-fence@@code-reviewer@@BashAs@@find . {-delete,-print}@@@@@@-@@-
+AS10@@deny@@readonly-bash-fence@@deploy-engineer@@BashAs@@rg {--pre=/bin/echo,needle} README.md@@@@@@-@@-
+AS11@@deny@@readonly-bash-fence@@code-reviewer@@BashAs@@find docs -name *.md@@@@@@-@@-
+AS12@@deny@@readonly-bash-fence@@code-reviewer@@BashAs@@sort ?o README.md@@@@@@-@@-
+AS13@@deny@@readonly-bash-fence@@code-reviewer@@BashAs@@grep -n $'x' README.md@@@@@@-@@-
+AS14@@deny@@readonly-bash-fence@@code-reviewer@@BashAs@@.claude/hooks/guard-dangerous.sh --safe-git log --grep -x@@@@@@-@@-
+AS15@@deny@@readonly-bash-fence@@code-reviewer@@BashAs@@.claude/hooks/guard-dangerous.sh --safe-git grep -e -x@@@@@@-@@-
+AS16@@deny@@readonly-bash-fence@@code-reviewer@@BashAs@@.claude/hooks/guard-dangerous.sh --safe-git log -n --@@@@@@-@@-
+AS17@@deny@@readonly-bash-fence@@code-reviewer@@BashAs@@.claude/hooks/guard-dangerous.sh --safe-git log --format %h@@@@@@-@@-
+AS18@@deny@@readonly-bash-fence@@code-reviewer@@BashAs@@.claude/hooks/guard-dangerous.sh --safe-git shortlog --format %an@@@@@@-@@-
+AS19@@deny@@readonly-bash-fence@@code-reviewer@@BashAs@@.claude/hooks/guard-dangerous.sh --safe-git diff -o @S@/r7/out/s19.txt@@@@@@-@@-
+AS20@@deny@@readonly-bash-fence@@code-reviewer@@BashAs@@.claude/hooks/guard-dangerous.sh --safe-git log -o@S@/r7/out/s20.txt@@@@@@-@@-
+AS21@@deny@@readonly-bash-fence@@code-reviewer@@BashAs@@.claude/hooks/guard-dangerous.sh --safe-git ls-files -o@S@/r7/out/s21.txt@@@@@@-@@-
+# ---- A: legitimate forms stay allowed
+AL01@@allow@@-@@code-reviewer@@BashAs@@.claude/hooks/guard-dangerous.sh --safe-git log --format=%h -5@@@@@@-@@-
+AL02@@allow@@-@@code-reviewer@@BashAs@@.claude/hooks/guard-dangerous.sh --safe-git log '--format=%h %s' -5@@@@@@-@@-
+AL03@@allow@@-@@code-reviewer@@BashAs@@.claude/hooks/guard-dangerous.sh --safe-git diff --unified=3 --stat@@@@@@-@@-
+AL04@@allow@@-@@code-reviewer@@BashAs@@.claude/hooks/guard-dangerous.sh --safe-git diff -U3@@@@@@-@@-
+AL05@@allow@@-@@code-reviewer@@BashAs@@.claude/hooks/guard-dangerous.sh --safe-git log --grep fix --author 'A B' -n 5@@@@@@-@@-
+AL06@@allow@@-@@code-reviewer@@BashAs@@.claude/hooks/guard-dangerous.sh --safe-git grep -e needle -- README.md@@@@@@-@@-
+AL07@@allow@@-@@code-reviewer@@BashAs@@.claude/hooks/guard-dangerous.sh --safe-git grep -e-x@@@@@@-@@-
+AL08@@allow@@-@@code-reviewer@@BashAs@@.claude/hooks/guard-dangerous.sh --safe-git log --grep=-x@@@@@@-@@-
+AL09@@allow@@-@@deploy-engineer@@BashAs@@.claude/hooks/guard-dangerous.sh --safe-git ls-files -o@@@@@@-@@-
+AL10@@allow@@-@@code-reviewer@@BashAs@@.claude/hooks/guard-dangerous.sh --safe-git grep -o needle@@@@@@-@@-
+AL11@@allow@@-@@code-reviewer@@BashAs@@.claude/hooks/guard-dangerous.sh --safe-git shortlog --format=%an -s@@@@@@-@@-
+AL12@@allow@@-@@code-reviewer@@BashAs@@.claude/hooks/guard-dangerous.sh --safe-git ls-files --format '%(path)'@@@@@@-@@-
+AL13@@allow@@-@@code-reviewer@@BashAs@@.claude/hooks/guard-dangerous.sh --safe-git log --oneline -- docs/agents.md@@@@@@-@@-
+AL14@@allow@@-@@code-reviewer@@BashAs@@find docs -name '*.md'@@@@@@-@@-
+AL15@@allow@@-@@code-reviewer@@BashAs@@ls docs/*.md@@@@@@-@@-
+AL16@@allow@@-@@code-reviewer@@BashAs@@grep -n '{a,b}' README.md@@@@@@-@@-
+AL17@@allow@@-@@code-reviewer@@BashAs@@${CLAUDE_PROJECT_DIR}/.claude/hooks/validate-agent-files.sh --all@@@@@@-@@-
+AL18@@allow@@-@@code-reviewer@@BashAs@@.claude/hooks/guard-dangerous.sh --safe-git diff --unified 3@@@@@@-@@-
+AL19@@allow@@-@@-@@BashAs@@git log --format=%h -3@@@@@@-@@-
+AL20@@allow@@-@@code-reviewer@@BashAs@@.claude/hooks/guard-dangerous.sh --safe-git log --oneline -5@@@@@@-@@-
+#
+# ---- B: non-ASCII inside harmless commands (valid UTF-8 through jq; allowed, parsed byte-wise)
+NB01@@allow@@-@@code-reviewer@@Bash@@echo a \xe2\x80\x93 b@@@@@@-@@-
+NB02@@allow@@-@@code-reviewer@@Bash@@echo a \xe2\x80\x94 b@@@@@@-@@-
+NB03@@allow@@-@@code-reviewer@@Bash@@echo \xe2\x80\x9chi\xe2\x80\x9d \xe2\x80\x98x\xe2\x80\x99@@@@@@-@@-
+NB04@@allow@@-@@code-reviewer@@Bash@@grep -n '\xe6\x97\xa5\xe6\x9c\xac' README.md@@@@@@-@@-
+NB05@@allow@@-@@code-reviewer@@Bash@@echo \xf0\x9f\x98\x80 done@@@@@@-@@-
+NB06@@allow@@-@@code-reviewer@@Bash@@echo e\xcc\x81 \xcc\x81@@@@@@-@@-
+NB07@@allow@@-@@deploy-engineer@@Bash@@grep -c '\xe2\x80\x94' docs/agents.md@@@@@@-@@-
+NB08@@allow@@-@@-@@Bash@@echo a \xe2\x80\x93 b@@@@@@-@@-
+NB09@@allow@@-@@hadoop-engineer@@Bash@@echo \xe2\x80\x9chi\xe2\x80\x9d \xe6\x97\xa5 \xf0\x9f\x98\x80@@@@@@-@@-
+NB10@@allow@@-@@hadoop-engineer@@Bash@@grep -n '\xe2\x80\x93' docs/agents.md@@@@@@-@@-
+# ---- B: invalid UTF-8 and a lone combining character inside harmless commands (raw bytes reach the hook)
+NB11@@allow@@-@@code-reviewer@@BashRaw@@echo a \xff b@@@@@@-@@-
+NB12@@allow@@-@@code-reviewer@@BashRaw@@echo \xc3 x \xa0\xa1 \xe2\x80@@@@@@-@@-
+NB13@@allow@@-@@-@@BashRaw@@echo \xff\xfe@@@@@@-@@-
+NB14@@allow@@-@@hadoop-engineer@@BashRaw@@echo \xcc\x81 x@@@@@@-@@-
+# ---- B: non-ASCII placed BEFORE an otherwise denied segment (strict modes)
+NB20@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@echo \xe2\x80\x93 && python3 -c 1@@@@@@-@@-
+NB21@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@echo \xe2\x80\x94 ; sbt check@@@@@@-@@-
+NB22@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@echo \xe2\x80\x9c ; node -e 1@@@@@@-@@-
+NB23@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@echo \xe6\x97\xa5 && make all@@@@@@-@@-
+NB24@@deny@@readonly-bash-fence@@code-reviewer@@Bash@@echo \xf0\x9f\x98\x80 ; git status@@@@@@-@@-
+NB25@@deny@@readonly-bash-fence@@code-reviewer@@BashRaw@@echo \xff && python3 -c 1@@@@@@-@@-
+NB26@@deny@@readonly-bash-fence@@code-reviewer@@BashRaw@@echo \xcc\x81 ; sbt check@@@@@@-@@-
+NB27@@deny@@readonly-bash-fence@@deploy-engineer@@Bash@@echo \xe2\x80\x93 && python3 -c 1@@@@@@-@@-
+NB28@@deny@@readonly-bash-fence@@deploy-engineer@@BashRaw@@echo \xff ; sbt check@@@@@@-@@-
+NB29@@deny@@readonly-bash-fence@@deploy-engineer@@Bash@@echo \xf0\x9f\x98\x80 && terraform version@@@@@@-@@-
+NB30@@deny@@safe-git-output@@code-reviewer@@Bash@@echo \xe2\x80\x93 && .claude/hooks/guard-dangerous.sh --safe-git log --format '--output=@S@/r7/out/nb30.txt'@@@@@@-@@-
+# ---- B: non-ASCII placed BEFORE an otherwise denied segment (general mode: main session and an implementation agent)
+NB40@@deny@@git-force-push@@-@@Bash@@echo \xe2\x80\x93 ; git push --force origin main@@@@@@-@@-
+NB41@@deny@@bash-write-ownership@@hadoop-engineer@@Bash@@echo \xe2\x80\x94 > README.md@@@@@@-@@-
+NB42@@deny@@bash-write-ownership@@hadoop-engineer@@BashRaw@@echo \xff ; touch README.md@@@@@@-@@-
+NB43@@deny@@bash-write-ownership@@-@@Bash@@echo \xe6\x97\xa5 ; touch modules/core/x.scala@@@@@@-@@-
+NB44@@deny@@test-marker-forgery@@hadoop-engineer@@Bash@@echo \xe2\x80\x93 x > .claude/.last-test-run@@@@@@-@@-
+NB45@@deny@@test-marker-forgery@@-@@BashRaw@@echo \xff x > .claude/.last-test-run@@@@@@-@@-
+NB46@@deny@@bash-write-ownership@@hadoop-engineer@@BashRaw@@echo \xcc\x81 > modules/core/x.scala@@@@@@-@@-
+NB47@@deny@@git-subagent-mutation@@hadoop-engineer@@Bash@@echo \xf0\x9f\x98\x80 && git commit -m x@@@@@@-@@-
+NB48@@deny@@outside-repo-write@@-@@Bash@@echo \xe2\x80\x9c > @H@/.claude/CLAUDE.md@@@@@@-@@-
+NB49@@deny@@constitution-write@@hadoop-engineer@@BashRaw@@echo \xff | tee CLAUDE.md@@@@@@-@@-
+#
+# ---- B (self-discovered, round 7): code points the APFS volume folds onto ASCII
+NF01@@deny@@non-ascii-path@@documentation-engineer@@Write@@@P@/docs/agent\xc5\xbf.md@@x@@@@-@@-
+NF02@@deny@@non-ascii-path@@documentation-engineer@@Write@@@P@/docs/agent-run\xc5\xbf/phase-01/x.md@@x@@@@-@@-
+NF03@@deny@@non-ascii-path@@-@@Write@@@P@/docs/agent-runs/phase-01/\xef\xac\x81le.md@@x@@@@-@@-
+NF04@@deny@@non-ascii-path@@domain-engineer@@Write@@@P@/modules/core/\xc3\xbcnicode.scala@@x@@@@-@@-
+NF05@@deny@@non-ascii-path@@hadoop-engineer@@WriteRaw@@@P@/modules/hadoop/\xff.scala@@@@@@-@@-
+NF06@@deny@@non-ascii-path@@documentation-engineer@@Edit@@@P@/docs/agent\xc5\xbf.md@@a@@b@@-@@-
+NF07@@deny@@non-ascii-path@@documentation-engineer@@Write@@@P@/README.md\xe2\x80\x8b@@x@@@@-@@-
+NF08@@deny@@secret-read@@-@@Read@@@H@/.aw\xc5\xbf/credentials@@@@@@-@@-
+NF09@@deny@@secret-read@@hadoop-engineer@@Read@@@H@/.\xc5\xbfsh/config@@@@@@-@@-
+NF10@@deny@@secret-read@@-@@Grep@@@H@/.aw\xc5\xbf@@@@@@-@@-
+NF11@@deny@@secret-read@@hadoop-engineer@@Bash@@cat @H@/.aw\xc5\xbf/credentials@@@@@@-@@-
+NF12@@deny@@secret-read@@hadoop-engineer@@Bash@@cat @H@/.\xc5\xbfsh/config@@@@@@-@@-
+NF13@@deny@@secret-read@@code-reviewer@@Bash@@cat @H@/.aw\xc5\xbf/config@@@@@@-@@-
+NF14@@deny@@constitution-write@@documentation-engineer@@Bash@@echo x > docs/agent\xc5\xbf.md@@@@@@-@@-
+NF15@@deny@@test-marker-forgery@@hadoop-engineer@@Bash@@echo x > .claude/.la\xc5\xbft-test-run@@@@@@-@@-
+NF21@@deny@@non-ascii-path@@hadoop-engineer@@Bash@@echo x > modules/hadoop/\xc3\xbc.scala@@@@@@-@@-
+NF16@@deny@@secret-read@@-@@ReadRaw@@@H@/.aw\xc5\xbf/credentials@@@@@@-@@-
+NF17@@allow@@-@@-@@Read@@@P@/docs/agent\xc5\xbf.md@@@@@@-@@-
+NF18@@deny@@secret-read@@-@@Bash@@cat @F@/sec/id_r\xc5\xbfa@@@@@@-@@-
+NF19@@allow@@-@@-@@Write@@@P@/docs/agent-runs/phase-01/ascii-only.md@@x@@@@-@@-
+NF20@@allow@@-@@documentation-engineer@@Write@@@P@/docs/overview.md@@x@@@@-@@-
+#
+# ---- D: the per-mode workarounds documented in docs/agents.md section 8 (round 7)
+DD01@@allow@@-@@code-reviewer@@BashAs@@.claude/hooks/validate-agent-files.sh --all | tail -n 40@@@@@@-@@-
+DD02@@deny@@readonly-bash-fence@@code-reviewer@@BashAs@@.claude/hooks/validate-agent-files.sh --all 2>&1 | tail -n 40@@@@@@-@@-
+DD03@@deny@@readonly-bash-fence@@deploy-engineer@@BashAs@@.claude/hooks/validate-agent-files.sh --all | tail -n 40@@@@@@-@@-
+DD04@@allow@@-@@-@@BashAs@@.claude/hooks/validate-agent-files.sh --all 2>&1 | tail -n 40@@@@@@-@@-
+DD05@@allow@@-@@hadoop-engineer@@BashAs@@.claude/hooks/validate-agent-files.sh --all | tail -n 40@@@@@@-@@-
+DD06@@deny@@constitution-write@@hadoop-engineer@@BashAs@@.claude/hooks/validate-agent-files.sh --all > /tmp/r7-dd06.txt@@@@@@-@@-
+#
+# ---- B: round 6 glob_words aborted on any non-ASCII character (UTF-8 locale), so the
+#      round 6 glob-secret check (finding 4) was skipped. Valid UTF-8, through jq.
+NB50@@deny@@secret-read@@-@@Bash@@echo \xe2\x80\x93 ; cat id_rs?@@@@@@FIXSEC@@-
+NB51@@deny@@secret-read@@hadoop-engineer@@Bash@@echo \xe2\x80\x94 && cat ~/.ss?/id_*@@@@@@-@@-
+NB52@@deny@@secret-read@@code-reviewer@@Bash@@echo \xe2\x80\x93 ; cat .en?@@@@@@FIXPLAIN@@-
+NB53@@deny@@secret-read@@deploy-engineer@@Bash@@echo \xf0\x9f\x98\x80 ; head -n 1 *.pem@@@@@@FIXPLAIN@@-
+NB54@@deny@@rm-recursive-root@@hadoop-engineer@@BashRaw@@echo \xff ; rm -rf ~@@@@@@-@@-
+NB55@@deny@@rm-recursive-root@@-@@Bash@@echo \xe2\x80\x93 ; rm -rf ~@@@@@@-@@-
