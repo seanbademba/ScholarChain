@@ -71,6 +71,12 @@ final class Out:
 
   def put(key: String, value: String): Unit = emits += ((key, value))
 
+  /** Maxima (not sums): `block.<blocking type>` is the largest block size seen. */
+  val maxima: mutable.Map[String, Long] = mutable.LinkedHashMap.empty
+
+  def max(name: String, v: Long): Unit =
+    maxima.update(name, math.max(maxima.getOrElse(name, 0L), v))
+
   /** Emit a record for dataset `contract`, partition source `source`, natural key `natural`. */
   def record[A](contract: DatasetContract, source: String, natural: String, a: A)(using
       RecordContract[A]

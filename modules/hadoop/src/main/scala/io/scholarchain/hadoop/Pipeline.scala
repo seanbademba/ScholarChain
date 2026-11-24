@@ -11,7 +11,12 @@ import org.apache.hadoop.fs.{FileSystem, Path}
 import org.apache.hadoop.io.{NullWritable, Text}
 import org.apache.hadoop.mapreduce.{InputFormat, Job, Mapper}
 import org.apache.hadoop.mapreduce.lib.input.{FileInputFormat, MultipleInputs, TextInputFormat}
-import org.apache.hadoop.mapreduce.lib.output.{FileOutputFormat, LazyOutputFormat, MultipleOutputs}
+import org.apache.hadoop.mapreduce.lib.output.{
+  FileOutputFormat,
+  LazyOutputFormat,
+  MultipleOutputs,
+  TextOutputFormat
+}
 import org.apache.hadoop.util.{Tool, ToolRunner}
 
 import io.scholarchain.core.*
@@ -173,6 +178,7 @@ object Pipeline:
     fs.delete(staging, true)
     val jobs = mutable.ListBuffer.empty[(String, Map[String, Long])]
     val files = mutable.LinkedHashMap.empty[String, List[String]]
+    var runStats = StatsPart()
 
     def recordFiles(promoted: List[Path]): Unit =
       promoted.foreach { f =>
@@ -195,6 +201,8 @@ object Pipeline:
           .map(c => c.getName -> c.getValue)
           .toMap
         jobs += ((name, counters))
+        // O(reducers): one small stats file per reducer task, never the datasets
+        runStats = runStats.merge(readStats(fs, out))
         recordFiles(promote(fs, out, rootPath))
         Right(())
 
@@ -214,7 +222,12 @@ object Pipeline:
     yield ()
     r.flatMap { _ =>
       fs.delete(staging, true)
-      val stats = computeStats(fs, rootPath, files.toMap)
+      val stats = RunStats(
+        runStats.maxTeamSize,
+        Pairs.expansionCount(runStats.maxTeamSize),
+        runStats.largestBlock,
+        runStats.records
+      )
       val result = PipelineResult(manifest, token, root, jobs.toList, files.toMap, stats)
       writeManifest(fs, rootPath, token, result)
       Right(result)
@@ -253,6 +266,14 @@ object Pipeline:
       job,
       "jsonl",
       classOf[JsonlOutputFormat],
+      classOf[NullWritable],
+      classOf[Text]
+    )
+    // per-reducer aggregates (see StatsPart); plain text, so never promoted as a dataset part
+    MultipleOutputs.addNamedOutput(
+      job,
+      "stats",
+      classOf[TextOutputFormat[NullWritable, Text]],
       classOf[NullWritable],
       classOf[Text]
     )
@@ -303,57 +324,91 @@ object Pipeline:
       )
     )
 
-  /** Rename a job's `.jsonl` part files into the final layout. Returns the final paths. */
+  /** Name of the completion marker in a dataset run directory. */
+  val SuccessMarker = "_SUCCESS"
+
+  /** Promote a job's `.jsonl` part files into the final layout. Returns the final part paths.
+    *
+    * Rerun safety: for every dataset run directory the job writes into, the job's own earlier
+    * `part-<tag>-*` files (`<tag>` is the staging directory name, `j1`..`j3`) and the `_SUCCESS`
+    * marker are deleted first, so a rerun with a different reducer count cannot leave stale parts.
+    * Parts of other jobs sharing the directory (the `rejects` dataset is written by all three jobs)
+    * are untouched. The marker is written LAST, after every part of the directory is in place.
+    *
+    * Downstream readers MUST require `_SUCCESS` in a dataset run directory and treat a directory
+    * without it as incomplete. On HDFS a rename is a metadata operation, but on S3 (S3A) a rename
+    * is copy plus delete, per file and not atomic, so a failed or interrupted promote can leave
+    * some parts in place and no `_SUCCESS`. Such a directory is incomplete by definition and is
+    * rewritten by the rerun. `_SUCCESS` does not match the dataset `fileGlob` (`part-*.jsonl`).
+    */
   private[hadoop] def promote(fs: FileSystem, stagingDir: Path, root: Path): List[Path] =
+    val plan = planPromotion(fs, stagingDir, root)
+    clearRunDirs(fs, stagingDir.getName, plan)
+    val moved = movePromotion(fs, plan)
+    markSuccess(fs, plan)
+    moved
+
+  /** (staged file, destination) for each `.jsonl` part under `stagingDir`, sorted. */
+  private[hadoop] def planPromotion(
+      fs: FileSystem,
+      stagingDir: Path,
+      root: Path
+  ): List[(Path, Path)] =
     val base = fs.makeQualified(stagingDir).toUri.getPath
     val it = fs.listFiles(stagingDir, true)
-    val moved = mutable.ListBuffer.empty[Path]
     val found = mutable.ListBuffer.empty[Path]
     while it.hasNext do
       val f = it.next().getPath
       if f.getName.endsWith(".jsonl") then found += f
-    found.toList.sortBy(_.toString).foreach { f =>
+    found.toList.sortBy(_.toString).map { f =>
       val rel = fs.makeQualified(f).toUri.getPath.stripPrefix(base).stripPrefix("/")
-      val dest = new Path(root, rel)
+      (f, new Path(root, rel))
+    }
+
+  /** Step 1: delete the job's earlier parts and the marker in every destination directory. */
+  private[hadoop] def clearRunDirs(fs: FileSystem, tag: String, plan: List[(Path, Path)]): Unit =
+    plan.map(_._2.getParent).distinct.foreach { dir =>
+      if fs.exists(dir) then
+        fs.listStatus(dir)
+          .filter(_.isFile)
+          .map(_.getPath)
+          .filter(f =>
+            f.getName == SuccessMarker ||
+              (f.getName.startsWith(s"part-$tag-") && f.getName.endsWith(".jsonl"))
+          )
+          .foreach(f => fs.delete(f, false))
+    }
+
+  /** Step 2: move the parts. */
+  private[hadoop] def movePromotion(fs: FileSystem, plan: List[(Path, Path)]): List[Path] =
+    plan.map { (f, dest) =>
       fs.mkdirs(dest.getParent)
       fs.delete(dest, false)
       if !fs.rename(f, dest) then throw new IllegalStateException(s"cannot move $f to $dest")
-      moved += dest
+      dest
     }
-    moved.toList
 
-  private def lines(fs: FileSystem, p: Path): Iterator[String] =
-    val r = new BufferedReader(new InputStreamReader(fs.open(p), Bytes.Utf8))
-    try Iterator.continually(r.readLine()).takeWhile(_ != null).toVector.iterator
-    finally r.close()
+  /** Step 3: the completion marker, in each directory, only after all parts are in place. */
+  private[hadoop] def markSuccess(fs: FileSystem, plan: List[(Path, Path)]): Unit =
+    plan.map(_._2.getParent).distinct.foreach { dir =>
+      fs.create(new Path(dir, SuccessMarker), true).close()
+    }
 
-  private def computeStats(fs: FileSystem, root: Path, files: Map[String, List[String]]): RunStats =
-    def all(ds: String): Iterator[String] =
-      files.getOrElse(ds, Nil).iterator.flatMap(f => lines(fs, new Path(root, f)))
-    val counts =
-      files.map((ds, fs0) => ds -> fs0.map(f => lines(fs, new Path(root, f)).size.toLong).sum)
-    val maxTeam = all(DatasetContracts.publicationTeams.name)
-      .map(l => ujson.read(l)("teamSize").num.toInt)
-      .foldLeft(0)(math.max)
-    val blocks = mutable.Map.empty[String, Int]
-    all(DatasetContracts.matchCandidates.name).foreach { l =>
-      val v = ujson.read(l)
-      val t = v("blockingKeyType").str
-      blocks.update(t, math.max(blocks.getOrElse(t, 0), v("candidateBlockSize").num.toInt))
-    }
-    all(DatasetContracts.rejects.name).foreach { l =>
-      val v = ujson.read(l)
-      if v("reasonCode").str == Reason.OversizeBlock then
-        val btype = v("provenance")("sourceRecordId").str.takeWhile(_ != ':')
-        v("rawSnippet") match
-          case ujson.Str(s) if s.startsWith("blockSize=") =>
-            blocks.update(
-              btype,
-              math.max(blocks.getOrElse(btype, 0), s.stripPrefix("blockSize=").toInt)
-            )
-          case _ => ()
-    }
-    RunStats(maxTeam, Pairs.expansionCount(maxTeam), blocks.toMap, counts.toMap)
+  /** Merge the per-reducer stats files of one job output (O(reducers) lines). */
+  private def readStats(fs: FileSystem, jobOut: Path): StatsPart =
+    val dir = new Path(jobOut, StatsPart.Dir)
+    if !fs.exists(dir) then StatsPart()
+    else
+      fs.listStatus(dir)
+        .filter(s => s.isFile && !s.getPath.getName.startsWith("."))
+        .map(_.getPath)
+        .sortBy(_.getName)
+        .map { f =>
+          val r = new BufferedReader(new InputStreamReader(fs.open(f), Bytes.Utf8))
+          try StatsPart.fromJson(r.readLine())
+          finally r.close()
+        }
+        .foldLeft(StatsPart())(_ merge _)
 
   private def writeManifest(fs: FileSystem, root: Path, token: String, r: PipelineResult): Unit =
     val dir = DatasetContracts.runManifests

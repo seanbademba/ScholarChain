@@ -254,6 +254,108 @@ class PipelineSuite extends munit.FunSuite:
     assertEquals(runB.totals - Ctr.Accepted, runA.totals - Ctr.Accepted)
   }
 
+  test("counters.json stats from reducer aggregates equal the previous driver-side values") {
+    val s = runA.stats
+    val t = runA.totals
+    assertEquals(t(Ctr.Works), 702L)
+    assertEquals(t(Ctr.Mentions), 3624L)
+    assertEquals(s.recordCounts("publication-teams"), 702L)
+    assertEquals(s.recordCounts("coauthor-pairs"), 11488L)
+    assertEquals(s.recordCounts("match-candidates"), 64039L)
+    assertEquals(t("candidates.exact-doi"), 450L)
+    assertEquals(t("candidates.exact-orcid"), 2013L)
+    assertEquals(t("candidates.name-block"), 61576L)
+    assertEquals(s.maxTeamSize, 33)
+    assertEquals(s.largestPairExpansion, 528L)
+    assertEquals(s.largestBlock, Map("exact-doi" -> 3, "exact-orcid" -> 179, "name-block" -> 236))
+    assertEquals(s.recordCounts.getOrElse("rejects", 0L), 0L)
+    // independent recount from the files: the stats equal the line counts of every dataset
+    assertEquals(
+      s.recordCounts,
+      runA.files.map((ds, fs) => ds -> fs.map(f => lines(Path.of(runA.root, f)).size.toLong).sum)
+    )
+    // the driver wrote the same numbers to counters.json
+    val dir = DatasetContracts.runManifests
+      .directory(root.toString, Map("run" -> runA.runToken))
+      .toOption
+      .get
+    val j = ujson.read(Files.readString(Path.of(dir, "counters.json")))("stats")
+    assertEquals(j("maxTeamSize").num.toInt, 33)
+    assertEquals(j("largestPairExpansion").num.toLong, 528L)
+    assertEquals(j("recordCounts")("match-candidates").num.toLong, 64039L)
+    assertEquals(j("largestBlock")("name-block").num.toInt, 236)
+  }
+
+  private def partFilesUnder(dir: Path): Set[String] =
+    val s = Files.walk(dir)
+    try
+      s.iterator.asScala
+        .filter(f => Files.isRegularFile(f) && f.getFileName.toString.startsWith("part-"))
+        .map(f => dir.relativize(f).toString)
+        .toSet
+    finally s.close()
+
+  private def runDirs(r: PipelineResult): Set[Path] =
+    r.files.values.flatten.map(f => Path.of(r.root, f).getParent).toSet
+
+  test("rerun with the same nonce and a different reducer count leaves no stale parts (M2)") {
+    val rr = tmp.resolve("rerun")
+    val c = ConfigLoader
+      .load(Map.empty, Map("scholarchain.pipeline.data-root" -> rr.toString))
+      .fold(e => fail(e.toString), identity)
+    def runWith(n: Int) =
+      Pipeline
+        .run(localConf(tmp), c, args("nonce-R").copy(reducers = Some(n)))
+        .fold(m => fail(m), identity)
+    val first = runWith(3)
+    val partsAfter3 = partFilesUnder(rr)
+    val second = runWith(1)
+    val partsAfter1 = partFilesUnder(rr)
+    // no stale part: every part on disk is a file of the second run, and fewer files exist
+    assertEquals(partsAfter1, second.files.values.flatten.toSet)
+    assert(partsAfter1.size < partsAfter3.size)
+    assertEquals(partsAfter3, first.files.values.flatten.toSet)
+    for d <- runDirs(second) do assert(Files.exists(d.resolve("_SUCCESS")), s"no marker in $d")
+    val glob = java.nio.file.FileSystems.getDefault.getPathMatcher("glob:part-*.jsonl")
+    assert(!glob.matches(Path.of("_SUCCESS")))
+    val reran = second.files.keys.map(ds => ds -> datasetLines(second, ds).sorted).toMap
+    // a fresh run in an emptied root equals the rerun
+    val del = Files.walk(rr)
+    try del.sorted(java.util.Comparator.reverseOrder[Path]()).forEach(p => Files.delete(p))
+    finally del.close()
+    val fresh = runWith(1)
+    assertEquals(fresh.manifest.runId, second.manifest.runId)
+    assertEquals(fresh.files.keys.map(ds => ds -> datasetLines(fresh, ds).sorted).toMap, reran)
+    assertEquals(fresh.stats, second.stats)
+  }
+
+  test("a promote interrupted before the marker leaves no _SUCCESS (M2)") {
+    val work = tempDir("promote")
+    val fs = org.apache.hadoop.fs.FileSystem.getLocal(localConf(tmp))
+    val staging = new org.apache.hadoop.fs.Path(work.resolve("_staging/t/j1").toUri)
+    val root = new org.apache.hadoop.fs.Path(work.resolve("root").toUri)
+    val rel = "curated/rejects/v1/source=dblp/snapshot=s/run=t"
+    val staged = work.resolve(s"_staging/t/j1/$rel")
+    Files.createDirectories(staged)
+    Files.writeString(staged.resolve("part-j1-r-00000.jsonl"), "{}\n")
+    val dest = work.resolve(s"root/$rel")
+    Files.createDirectories(dest)
+    Files.writeString(dest.resolve("_SUCCESS"), "")
+    Files.writeString(dest.resolve("part-j1-r-00007.jsonl"), "stale\n")
+    Files.writeString(dest.resolve("part-j2-r-00000.jsonl"), "other job\n")
+    val plan = Pipeline.planPromotion(fs, staging, root)
+    Pipeline.clearRunDirs(fs, "j1", plan)
+    // interrupted here: the marker of the earlier run is gone, the other job's part stays
+    assert(!Files.exists(dest.resolve("_SUCCESS")))
+    assert(!Files.exists(dest.resolve("part-j1-r-00007.jsonl")))
+    assert(Files.exists(dest.resolve("part-j2-r-00000.jsonl")))
+    Pipeline.movePromotion(fs, plan)
+    assert(Files.exists(dest.resolve("part-j1-r-00000.jsonl")))
+    assert(!Files.exists(dest.resolve("_SUCCESS")), "no marker until all parts are in place")
+    Pipeline.markSuccess(fs, plan)
+    assert(Files.exists(dest.resolve("_SUCCESS")))
+  }
+
   test("a tiny max-team-size and max-block-size turn into counters and rejects, not lost records") {
     val tinyRoot = tmp.resolve("tiny")
     val c = ConfigLoader

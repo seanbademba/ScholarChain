@@ -27,6 +27,16 @@
 | I3 EMR run (rubric item "EMR run") | infra-engineer (script), deploy-engineer (run) | Phases 12-15 |
 | I4 version labels as constants (accepted; not README-forbidden hardcoding) | — | — |
 
+## Repair-01 (M1-M3): APPROVED BY THE HUMAN ARCHITECT (2026-11-24)
+- Approved on the code-reviewer APPROVE verdict and the reported 319 passing tests (`check` EXIT 0). Details in `repair-01.md`.
+- **M1, M2, M3: RESOLVED.**
+- **Mandatory pre-EMR follow-ups (hadoop-engineer):**
+  - R1: `rejects/_SUCCESS` written before jobs 2-3 append; key completeness on the run manifest, or fix.
+  - R2: stale parts in directories absent from a rerun's plan.
+  - Both go in the same pre-EMR pass as L1, L3, L4 and L5.
+- INFO R3 (DedupReducer group materialization; watch heap on the first EMR run) and R4 (S3A committer handling of `_stats`) are carried to the EMR smoke run (infra-engineer / deploy-engineer).
+- **Validated:** LocalJobRunner on the local filesystem only. **UNVERIFIED:** S3, EMR, YARN and HDFS behaviour.
+
 ## Manual changes
 - None.
 

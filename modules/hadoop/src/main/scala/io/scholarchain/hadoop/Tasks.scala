@@ -130,32 +130,98 @@ final class OrcidBlockMapper extends BaseMapper:
 
 type RedCtx = Reducer[Text, Text, NullWritable, Text]#Context
 
+/** Small per-reducer aggregates, written as one line of JSON per reducer task under the job
+  * output's `_stats/` directory and merged by the driver (O(reducers) data, never the datasets).
+  * `records` are summed, `maxTeamSize` and `largestBlock` are maxima.
+  */
+final case class StatsPart(
+    records: Map[String, Long] = Map.empty,
+    maxTeamSize: Int = 0,
+    largestBlock: Map[String, Int] = Map.empty
+):
+  def merge(o: StatsPart): StatsPart =
+    StatsPart(
+      (records.keySet ++ o.records.keySet)
+        .map(k => k -> (records.getOrElse(k, 0L) + o.records.getOrElse(k, 0L)))
+        .toMap,
+      math.max(maxTeamSize, o.maxTeamSize),
+      (largestBlock.keySet ++ o.largestBlock.keySet)
+        .map(k => k -> math.max(largestBlock.getOrElse(k, 0), o.largestBlock.getOrElse(k, 0)))
+        .toMap
+    )
+
+  def toJson: String =
+    ujson.write(
+      ujson.Obj(
+        "records" -> ujson.Obj.from(
+          records.toList.sortBy(_._1).map((k, v) => k -> ujson.Num(v.toDouble))
+        ),
+        "maxTeamSize" -> ujson.Num(maxTeamSize),
+        "largestBlock" -> ujson.Obj.from(
+          largestBlock.toList.sortBy(_._1).map((k, v) => k -> ujson.Num(v))
+        )
+      )
+    )
+
+object StatsPart:
+  def fromJson(s: String): StatsPart =
+    val v = ujson.read(s)
+    StatsPart(
+      v("records").obj.map((k, x) => k -> x.num.toLong).toMap,
+      v("maxTeamSize").num.toInt,
+      v("largestBlock").obj.map((k, x) => k -> x.num.toInt).toMap
+    )
+
+  /** Directory, inside a job output, of the per-reducer stats files. */
+  val Dir = "_stats"
+
 abstract class BaseReducer extends Reducer[Text, Text, NullWritable, Text]:
   protected var params: JobParams = scala.compiletime.uninitialized
   private var writer: DatasetWriter = scala.compiletime.uninitialized
+  private var mos: MultipleOutputs[NullWritable, Text] = scala.compiletime.uninitialized
+  private var tag: String = "j"
+  private val records = scala.collection.mutable.Map.empty[String, Long]
+  private val blocks = scala.collection.mutable.Map.empty[String, Int]
+  private var maxTeam = 0
 
-  protected def step(key: String, values: Seq[String]): Out
+  /** Values arrive as a one-pass iterator: a step must not buffer an unbounded number of them. */
+  protected def step(key: String, values: Iterator[String]): Out
 
   override def setup(context: RedCtx): Unit =
     params = JobParams.readFrom(context.getConfiguration)
-    val mos = new MultipleOutputs[NullWritable, Text](context)
-    writer = new DatasetWriter(mos, params, context.getConfiguration.get(Tasks.JobTag, "j"))
+    mos = new MultipleOutputs[NullWritable, Text](context)
+    tag = context.getConfiguration.get(Tasks.JobTag, "j")
+    writer = new DatasetWriter(mos, params, tag)
 
   override def reduce(key: Text, values: JIterable[Text], context: RedCtx): Unit =
-    // Values arrive in shuffle order. Copy them out of the reused Text and let the step sort.
-    val vs = values.asScala.map(_.toString).toVector
-    val out = step(key.toString, vs)
-    out.emits.foreach((k, v) => writer.write(k, v))
+    // Hadoop reuses the Text objects, so each value is copied out as it is consumed.
+    val out = step(key.toString, values.iterator.asScala.map(_.toString))
+    out.emits.foreach { (k, v) =>
+      writer.write(k, v)
+      Route.parse(k).foreach { (ds, _, _) =>
+        records.update(ds, records.getOrElse(ds, 0L) + 1L)
+        if ds == DatasetContracts.publicationTeams.name then
+          maxTeam = math.max(maxTeam, ujson.read(v)("teamSize").num.toInt)
+      }
+    }
+    out.maxima.foreach { (n, v) =>
+      if n.startsWith("block.") then
+        val t = n.stripPrefix("block.")
+        blocks.update(t, math.max(blocks.getOrElse(t, 0), v.toInt))
+    }
     Tasks.flushCounters(out, (n, v) => context.getCounter(Ctr.Group, n).increment(v))
 
-  override def cleanup(context: RedCtx): Unit = writer.close()
+  override def cleanup(context: RedCtx): Unit =
+    val part = StatsPart(records.toMap, maxTeam, blocks.toMap)
+    mos.write("stats", NullWritable.get, new Text(part.toJson), s"${StatsPart.Dir}/s-$tag")
+    writer.close()
 
 /** Jobs 1 and 2 reducer: [[DedupProcessor]]. */
 final class DedupReducer extends BaseReducer:
-  override protected def step(key: String, values: Seq[String]): Out =
-    DedupProcessor.reduce(key, values, params)
+  override protected def step(key: String, values: Iterator[String]): Out =
+    DedupProcessor.reduce(key, values.toVector, params)
 
-/** Job 3 reducer: [[Blocking.reduce]]. */
+/** Job 3 reducer: [[Blocking.reduceStream]] (bounded memory per block). */
 final class BlockReducer extends BaseReducer:
-  override protected def step(key: String, values: Seq[String]): Out =
-    Blocking.reduce(key, values, params)
+  override protected def step(key: String, values: Iterator[String]): Out =
+    Blocking.reduceStream(key, values, params)

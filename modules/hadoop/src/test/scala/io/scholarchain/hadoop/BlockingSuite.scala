@@ -148,6 +148,40 @@ class BlockingSuite extends munit.FunSuite:
     assertEquals(ok.tally.get(Ctr.OversizeBlock), 0L)
   }
 
+  test("streaming reduce: a huge block is counted with the true size, never fully buffered") {
+    val p = Params.copy(maxBlockSize = 5)
+    val key = Blocking.blockKey(BlockingKeyTypes.ExactDoi, "10.1/huge")
+    var pulled = 0
+    val it = Iterator.range(0, 100000).map { i =>
+      pulled += 1
+      s"W\twork:dblp:a/$i\tdblp"
+    }
+    val o = Blocking.reduceStream(key, it, p)
+    assertEquals(pulled, 100000) // consumed once, as a stream
+    assertEquals(cands(o), Vector.empty)
+    assertEquals(rejects(Seq(o)).head.rawSnippet, Some("blockSize=100000"))
+    assertEquals(o.maxima("block.exact-doi"), 100000L)
+    // ORCID block: mentions plus the researcher
+    val ok = Blocking.blockKey(BlockingKeyTypes.ExactOrcid, "0000-0002-1825-0097")
+    val oo = Blocking.reduceStream(
+      ok,
+      Iterator.range(0, 50).map(i => s"M\tmention:x:$i\tdblp") ++ Iterator("R"),
+      p
+    )
+    assertEquals(rejects(Seq(oo)).head.rawSnippet, Some("blockSize=51"))
+  }
+
+  test("streaming reduce: within the cap the output is byte-identical for any arrival order") {
+    val p = Params.copy(maxBlockSize = 50)
+    val ms = (1 to 8).map(i => mention(s"work:dblp:a/$i", 1, "Li Wang")).map(nameValue)
+    val key = Blocking.blockKey(BlockingKeyTypes.NameBlock, "wang|l")
+    val a = Blocking.reduceStream(key, ms.iterator, p)
+    val b = Blocking.reduceStream(key, (ms.reverse ++ ms).iterator, p) // order and duplicates
+    assertEquals(a.emits.toList, b.emits.toList)
+    assertEquals(cands(a).size, 28)
+    assertEquals(a.maxima("block.name-block"), 8L)
+  }
+
   test("an oversized exact-doi block is capped the same way") {
     val p = Params.copy(maxBlockSize = 2)
     val key = Blocking.blockKey(BlockingKeyTypes.ExactDoi, "10.1/z")

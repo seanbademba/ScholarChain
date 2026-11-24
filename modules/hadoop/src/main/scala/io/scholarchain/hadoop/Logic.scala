@@ -277,6 +277,7 @@ object Blocking:
         out.record(DatasetContracts.matchCandidates, prov.sourceDataset, c.candidateId, c)
         out.tally.inc(Ctr.Candidates)
         out.tally.inc(s"candidates.$btype")
+        out.max(s"block.$btype", blockSize.toLong)
       case Left(e) =>
         Rejects.add(
           out,
@@ -291,6 +292,7 @@ object Blocking:
   private def oversize(out: Out, p: JobParams, btype: String, key: String, size: Int): Unit =
     out.tally.inc(Ctr.OversizeBlock)
     out.tally.inc(s"oversize_block.$btype")
+    out.max(s"block.$btype", size.toLong)
     Rejects.add(
       out,
       p,
@@ -302,18 +304,66 @@ object Blocking:
       Some(s"blockSize=$size")
     )
 
-  /** Reduce one block. `key` is `<type>\u0001<blocking key>`. */
+  /** Reduce one block from a materialized value list. Same result as [[reduceStream]]. */
   def reduce(key: String, values: Seq[String], p: JobParams): Out =
+    reduceStream(key, values.iterator, p)
+
+  /** Reduce one block. Input: key `<type>\u0001<blocking key>`, values in shuffle order. Output:
+    * candidates or one oversize reject, plus counters (and the block-size maximum).
+    *
+    * Memory is bounded. The values are streamed. Distinct members (the unit the cap applies to) are
+    * counted as they arrive, and at most `cap + 1` of them are ever buffered. Once the distinct
+    * member count exceeds the cap, the buffer is dropped, the remaining values are only counted,
+    * and the oversize reject carries that count. Within the cap, every value is held and the block
+    * is processed exactly as before (`distinct.sorted`, then the same pairing), so the output is
+    * byte-identical and independent of arrival order; the dedup tie-break `distinctBy(mentionId)`
+    * keeps the first of the sorted values, as it always did. The oversize decision is exact. The
+    * reported oversize size is exact unless the mappers emitted the same member again after the cap
+    * was passed (it cannot be told apart without storing every member), in which case it is an
+    * upper bound.
+    */
+  def reduceStream(key: String, values: Iterator[String], p: JobParams): Out =
     val out = new Out
     key.split(S.toString, 2) match
       case Array(btype, bkey) =>
         out.tally.inc(s"blocks.$btype")
-        val vs = values.distinct.sorted
-        btype match
-          case BlockingKeyTypes.ExactDoi => doiBlock(out, p, bkey, vs)
-          case BlockingKeyTypes.ExactOrcid => orcidBlock(out, p, bkey, vs)
-          case BlockingKeyTypes.NameBlock => nameBlock(out, p, bkey, vs)
-          case other => throw new IllegalStateException(s"unknown blocking type '$other'")
+        if btype != BlockingKeyTypes.ExactDoi && btype != BlockingKeyTypes.ExactOrcid &&
+          btype != BlockingKeyTypes.NameBlock
+        then throw new IllegalStateException(s"unknown blocking type '$btype'")
+        // oversize when the block size exceeds the cap; the ORCID block also counts the researcher
+        val limit =
+          if btype == BlockingKeyTypes.ExactOrcid then p.maxBlockSize - 1 else p.maxBlockSize
+        def identity(v: String): Option[String] = btype match
+          case BlockingKeyTypes.ExactDoi => pair("W", v).map(_ => v)
+          case BlockingKeyTypes.ExactOrcid => pair("M", v).map(_ => v)
+          case _ => member(v).map(_.mentionId)
+        val ids = scala.collection.mutable.HashSet.empty[String]
+        val buf = scala.collection.mutable.LinkedHashSet.empty[String]
+        var n = 0L
+        var overflow = false
+        while values.hasNext do
+          val v = values.next()
+          if overflow then
+            if identity(v).isDefined then n += 1
+          else if btype == BlockingKeyTypes.ExactOrcid && v == "R" then buf += v
+          else
+            identity(v).foreach { id =>
+              buf += v
+              if ids.add(id) then n += 1
+              if n > limit then
+                overflow = true
+                ids.clear()
+                buf.clear()
+            }
+        if overflow then
+          val size = if btype == BlockingKeyTypes.ExactOrcid then n + 1 else n
+          oversize(out, p, btype, bkey, math.min(size, Int.MaxValue.toLong).toInt)
+        else
+          val vs = buf.toVector.sorted
+          btype match
+            case BlockingKeyTypes.ExactDoi => doiBlock(out, p, bkey, vs)
+            case BlockingKeyTypes.ExactOrcid => orcidBlock(out, p, bkey, vs)
+            case _ => nameBlock(out, p, bkey, vs)
       case _ => throw new IllegalStateException(s"bad block key: ${key.take(80)}")
     out
 
