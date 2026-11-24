@@ -1,0 +1,10 @@
+HTTP/2 200
+accept-ranges: bytes
+cache-control: max-age=3600
+content-length: 1123907757
+content-type: application/x-gzip
+date: Tue, 24 Nov 2026 09:06:32 GMT
+etag: "42fd78ad-660fb25144590"
+expires: Tue, 24 Nov 2026 10:06:32 GMT
+last-modified: Tue, 24 Nov 2026 00:53:55 GMT
+server: Apache/2.4.52 (Ubuntu)

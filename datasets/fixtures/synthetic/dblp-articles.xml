@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="ISO-8859-1"?>
+<!DOCTYPE dblp SYSTEM "../../samples/dblp/dblp.dtd">
+<!-- SYNTHETIC TEST FIXTURE. NOT REAL DBLP DATA. Every key, name, title and DOI below is invented.
+     DOIs use the example prefix 10.5555 (suffix "synthetic."), which is not a real publisher.
+     Purpose: exercise DBLP journal-article parsing (journal, volume, number, pages, ee) because the real
+     bounded sample holds only inproceedings. Excluded from all real-dataset statistics. -->
+<dblp>
+<article mdate="2026-01-01" key="synthetic/journals/test/Article01">
+<author>Synthetic Author A01</author>
+<author>Synthetic Author A02</author>
+<title>Synthetic Article One on Fictional Graphs.</title>
+<pages>1-12</pages>
+<year>2021</year>
+<volume>1</volume>
+<journal>Journal of Synthetic Testing</journal>
+<number>1</number>
+<ee>https://doi.org/10.5555/synthetic.0001</ee>
+<url>db/journals/test/test1.html#Article01</url>
+</article>
+<article mdate="2026-01-01" key="synthetic/journals/test/Article02">
+<author orcid="0000-0000-0000-0000">Synthetic Author A02</author>
+<author>Synthetic Author A03</author>
+<author>Synthetic Author A04</author>
+<title>Synthetic Article Two on Imaginary Citations.</title>
+<pages>13-25</pages>
+<year>2021</year>
+<volume>1</volume>
+<journal>Journal of Synthetic Testing</journal>
+<number>2</number>
+<ee type="oa">https://doi.org/10.5555/synthetic.0002</ee>
+<url>db/journals/test/test1.html#Article02</url>
+</article>
+<article mdate="2026-01-01" key="synthetic/journals/test/Article03">
+<author>Synthetic Author A05</author>
+<title>Synthetic Article Three with a Single Author.</title>
+<pages>101</pages>
+<year>2022</year>
+<volume>2</volume>
+<journal>Journal of Synthetic Testing</journal>
+<number>1</number>
+<ee>https://doi.org/10.5555/synthetic.0003</ee>
+<url>db/journals/test/test2.html#Article03</url>
+</article>
+<article mdate="2026-01-01" key="synthetic/journals/test/Article04">
+<author>Synthetic Author A01</author>
+<author>Synthetic Author A05</author>
+<author>Synthetic Author A06</author>
+<title>Synthetic Article Four on Invented Collaboration.</title>
+<pages>102-118</pages>
+<year>2022</year>
+<volume>2</volume>
+<journal>Journal of Synthetic Testing</journal>
+<number>2</number>
+<ee>https://doi.org/10.5555/synthetic.0004</ee>
+<ee>https://example.org/synthetic/article04</ee>
+<url>db/journals/test/test2.html#Article04</url>
+</article>
+<article mdate="2026-01-01" key="synthetic/journals/test/Article05">
+<author>Synthetic Author A07</author>
+<author>Synthetic Author A08</author>
+<title>Synthetic Article Five in Another Fictional Journal.</title>
+<pages>e5</pages>
+<year>2023</year>
+<volume>10</volume>
+<journal>Fictional Letters on Testing</journal>
+<number>3</number>
+<ee>https://doi.org/10.5555/synthetic.0005</ee>
+<url>db/journals/fict/fict10.html#Article05</url>
+</article>
+<article mdate="2026-01-01" key="synthetic/journals/test/Article06">
+<author>Synthetic Author A02</author>
+<author>Synthetic Author A08</author>
+<title>Synthetic Article Six without Page Numbers.</title>
+<year>2024</year>
+<volume>11</volume>
+<journal>Fictional Letters on Testing</journal>
+<number>1</number>
+<ee>https://doi.org/10.5555/synthetic.0006</ee>
+<url>db/journals/fict/fict11.html#Article06</url>
+</article>
+<article mdate="2026-01-01" key="synthetic/journals/test/Article07">
+<author>Synthetic Author B01</author>
+<author>Synthetic Author B02</author>
+<author>Synthetic Author B03</author>
+<author>Synthetic Author B04</author>
+<author>Synthetic Author B05</author>
+<author>Synthetic Author B06</author>
+<author>Synthetic Author B07</author>
+<author>Synthetic Author B08</author>
+<author>Synthetic Author B09</author>
+<author>Synthetic Author B10</author>
+<author>Synthetic Author B11</author>
+<author>Synthetic Author B12</author>
+<author>Synthetic Author B13</author>
+<author>Synthetic Author B14</author>
+<author>Synthetic Author B15</author>
+<author>Synthetic Author B16</author>
+<author>Synthetic Author B17</author>
+<author>Synthetic Author B18</author>
+<author>Synthetic Author B19</author>
+<author>Synthetic Author B20</author>
+<author>Synthetic Author B21</author>
+<author>Synthetic Author B22</author>
+<title>Synthetic Article Seven by a Large Fictional Consortium.</title>
+<pages>200-231</pages>
+<year>2024</year>
+<volume>11</volume>
+<journal>Fictional Letters on Testing</journal>
+<number>2</number>
+<ee>https://doi.org/10.5555/synthetic.0007</ee>
+<url>db/journals/fict/fict11.html#Article07</url>
+</article>
+</dblp>

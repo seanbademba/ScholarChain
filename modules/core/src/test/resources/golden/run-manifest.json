@@ -1,0 +1,1 @@
+{"runId":"run:v1:3b06b9c1c909727366707228cde91e09137a84cad4264525f1a26a2b148a8885","stage":"hadoop-ingest","codeVersion":"abc123","configHash":"cfg456","nonce":"nonce-1","inputs":[{"dataset":"dblp","snapshot":"2025-01-01","checksumSha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}],"createdAt":"2026-01-15T10:00:00Z","schemaVersion":1}

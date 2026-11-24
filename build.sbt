@@ -87,6 +87,8 @@ lazy val sparkTestJavaOptions = Seq(
 lazy val assemblySettings = Seq(
   assembly / test := {},
   assembly / assemblyMergeStrategy := {
+    case "reference.conf" => MergeStrategy.concat
+    case "application.conf" => MergeStrategy.concat
     case PathList("META-INF", "services", _*) => MergeStrategy.concat
     case PathList("META-INF", _*) => MergeStrategy.discard
     case "module-info.class" => MergeStrategy.discard
@@ -101,7 +103,8 @@ lazy val core = (project in file("modules/core"))
   .settings(
     libraryDependencies ++= Seq(
       "com.lihaoyi" %% "upickle" % Versions.upickle,
-      "org.slf4j" % "slf4j-api" % Versions.slf4j
+      "org.slf4j" % "slf4j-api" % Versions.slf4j,
+      "com.typesafe" % "config" % Versions.typesafeConfig
     )
   )
 

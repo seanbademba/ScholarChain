@@ -1,0 +1,417 @@
+# ScholarChain dataset manifest (Phase 3). Owner: dataset-engineer.
+# Validate with: bash datasets/scripts/validate-manifest.sh
+# All dates are ISO (YYYY-MM-DD). Access date of every license/fact check: 2026-11-24.
+# UNVERIFIED means a fact could not be confirmed on an official page.
+manifest_version: 1
+generated_on: "2026-11-24"
+limits:
+  max_total_sample_bytes: 5242880      # about 5 MB across datasets/samples
+  max_file_sample_bytes: 2097152       # 2 MiB per sample file
+  max_dblp_records: 500
+bucket_placeholder: "${SCHOLARCHAIN_RAW_BUCKET}"   # configurable; no real bucket name is recorded here
+checksum_file: datasets/checksums.sha256
+user_agent: "ScholarChain-course-project/0.1 (bounded sample script)"   # generic; no mailto, no API key, no token
+linked_sample:
+  description: >
+    One linked bounded sample. DBLP records (402) carry DOIs; 150 of those DOIs are enriched in
+    Crossref and OpenAlex; OpenAlex authors (300) of those works carry ORCID iDs; 100 of those iDs are
+    listed (orcid-ids.txt) and their public records were fetched into a local cache only (not committed).
+    Sample files are raw source-native records, not ScholarChain contract records. The synthetic fixtures
+    (section `fixtures`) are not part of this sample and not part of these statistics.
+  rebuild_order:
+    - datasets/scripts/fetch_dblp.sh
+    - datasets/scripts/make_dblp_sample.sh
+    - datasets/scripts/fetch_crossref_openalex.sh
+    - datasets/scripts/fetch_orcid.sh
+    - datasets/scripts/seal-checksums.sh
+  statistics_command: bash datasets/scripts/linkage-stats.sh
+  statistics_2026_11_24:
+    dblp_records: 402
+    dblp_records_with_doi: 402
+    dblp_distinct_dois: 402
+    dblp_author_elements: 2022
+    dblp_distinct_author_strings: 871
+    dblp_distinct_orcids_in_author_attributes: 499
+    dblp_largest_author_team: 33          # conf/isscc/JiaoHJSHYLCCLHY20
+    dblp_venue_sigir_records: 375         # conf/sigir/ keys
+    dblp_venue_sigir_share: 0.9328        # 375 / 402 = 93.28 percent; sample is NOT venue-representative
+    crossref_records: 150
+    crossref_dois_found_in_dblp_sample: 150
+    openalex_works: 150
+    openalex_dois_found_in_dblp_sample: 150
+    dois_present_in_dblp_crossref_and_openalex: 150
+    openalex_authors: 300
+    openalex_authors_with_orcid: 251
+    crossref_distinct_orcids: 139
+    orcid_ids_union_openalex_crossref: 271
+    orcid_ids_fetched_cap: 100
+    orcid_fetched_ids_in_crossref: 34
+    orcid_records_fetched_local_cache_only: 100   # not committed (repair-02); orcid-ids.txt (100 iDs) is committed
+    orcid_ids_committed: 100
+    orcid_fetched_ids_in_openalex_authors: 100
+    dblp_orcids_also_in_openalex_authors: 161
+    orcid_work_dois_in_dblp_sample: 28    # computed from the local ORCID cache; linkage-stats.sh prints n/a without it
+
+datasets:
+  # ------------------------------------------------------------------ DBLP
+  - id: dblp
+    role: "Mandatory seed: publications, author strings, venues, years, electronic-edition (ee) links"
+    owner: dataset-engineer
+    schema_version: "dblp.dtd as served 2026-11-24; datasets/schemas/dblp.md rev repair-02"
+    retrieval_command: "bash datasets/scripts/fetch_dblp.sh && bash datasets/scripts/make_dblp_sample.sh --force"
+    status: used
+    source:
+      name: "dblp computer science bibliography (Schloss Dagstuhl / University of Trier)"
+      url: https://dblp.org/xml/
+      files: [dblp.xml.gz, dblp.xml.gz.md5, dblp.dtd]
+      archival_releases_url: https://drops.dagstuhl.de/entities/collection/10.4230/dblp.xml
+    license:
+      name: "CC0 1.0 Universal (metadata); ODC-BY 1.0 as secondary license"
+      url: https://dblp.org/xml/README.txt
+      cc0_deed: https://creativecommons.org/publicdomain/zero/1.0/
+      archival_release_license: "Creative Commons Zero v1.0 Universal (Dagstuhl DROPS collection page)"
+      verified_on: "2026-11-24"
+      notes: >
+        README.txt: metadata "released under the CC0 1.0 Public Domain Dedication license", all
+        metadata also under ODC-BY 1.0 as secondary license. dblp.dtd header carries the same
+        statement. https://dblp.org/faq/ and https://dblp.org/db/about/copyright.html returned a bot
+        challenge (Anubis access denied) to WebFetch and were not used.
+    snapshot:
+      id: "2026-11-24"
+      retrieved_on: "2026-11-24"
+      basis: >
+        HTTP Last-Modified of https://dblp.org/xml/dblp.xml.gz was Tue, 24 Nov 2026 00:53:55 GMT.
+        The file at that URL is overwritten by dblp, so the published md5 is recorded for
+        identification. Pinned monthly archives exist (newest listed: DOI 10.4230/dblp.xml.2026-11-01);
+        their file URLs were not verified, so this sample is tied to the live file, not to a release.
+      remote_content_length_bytes: 1123907757
+      remote_md5: 6b77a16838853f4e40935a15914904f4     # dblp.xml.gz.md5 on 2026-11-24
+      remote_metadata_observed_live: >
+        Content-Length, Last-Modified and the md5 were observed live from dblp.org on 2026-11-24 (an HTTP
+        headers-only request and dblp.xml.gz.md5), not taken from a pinned release. The response headers are kept in
+        datasets/samples/dblp/remote-headers.txt (re-captured 2026-11-24 09:06 GMT; Content-Length and
+        Last-Modified identical to the first observation; checksum in samples[] below).
+      range_download_safety: >
+        fetch_dblp.sh (repair-02) accepts a range only with HTTP 206, Content-Range equal to the request and the known
+        total, and an exact byte count; resume aborts if the live Content-Length or Last-Modified differ from the cached
+        remote info. Tested offline by datasets/scripts/test-fetch-dblp.sh.
+      floating_allowed: false
+    format: "XML (ISO-8859-1, DOCTYPE dblp SYSTEM dblp.dtd, character entities such as &uuml;), gzip"
+    full_size:
+      estimate: "1,123,907,757 bytes compressed (about 1.0 GiB); uncompressed size UNVERIFIED"
+      source: "Content-Length header of https://dblp.org/xml/dblp.xml.gz, 2026-11-24"
+    s3_prefix: "${SCHOLARCHAIN_RAW_BUCKET}/raw/dblp/2026-11-24/"
+    checksums:
+      sample_files: "see samples[] and datasets/checksums.sha256"
+      source_prefix_sha256: d26dc72f49f99cc2185e3533313c25857ca78b188cd4b3f0534d7efc9ee46c84
+      source_prefix_description: "sha256 of bytes 0..67108863 (64 MiB) of dblp.xml.gz as served on 2026-11-24"
+    subset_rule: >
+      Reproduce with fetch_dblp.sh (HTTP Range bytes 0-67108863 of dblp.xml.gz, 64 MiB, no full download)
+      then make_dblp_sample.sh (select_dblp_sample.py). Universe = article/inproceedings records in the
+      prefix with year 2019-2024 and at least one DOI ee link (130,065 records). Seeds = DBLP author
+      strings "Maarten de Rijke", "Jimmy Lin", "Guido Zuccon". Tier 0 = every universe record with a seed
+      author (161). Tier 1 = universe records with an author who coauthored a tier-0 record, ordered
+      key prefix conf/sigir/ first then DBLP key, until 400 records (239). Tier 2 = up to 2 largest-team
+      (>= 20 authors) universe records sharing an author with the selection (2). Records are copied
+      byte-for-byte. The DBLP search and person APIs answer with a bot challenge (HTTP 202) and were not used.
+    schema: datasets/schemas/dblp.md
+    linkage_keys: [dblp_key, doi_from_ee, author_orcid_attribute, normalized_title, year, booktitle_or_journal]
+    update_method: >
+      dblp publishes dblp.xml.gz continuously and monthly archive releases. Re-run fetch_dblp.sh with a
+      new snapshot id; the manifest snapshot, remote_md5 and prefix sha256 must be updated together.
+      Full corpus download requires fetch_dblp.sh --full --yes (prints size first).
+    limitations:
+      - "Sample is a prefix-derived slice: 402 inproceedings, 0 journal articles (the first 256 MiB of the file hold only 7 article-element records; later parts of the file were not downloaded)."
+      - "Venue concentration: 375 of 402 records (93.28%) are SIGIR (conf/sigir/), 13 AAAI, 9 JCDL, 2 ISSCC, 1 IJCNN, 1 CHI Extended Abstracts, 1 DialDoc@ACL (total 402). The seeds are IR authors, so the sample is not venue-representative."
+      - "datasets/samples/dblp/selection-report.json was patched by hand in repair-01: distinct_authors (871) and distinct_authors_before_tier2 (808) were added/corrected in the committed file. Reason: the first script run emitted an incomplete report. Verification: recount on dblp-sample.xml gave 871 distinct author strings in all 402 records and 808 after excluding the two tier-2 records (conf/isscc/JiaoHJSHYLCCLHY20, conf/isscc/ParkLPPLPHPYLLL22). select_dblp_sample.py now emits both fields; the file's sha256 is sealed in this manifest (repair-02 disclosure, finding F13)."
+      - "Author strings carry homonym suffixes (for example 'Peng Shi 0010'); dblp author names are not unique identifiers."
+      - "Live file is overwritten by dblp; archive releases are the stable alternative."
+    privacy: "Bibliographic metadata under CC0. Author names and, since recent dblp versions, optional author ORCID iDs (author orcid attribute) are published by dblp. No contact data."
+    samples:
+      - {path: datasets/samples/dblp/dblp-sample.xml, bytes: 251821, sha256: 6e40bc030e08f3c42730a7c16db6e3cac426c31d1cb669c5063b19bcde771dff, records: 402}
+      - {path: datasets/samples/dblp/dblp.dtd, bytes: 13134, sha256: 2d864498f9eef9298662df11e3874171ff24cd4a21ab5974f1369c90acdb1ef6}
+      - {path: datasets/samples/dblp/selection-report.json, bytes: 379, sha256: c5bc1e95abaa6c60bb13ed6e2d62c37f3ea16971337e51f26f7e27302a40d840, note: "hand-patched in repair-01; see limitations"}
+      - {path: datasets/samples/dblp/remote-headers.txt, bytes: 302, sha256: 284fdf47094fc1b50bfa19d86a88ebc65eb4f85fd03cd11ce59869d8931a738f}
+    validation_commands:
+      - bash datasets/scripts/validate-manifest.sh
+      - "cd datasets/samples/dblp && xmllint --noout --loaddtd dblp-sample.xml"
+      - bash datasets/scripts/linkage-stats.sh
+
+  # ------------------------------------------------------------------ OpenAlex
+  - id: openalex
+    role: "Canonical author candidates, institutions, topics, identifiers, citation counts"
+    owner: dataset-engineer
+    schema_version: "OpenAlex works/authors API objects as of 2026-11-24 (trimmed); datasets/schemas/openalex.md"
+    retrieval_command: "bash datasets/scripts/fetch_crossref_openalex.sh --force"
+    status: used
+    source:
+      name: "OpenAlex"
+      url: https://api.openalex.org/
+      snapshot_docs_url: https://help.openalex.org/tutorials/download-the-snapshot/
+    license:
+      name: "CC0 (every record released into the public domain)"
+      url: https://help.openalex.org/hc/en-us/articles/24397762024087-Pricing
+      verified_on: "2026-11-24"
+      notes: >
+        Page statement: "Every record is released under a CC0 public-domain license" with no
+        "personal use only" carve-out. Auth page https://help.openalex.org/how-to-use-the-api/rate-limits-and-authentication
+        states keyless use is allowed (per-IP limit 10 requests per second; a free key raises the daily budget).
+        Used here without key and without mailto, at most 5 requests per second.
+    snapshot:
+      id: "2026-11-24"
+      retrieved_on: "2026-11-24"
+      basis: "API retrieval date. OpenAlex records change continuously; each work/author carries updated_date. Bulk snapshot release date UNVERIFIED (not used)."
+      floating_allowed: false
+    format: "JSON (REST API), stored as JSON Lines, one record per line"
+    full_size:
+      estimate: "UNVERIFIED (the snapshot size is documented at the snapshot tutorial URL; not fetched)"
+      source: "https://help.openalex.org/tutorials/download-the-snapshot/ (not read)"
+    s3_prefix: "${SCHOLARCHAIN_RAW_BUCKET}/raw/openalex/2026-11-24/"
+    checksums:
+      sample_files: "see samples[] and datasets/checksums.sha256"
+    subset_rule: >
+      For the first 150 DOIs of the DBLP sample (dblp_dois.py: records with >= 20 authors first, then
+      records with a seed author, then the rest, each ordered by DBLP key; DOI lower-cased):
+      GET /works/doi:{doi}. Authors = distinct authorships[].author.id in work order, first 300,
+      GET /authors/{id}. All 150 works and 300 authors returned HTTP 200. Size trimming applied
+      by fetch_crossref_openalex.sh: works drop abstract_inverted_index, related_works,
+      counts_by_year, concepts, locations, keywords; authors drop counts_by_year, x_concepts,
+      topic_share, topics.
+    schema: datasets/schemas/openalex.md
+    linkage_keys: [doi, openalex_work_id, openalex_author_id, orcid, title, publication_year, raw_author_name]
+    update_method: "Re-run fetch_crossref_openalex.sh --force with a new snapshot id. Full snapshot download is not implemented in the bounded scripts."
+    limitations:
+      - "Trimmed fields (above) are not in the sample; works keep referenced_works IDs and topics."
+      - "Author disambiguation in OpenAlex is algorithmic; authorship author.id can merge or split real people."
+      - "Authors in the sample are those of 150 works only, not complete author profiles."
+    privacy: "Author names, optional ORCID iDs, institution affiliations: public scholarly metadata under CC0. No emails."
+    samples:
+      - {path: datasets/samples/openalex/works.jsonl, bytes: 1763785, sha256: 0bdac9aba1f39fb9134052f049a263618320383413a5761c9e8dd428befc865d, records: 150}
+      - {path: datasets/samples/openalex/authors.jsonl, bytes: 1292283, sha256: d36186e2fec9f960965dc319d8d9491c482357695be7d8bcfa34fdd2d1634c24, records: 300}
+      - {path: datasets/samples/openalex/fetch-log.tsv, bytes: 7682, sha256: 29bd96632d66383003afc73aa9975313fcb525df4c878b9bcd3b382b8fb8e10f}
+      - {path: datasets/samples/openalex/authors-fetch-log.tsv, bytes: 4800, sha256: 85bebd150005b7b32d6a3607b3ea0fe1adaac7892389d78189352008d335afe2}
+    validation_commands:
+      - bash datasets/scripts/validate-manifest.sh
+      - "jq -c . datasets/samples/openalex/works.jsonl | wc -l"
+
+  # ------------------------------------------------------------------ Crossref
+  - id: crossref
+    role: "DOI-centred metadata: authors (given/family, ORCID where supplied), affiliations, venue, license"
+    owner: dataset-engineer
+    schema_version: "Crossref REST API work 'message' object as of 2026-11-24 (reference array dropped); datasets/schemas/crossref.md"
+    retrieval_command: "bash datasets/scripts/fetch_crossref_openalex.sh --force   # same script and run as OpenAlex"
+    status: used
+    source:
+      name: "Crossref REST API"
+      url: https://api.crossref.org/
+      docs_url: https://www.crossref.org/documentation/retrieve-metadata/rest-api/
+      public_data_file_url: https://www.crossref.org/services/metadata-retrieval/public-data-file/
+    license:
+      name: "Crossref metadata: 'almost none of the metadata is subject to copyright, and you may use it for any purpose' (no SPDX identifier stated); some abstracts may be copyrighted"
+      url: https://www.crossref.org/documentation/retrieve-metadata/rest-api/
+      verified_on: "2026-11-24"
+      notes: >
+        The page does not name CC0 explicitly; no CC0 claim is made here. Abstracts are not in the sample.
+        Account/key not required. The page recommends the polite pool via a mailto parameter; it is
+        deliberately not used (privacy rule), so requests are public-pool at 1 request per second.
+    snapshot:
+      id: "2026-11-24"
+      retrieved_on: "2026-11-24"
+      basis: "API retrieval date; each record has indexed.date-time. Public data file annual snapshot not used."
+      floating_allowed: false
+    format: "JSON (REST API), stored as JSON Lines (the 'message' object per work)"
+    full_size:
+      estimate: "UNVERIFIED (public data file size not fetched)"
+      source: "https://www.crossref.org/services/metadata-retrieval/public-data-file/ (not read)"
+    s3_prefix: "${SCHOLARCHAIN_RAW_BUCKET}/raw/crossref/2026-11-24/"
+    checksums:
+      sample_files: "see samples[] and datasets/checksums.sha256"
+    subset_rule: >
+      Same first 150 DOIs as OpenAlex (see openalex.subset_rule), GET /works/{doi}; all 150 returned
+      HTTP 200. The 'reference' array is dropped to save space (reference-count remains).
+    schema: datasets/schemas/crossref.md
+    linkage_keys: [doi, orcid_in_author, title, issued_year, container_title]
+    update_method: "Re-run fetch_crossref_openalex.sh --force with a new snapshot id."
+    limitations:
+      - "Reference lists removed from the sample."
+      - "ORCID is present in 49 of 150 works (139 distinct iDs across the sample) and is self-asserted by publishers ('authenticated-orcid' flag)."
+      - "Affiliation strings are free text."
+    privacy: "Names, optional ORCID iDs, affiliation strings. Public bibliographic metadata. No emails."
+    samples:
+      - {path: datasets/samples/crossref/works.jsonl, bytes: 561572, sha256: 0b1032423fc8404e584bd7ba4420d7f2c6c3d51931079ad725acdda3e6303fa9, records: 150}
+      - {path: datasets/samples/crossref/fetch-log.tsv, bytes: 7682, sha256: 29bd96632d66383003afc73aa9975313fcb525df4c878b9bcd3b382b8fb8e10f}
+    validation_commands:
+      - bash datasets/scripts/validate-manifest.sh
+      - "jq -r .DOI datasets/samples/crossref/works.jsonl | wc -l"
+
+  # ------------------------------------------------------------------ ORCID
+  - id: orcid
+    role: "Strong identity evidence: researcher iD, name, public employment/education, public works"
+    owner: dataset-engineer
+    schema_version: "ORCID API v3.0 record (minimised projection); datasets/schemas/orcid.md rev repair-02"
+    retrieval_command: "bash datasets/scripts/fetch_orcid.sh --force   # needs the OpenAlex and Crossref samples; writes records to the local cache only"
+    committed_vs_regenerated:
+      committed: "datasets/samples/orcid/orcid-ids.txt (100 iDs, sorted, one per line) and datasets/samples/orcid/fetch-log.tsv (iD and HTTP status only, no personal fields)"
+      not_committed: "the 100 named API records (given/family/credit names, employments, educations, works). Human decision, repair-02: the repository does not carry named ORCID API records."
+      regenerated_locally: >
+        fetch_orcid.sh reads the committed OpenAlex and Crossref samples, selects the same iDs, fetches
+        https://pub.orcid.org/v3.0/{orcid}/record anonymously (about 1 request per second) and writes the
+        minimised projection to $SCHOLARCHAIN_DATASET_CACHE/orcid-records.jsonl (default
+        $TMPDIR/scholarchain-dataset-cache/orcid-records.jsonl), outside the repository. Downstream phases
+        needing ORCID record content run that command first; tests use synthetic data, not these records.
+      terms_and_privacy_basis: >
+        Public APIs ToS (non-commercial, limited royalty-free licence, no continuous polling) allows
+        use of public data but is not a redistribution grant; so records are fetched per user and kept out
+        of the repository. The iD list alone is not personal profile data beyond what DBLP (499 distinct
+        iDs in author attributes), OpenAlex and Crossref already publish under CC0 or open terms.
+    status: used
+    source:
+      name: "ORCID Public API (pub.orcid.org v3.0)"
+      url: https://pub.orcid.org/v3.0/
+      docs_url: https://info.orcid.org/documentation/features/public-api/
+      bulk_data_url: https://info.orcid.org/documentation/integration-guide/working-with-bulk-data/
+    license:
+      name: "API records: ORCID Public APIs Terms of Service (limited royalty-free, non-commercial license for public data). Annual Public Data File: CC0 1.0"
+      url: https://info.orcid.org/public-client-terms-of-service/
+      public_data_file_license_url: https://info.orcid.org/public-data-file-use-policy/
+      verified_on: "2026-11-24"
+      notes: >
+        Public APIs ToS (fetched 2026-11-24): credentials are issued to individuals; use is a limited
+        royalty-free license for non-commercial use; posted rate limits must be respected; no continuous
+        polling. The Public Data File Use Policy states CC0 1.0 for the annual file, with the underlying
+        data still subject to individual rights and a request to attribute ORCID. Redistribution of
+        API-fetched records inside this repository is NOT done (repair-02): only iDs and a status log are committed.
+    snapshot:
+      id: "2026-11-24"
+      retrieved_on: "2026-11-24"
+      basis: "API retrieval date; each record has history.last-modified-date (kept as last_modified, epoch milliseconds). Annual public data file (2026) not used."
+      floating_allowed: false
+    format: "JSON (v3.0 record), stored as a minimised JSON Lines projection"
+    full_size:
+      estimate: "UNVERIFIED (the official bulk-data page states no sizes; the Figshare article page returned HTTP 403 to WebFetch)"
+      source: "https://info.orcid.org/documentation/integration-guide/working-with-bulk-data/ (accessed 2026-11-24; size not stated)"
+    public_data_file_assessment:
+      accessed_on: "2026-11-24"
+      sources:
+        - https://info.orcid.org/documentation/integration-guide/working-with-bulk-data/
+        - https://orcid.figshare.com/articles/dataset/ORCID_Public_Data_File_2026/34697766   # HTTP 403 to WebFetch, not read
+      facts_from_official_page: >
+        2026 file is hosted on Figshare (older years via DOI links). Format: tar.gz archives, XML only since 2018
+        (JSON via the ORCID Conversion Library). Two parts: a summaries archive with one XML file per record in
+        folders named by the last three digits of the iD (for example ORCID_2020_10_summaries/001/0000-0000-0000-0002-summary.xml)
+        and an activities archive split into eleven compressed files by checksum digit. The page states no sizes and no record count,
+        and says nothing about partial, ranged or streaming access.
+      bounded_extraction_feasible: >
+        UNVERIFIED, plausible but not recommended as the default. A gzip stream cannot be sought: reading a few
+        named records means streaming the tar.gz from the start until the wanted members appear, and members are
+        ordered by archive layout, not by iD, so a target set of 100 iDs generally requires reading most of the
+        archive. A bounded prefix read (first N MiB of the stream, HTTP Range on the Figshare download URL) is technically
+        possible and would yield the first records in archive order, but it is not a controlled sample of the iDs
+        used here and the Figshare range support was not tested. The file was NOT downloaded.
+      recommendation: >
+        Keep the current course: commit iDs only, fetch records through the Public API on demand (100 requests, about 2 minutes).
+        For a larger or fully offline corpus, a human decision is needed to download the CC0 file once (size to be read from
+        the Figshare page in a browser first), outside the repository, then extract the wanted members with a single
+        streaming pass over the summaries archive (tar -xzf with a member list), never extracting the whole archive.
+    s3_prefix: "${SCHOLARCHAIN_RAW_BUCKET}/raw/orcid/2026-11-24/"
+    checksums:
+      sample_files: "see samples[] and datasets/checksums.sha256"
+    subset_rule: >
+      ORCID iDs from OpenAlex authors[].orcid (in file order) then Crossref author[].ORCID, de-duplicated,
+      first 100 (271 distinct iDs available). GET https://pub.orcid.org/v3.0/{orcid}/record with
+      Accept: application/json, no token, about 1 request per second. All 100 returned HTTP 200.
+      Projection kept (in the local cache only, not committed): iD, given/family/credit name, employment and
+      education organisation summaries, works_total and up to 20 work summaries with external ids.
+    schema: datasets/schemas/orcid.md
+    linkage_keys: [orcid, doi_in_works_external_ids, name, organisation_name]
+    update_method: "Re-run fetch_orcid.sh --force with a new snapshot id. For large scale the CC0 annual Public Data File is the documented bulk route (not downloaded)."
+    limitations:
+      - "The repository holds no ORCID record content, only iDs and fetch statuses; record content must be regenerated locally."
+      - "Only fields the record holder made public; in the 2026-11-24 local fetch, 44 of 100 records had no public employment, 28 no public works."
+      - "Works list capped at 20 per person in the sample."
+      - "Records can be edited or withdrawn by their holder after retrieval."
+    privacy: >
+      ORCID records are personal data. Repair-02 human decision: NO named ORCID API records are kept in the
+      repository. Committed: iD list and status log only. Basis for fetching locally: the holder set the fields
+      to public visibility ('Everyone' data), which ORCID serves through its public API; ORCID's privacy
+      policy states records and the annual file contain only such data. Minimisation of the local projection:
+      no emails, addresses, researcher URLs, keywords or other identifiers; works capped at 20; limited to 100
+      people already appearing in the DBLP/OpenAlex/Crossref scholarly sample. Use only for scholarly entity
+      resolution, never for contact or profiling beyond collaboration analytics. Honour deletion requests by
+      removing the iD from orcid-ids.txt and re-running the script.
+    samples:
+      - {path: datasets/samples/orcid/orcid-ids.txt, bytes: 2000, sha256: 98cf9e2c910991c2194881760ac81b45da5333131e350d428699462de21ddfb2, records: 100}
+      - {path: datasets/samples/orcid/fetch-log.tsv, bytes: 2400, sha256: c2caaed4de476b10f363b35aae48383b14e5d78448a1df37d06fec186ce244c6}
+    blockers:
+      - >
+        NOT a blocker for the sample: anonymous GET https://pub.orcid.org/v3.0/{orcid}/record with
+        Accept: application/json returned HTTP 200 for all 100 iDs without any token. However the
+        Public APIs Terms of Service describe client credentials; whether anonymous reads are within
+        the terms is UNVERIFIED. No credentials were registered or used.
+    validation_commands:
+      - bash datasets/scripts/validate-manifest.sh
+      - "wc -l datasets/samples/orcid/orcid-ids.txt"
+
+  # ------------------------------------------------------------------ Semantic Scholar
+  - id: semantic-scholar
+    role: "Considered as optional Crossref alternative"
+    owner: dataset-engineer
+    schema_version: "not applicable (not used)"
+    retrieval_command: "not applicable (not used)"
+    status: considered-not-used
+    source:
+      name: "Semantic Scholar Academic Graph API"
+      url: https://api.semanticscholar.org/api-docs/datasets
+    license:
+      name: "Semantic Scholar API License Agreement; data licenses vary per dataset (for example CC BY-NC or ODC-BY)"
+      url: https://www.semanticscholar.org/product/api/license
+      verified_on: "2026-11-24"
+      notes: >
+        Section 2 says S2 Data is governed by the licenses that accompany it; Section 6 prohibits
+        repackaging, distributing or sublicensing the API. Redistribution of a sample in this repository
+        is therefore not clearly allowed.
+    snapshot:
+      id: "2026-11-24"
+      retrieved_on: "2026-11-24"
+      basis: "Considered only; one unauthenticated probe request to the paper endpoint returned HTTP 200. No data retained."
+      floating_allowed: false
+    format: "JSON"
+    full_size:
+      estimate: "UNVERIFIED"
+      source: "not fetched"
+    s3_prefix: "${SCHOLARCHAIN_RAW_BUCKET}/raw/semantic-scholar/2026-11-24/"
+    checksums:
+      sample_files: "none (no sample)"
+    subset_rule: "not applicable (not used)"
+    schema: "not applicable (not used)"
+    linkage_keys: [doi, arxiv_id, s2_paper_id]
+    update_method: "not applicable"
+    limitations:
+      - "Reason not used: the license page does not clearly allow redistribution of a sample, and the README minimum is met by Crossref."
+    privacy: "not applicable"
+    samples: []
+    validation_commands:
+      - "true"
+
+# Synthetic fixtures: NOT real data. Excluded from every real-dataset statistic, from datasets[], from
+# limits.max_total_sample_bytes, from datasets/checksums.sha256 and from linked_sample.
+fixtures:
+  - id: synthetic-dblp-articles
+    synthetic: true
+    owner: dataset-engineer
+    description: "7 DBLP-structured <article> records (journal, volume, number, pages, ee DOIs under the example prefix 10.5555/synthetic.*); Article07 has 22 authors. Stand-in for the journal articles missing from the real sample. Human decision, repair-02."
+    path: datasets/fixtures/synthetic/dblp-articles.xml
+    readme: datasets/fixtures/synthetic/README.md
+    bytes: 4463
+    sha256: 852d3f625eff09441182f5e5940ee0dc17b9b4b0821cc9add9d4976518243302
+    records: 7
+    min_largest_team: 20
+    dtd: datasets/samples/dblp/dblp.dtd
+    validation_command: "cd datasets/fixtures/synthetic && xmllint --noout --valid dblp-articles.xml"
+
+unresolved_questions:
+  - "DBLP sample has no journal articles (the synthetic fixture covers parsing only): only the first 256 MiB of dblp.xml.gz was inspected and held only 7 article-element records. A deeper range would need a larger bounded download (human decision) or a pinned archive release."
+  - "DBLP live file is not a pinned release; archive release file URLs (DOI 10.4230/dblp.xml.2026-11-01) were not verified."
+  - "Whether anonymous pub.orcid.org reads fit the ORCID Public APIs Terms of Service (non-commercial limited licence). Redistribution is no longer an issue: no records are committed (repair-02). The CC0 Public Data File is the unambiguous alternative; its size and bounded-extraction feasibility are in orcid.public_data_file_assessment (UNVERIFIED, human decision if a larger corpus is needed)."
+  - "Full-size estimates for OpenAlex, Crossref and ORCID bulk data are UNVERIFIED."
+  - "Crossref license is a prose statement without an SPDX identifier."

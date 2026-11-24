@@ -1,0 +1,17 @@
+{
+ "prefix_sha256": "d26dc72f49f99cc2185e3533313c25857ca78b188cd4b3f0534d7efc9ee46c84",
+ "universe_records": 130065,
+ "tier0": 161,
+ "tier1": 239,
+ "tier2": 2,
+ "records": 402,
+ "max_team": 33,
+ "max_team_key": "conf/isscc/JiaoHJSHYLCCLHY20",
+ "seeds": [
+  "Maarten de Rijke",
+  "Jimmy Lin",
+  "Guido Zuccon"
+ ],
+ "distinct_authors": 871,
+ "distinct_authors_before_tier2": 808
+}
