@@ -1,0 +1,18 @@
+# SYNTHETIC TEST FILE. These labels are INVENTED to test the gold-evaluation code path. They are
+# NOT human review results and must never be used as gold labels or reported as such.
+pair_id,candidate_id,human_label,reviewer,notes
+syn-01,mcand:v1:0000cb011e7907bd72de1aa308faac3ea8eee946d50a399372ab3f5a68c086b8,match,synthetic,
+syn-02,mcand:v1:000d3957aff4750f8f5e113df1d1e3c3d99d29aeb3a37793ce35387c28ba4c47,non-match,synthetic,
+syn-03,mcand:v1:0017966fea266053c90e48b1e2c4bf2b9aed213beb608d561754ee70a09603e4,match,synthetic,
+syn-04,mcand:v1:001f054382cc537d071f048a06e2a1e104749c80f89cd04ff6bcbadc72d946ee,non-match,synthetic,
+syn-05,mcand:v1:00282b22038464f02535bb24da9e4fde67cf16bdb9a73edc41f5a90de12bc10d,match,synthetic,"a note, with a comma"
+syn-06,mcand:v1:00366e3d110ee3ab3b5e2fab64fdd89478f2f16e9157adaad875361cdc878764,unsure,synthetic,
+syn-07,mcand:v1:1c7c1bdd4c7b26de9cb17262ddf88f1708adc2d96ea852cc093f5c39de7b0db0,match,synthetic,
+syn-08,mcand:v1:453194ef090885ff7e3faa9e23e9a6d41736aeb867ba9093c2912c9580c65b7e,non-match,synthetic,
+syn-09,mcand:v1:6ce108928097f130aee61370e6f3eb24194c204e7e2797f7fab209c8cbf7ebd3,match,synthetic,
+syn-10,mcand:v1:91bec98a8adc8cd2f33da9cfef7a1412f6419e05c2634de5c53e75ec86898698,non-match,synthetic,
+syn-11,mcand:v1:ba36ce4f877416f9e076697df5306064f81d165483e21a8f62e96aa1d2e4efe0,match,synthetic,
+syn-12,mcand:v1:e135cd6ce71f4362f60b4b4a300ffb9b6694f5b37395bf3fc705bbdf575e3d9a,match,synthetic,
+syn-13,mcand:v1:42eda005cc636deaad2d097eff627763685d5e74a710cead4a9ffc4023fd1e35,match,synthetic,
+syn-14,mcand:v1:7fbb61cb3a769beb0d4670f4b7be14ab161be969ef0d8ce48ad1ea552604e01a,,synthetic,blank label
+syn-15,mcand:v1:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff,match,synthetic,unknown id
