@@ -1,3 +1,7 @@
 e2901ae1374a551d006c7be3cbcabbfca560e59a
 phase-04 human: ratify local Hadoop ingestion
 Committed on the human architect's explicit authorization (2026-11-24, "commit"). 22 files, 3566 insertions. Git user seanbademba. Full hash recorded by the orchestrator from `git rev-parse HEAD`.
+
+6d63d4472833990f9a79243ff3eda9b9d0e18609
+phase-04 human: approve repair-01 (pre-EMR M1-M3)
+Committed on the human architect's explicit authorization (2026-11-24, "commit"). 8 files, 413 insertions, 59 deletions. Full hash from `git rev-parse HEAD`.
