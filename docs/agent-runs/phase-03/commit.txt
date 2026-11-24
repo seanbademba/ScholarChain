@@ -1,0 +1,3 @@
+5df3f426ee3d10c3609b753fed877f4814b41f79
+phase-03 human: ratify contracts and dataset manifest
+Committed on the human architect's explicit authorization (2026-11-24, "commit", after a first attempt was interrupted before running and verified absent). 74 files, 16222 insertions, 1 deletion. Git user seanbademba. Full hash recorded by the orchestrator from `git rev-parse HEAD`.
