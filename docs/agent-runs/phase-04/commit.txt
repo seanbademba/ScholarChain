@@ -5,3 +5,7 @@ Committed on the human architect's explicit authorization (2026-11-24, "commit")
 6d63d4472833990f9a79243ff3eda9b9d0e18609
 phase-04 human: approve repair-01 (pre-EMR M1-M3)
 Committed on the human architect's explicit authorization (2026-11-24, "commit"). 8 files, 413 insertions, 59 deletions. Full hash from `git rev-parse HEAD`.
+
+3bace675ed71f6c3724ba86c862ce962798d5034
+phase-04 human: ratify repair-02 (R1 R2 R5 R6)
+Committed on the human architect's explicit authorization (2026-11-24, "commit"). 4 files, 229 insertions, 20 deletions. Full hash from `git rev-parse HEAD`.
