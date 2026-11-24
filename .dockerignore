@@ -1,0 +1,12 @@
+.git
+.claude
+.bsp
+.metals
+.bloop
+.idea
+.vscode
+.env
+.env.*
+**/target
+docs
+README.md

@@ -1,0 +1,32 @@
+# Build output
+/target/
+/project/target/
+/project/project/
+/modules/*/target/
+/tests/target/
+/tests/*/target/
+*.class
+
+# Generated or personal agent state (never committed)
+.claude/.last-test-run
+.claude/settings.local.json
+
+# IDE and tool state
+.bsp/
+.metals/
+.bloop/
+.idea/
+.vscode/
+*.iml
+.DS_Store
+
+# Local secrets and infrastructure state (never committed)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.tfstate
+*.tfstate.*
+*.tfplan
+.terraform/
