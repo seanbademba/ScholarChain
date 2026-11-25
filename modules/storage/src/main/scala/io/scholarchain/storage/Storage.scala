@@ -85,13 +85,23 @@ final class ObjectLoader(store: ObjectStore):
       source: ObjectSource,
       contentType: String
   ): StorageResult[StoredObject] =
+    putWithOutcome(key, payload, source, contentType).map(_._1)
+
+  private[storage] def putWithOutcome(
+      key: ObjectKey,
+      payload: Array[Byte],
+      source: ObjectSource,
+      contentType: String
+  ): StorageResult[(StoredObject, WriteOutcome)] =
     if source.dataset.isBlank || source.snapshot.isBlank || source.recordId.isBlank ||
       source.encoded.length > 1024 || contentType.isBlank
     then Storage.invalid("object-put", "invalid or oversized source reference or content type")
     else
       store
         .put(key, payload, source, contentType)
-        .map(_ => StoredObject(key, Storage.sha256(payload), payload.length, source))
+        .map(outcome =>
+          (StoredObject(key, Storage.sha256(payload), payload.length, source), outcome)
+        )
 
   def putRunManifest(zone: ObjectZone, manifest: RunManifest): StorageResult[StoredObject] =
     val json = Codec.write(manifest)

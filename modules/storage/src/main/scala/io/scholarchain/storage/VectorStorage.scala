@@ -24,6 +24,7 @@ enum VectorFilterField(val field: String):
   case Institution extends VectorFilterField("institutionId")
   case Community extends VectorFilterField("communityId")
   case DocumentType extends VectorFilterField("documentType")
+  case ModelVersion extends VectorFilterField("modelVersion")
   case StartYear extends VectorFilterField("windowStartYear")
   case EndYear extends VectorFilterField("windowEndYear")
 
