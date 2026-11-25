@@ -47,7 +47,7 @@ import software.amazon.awssdk.services.s3vectors.model.{
   VectorData
 }
 
-private object AwsCall:
+private[storage] object AwsCall:
   def apply[A](operation: String)(body: => StorageResult[A]): StorageResult[A] =
     try body
     catch

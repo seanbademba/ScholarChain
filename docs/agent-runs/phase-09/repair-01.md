@@ -1,0 +1,3 @@
+# Repair 01 — interrupted RAG integration
+
+The usage limit interrupted the first repair dispatch before it made changes. On resumption, the storage-side focused suite was already complete and its six passing results were preserved. The orchestrator sent the two known RAG compile defects back to the original RAG owner. Rag-engineer corrected literal newline syntax in `RuntimeEvidence.scala` and `RuntimePlanning.scala` and restored construction and verification of semantic filters. Its targeted format, compile, focused RAG and benchmark commands passed. Existing storage and RAG implementation work was retained.

@@ -1,0 +1,7 @@
+# Phase 9 gate
+
+**Decision:** APPROVED for the required local Phase 9 scope under the human architect's conditional authorization. On November 25, 2026, the human instructed: “Complete remaining integration, focused tests, full sbt check, independent review and evidence recording. Commit and push according to our established workflow if the required gates pass.” The orchestrator verified the condition before committing.
+
+**Observed evidence:** Six focused storage tests, seven focused RAG tests, seven benchmark queries, one bounded semantic integration test, and 469 passing tests in the full `sbt check`. Two opt-in tests were skipped. The independent reviewer returned `APPROVE` after all three blocking findings were resolved. The stop-hook freshness check, ownership checks, prompt schema JSON parse, and diff whitespace check passed. This phase used existing core and Spark contracts. Repairs were performed by the applicable artifact owners.
+
+**Scope and limitations:** Neptune, Bedrock, and S3 Vectors behavior was exercised through local fixtures or SDK stubs. Live execution and performance remain unverified. Ambiguous identity results retain source references and confidence but omit coauthor context because resolution abstains before graph lookup. The distinct Phase 8 requirement of live AWS ingestion of at least 10,000 vectors or an instructor-approved smaller corpus remains mandatory and pending. Phase 10 was not initiated.

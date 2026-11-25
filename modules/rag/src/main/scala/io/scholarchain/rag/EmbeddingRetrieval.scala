@@ -115,7 +115,8 @@ final case class SemanticHit(
 )
 
 /** Vector distances rank context. Graph APIs remain authoritative for quantitative graph facts. */
-final class SemanticRetrieval(vectors: VectorRead, objects: ObjectStore, embedder: BatchEmbedder):
+final class SemanticRetrieval(vectors: VectorRead, objects: ObjectStore, embedder: BatchEmbedder)
+    extends RuntimeSemantic:
   private val maxObjectBytes = 16 * 1024
 
   def search(
