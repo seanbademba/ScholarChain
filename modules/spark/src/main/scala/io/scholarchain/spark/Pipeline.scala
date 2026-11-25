@@ -77,7 +77,7 @@ final case class RunResult(
   */
 object Pipeline:
 
-  val CodeVersion = "scholarchain-spark/1.0.0-phase6"
+  val CodeVersion = "scholarchain-spark/1.1.0-phase7"
   val BridgeMethod = "participation-coefficient"
   val Stage = "spark-analytics"
 
@@ -153,6 +153,7 @@ object Pipeline:
       pairsIn <- SparkIo.inputFiles(in.hadoopRoot, C.coauthorPairs, in.hadoopToken)
       authIn <- SparkIo.inputFiles(in.erRoot, C.authorships, in.erToken)
       researchersIn <- SparkIo.inputFiles(in.erRoot, C.canonicalResearchers, in.erToken)
+      graphInputs <- GraphExport.inputs(in)
       snapshot = teamsIn._2.toList.sorted.mkString("+") match
         case "" => "unknown"
         case s => s
@@ -181,7 +182,8 @@ object Pipeline:
       teamsIn._1,
       pairsIn._1,
       authIn._1,
-      researchersIn._1
+      researchersIn._1,
+      graphInputs
     )
 
   private def execute(
@@ -194,7 +196,8 @@ object Pipeline:
       teamFiles: Vector[Path],
       pairFiles: Vector[Path],
       authFiles: Vector[Path],
-      researcherFiles: Vector[Path]
+      researcherFiles: Vector[Path],
+      graphInputs: GraphExport.Inputs
   ): RunResult =
     val sc = spark.sparkContext
     val runId = manifest.runId
@@ -617,7 +620,10 @@ object Pipeline:
             "firstCollaborationYear" -> e.firstCollaborationYear.toString,
             "lastCollaborationYear" -> e.lastCollaborationYear.toString,
             "coauthorEdgeId" -> e.edgeId,
-            "representativeWorkIds" -> e.representativeWorkIds.mkString("|")
+            "representativeWorkIds" -> e.representativeWorkIds.mkString("|"),
+            "representativeWorkIdsJson" -> ujson.write(
+              ujson.Arr.from(e.representativeWorkIds.map(ujson.Str(_)))
+            )
           )
           GraphEdge
             .create(
@@ -667,37 +673,28 @@ object Pipeline:
     // ---------------------------------------------------------------- run-level outputs
     val allEdges = graphEdgeParts.result()
     val allNodes = nodeIds.result()
-    val geRdd: RDD[(String, String)] =
+    val coauthorGraphEdges =
       if allEdges.isEmpty then sc.emptyRDD[(String, String)] else sc.union(allEdges)
+    val analyticsResearchers = if allNodes.isEmpty then sc.emptyRDD[String] else sc.union(allNodes)
+    val graph = GraphExport.build(
+      sc,
+      graphInputs,
+      teams,
+      authorships,
+      researchers,
+      analyticsResearchers,
+      snapshot,
+      manifest,
+      policy
+    )
+    val geRdd = coauthorGraphEdges.union(graph.edges.map(e => (e.edgeId, Codec.write(e))))
     val dGE = SparkIo
       .outputDir(out, C.graphEdges, token, None)
       .fold(e => throw new IllegalStateException(e), identity)
-    outputs += SparkIo.writeJsonl(dGE, geRdd).toString + " graph-edges " + dGE
-    val names = researchers.map(r => (r.researcherId, r.displayName))
-    val nodeRdd: RDD[(String, String)] =
-      (if allNodes.isEmpty then sc.emptyRDD[String] else sc.union(allNodes))
-        .distinct()
-        .map((_, ()))
-        .leftOuterJoin(names)
-        .map { case (id, (_, name)) =>
-          val label = name.filter(_.trim.nonEmpty).getOrElse(id)
-          val node = GraphNode(
-            id,
-            NodeClass.Researcher,
-            label,
-            SortedMap("displayName" -> label),
-            Provenance(
-              "canonical-researchers",
-              id,
-              snapshot,
-              runId,
-              codeVersion,
-              SchemaVersions.GraphNode.current
-            )
-          )
-          (id, Codec.write(node))
-        }
-        .persist(StorageLevel.MEMORY_AND_DISK)
+    val graphEdgeCount = SparkIo.writeJsonl(dGE, geRdd)
+    outputs += graphEdgeCount.toString + " graph-edges " + dGE
+    val nodeRdd =
+      graph.nodes.map(n => (n.nodeId, Codec.write(n))).persist(StorageLevel.MEMORY_AND_DISK)
     val badNodes = nodeRdd.map(_._2).filter(l => Codec.parse[GraphNode](l).isLeft).count()
     if badNodes > 0 then failures += s"$badNodes graph nodes fail core validation"
     val dGN = SparkIo
@@ -706,7 +703,8 @@ object Pipeline:
     val nodeCount = SparkIo.writeJsonl(dGN, nodeRdd)
     outputs += nodeCount.toString + " graph-nodes " + dGN
     counters("graphNodes") = nodeCount
-    counters("graphEdges") = geRdd.count()
+    counters("graphEdges") = graphEdgeCount
+    graph.release()
 
     // ---- temporal change summary between consecutive windows
     val slimList = slims.result()

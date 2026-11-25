@@ -203,26 +203,78 @@ class PipelineSuite extends munit.FunSuite:
     assertEquals(pe.columns.toList, DatasetContracts.coauthorEdgesAnalytics.fieldNames)
   }
 
-  test("graph nodes and edges validate and cover every researcher and edge") {
-    val (res, out) = runWorld(
-      Seq(W("1", y(2020), Seq("A", "B")), W("2", y(2020), Seq("B", "C"))),
-      List(W2020)
+  private def graphDir(out: Path, c: DatasetContract, res: RunResult): Path =
+    SparkIo.outputDir(out, c, res.token, None).toOption.get
+
+  test("graph exports resolve evidence and typed enrichment endpoints") {
+    val root = tmp()
+    val paperId = "1|appendix"
+    val in = writeWorld(
+      root,
+      Seq(W(paperId, y(2020), Seq("A", "B")), W("2", y(2020), Seq("B", "C"))),
+      enriched = true
     )
-    val nodes = readAll[GraphNode](
-      SparkIo.outputDir(out, DatasetContracts.graphNodes, tok(res), None).toOption.get
+    val out = root.resolve("out")
+    val res = Pipeline.run(spark, in, out, params(List(W2020)), "n1", "cfg").toOption.get
+    val nodes = readAll[GraphNode](graphDir(out, DatasetContracts.graphNodes, res))
+    val gedges = readAll[GraphEdge](graphDir(out, DatasetContracts.graphEdges, res))
+    val nodeById = nodes.map(n => n.nodeId -> n).toMap
+    val byType = gedges.groupBy(_.edgeType).withDefaultValue(Vector.empty)
+    def endpoints(c: EdgeClass) = byType(c).map(e => (e.fromId, e.toId)).toSet
+
+    assertEquals(nodeById.size, nodes.size)
+    assertEquals(
+      nodes.filter(_.nodeType == NodeClass.Researcher).map(_.nodeId).toSet,
+      Set("A", "B", "C").map(r)
     )
-    val gedges = readAll[GraphEdge](
-      SparkIo.outputDir(out, DatasetContracts.graphEdges, tok(res), None).toOption.get
+    assertEquals(nodeById(r("A")).label, "Person A")
+    assertEquals(nodeById(workId(paperId)).label, s"Paper $paperId")
+    assertEquals(nodeById(workId(paperId)).properties("publicationYear"), "2020")
+    assertEquals(nodeById(venueId).nodeType, NodeClass.Venue)
+    assertEquals(nodeById(institutionId).nodeType, NodeClass.Institution)
+    assertEquals(nodeById(topicId).nodeType, NodeClass.Topic)
+    assertEquals(
+      endpoints(EdgeClass.PublishedIn),
+      Set(workId(paperId) -> venueId, workId("2") -> venueId)
     )
-    assertEquals(nodes.map(_.nodeId).toSet, Set("A", "B", "C").map(r))
-    assertEquals(nodes.find(_.nodeId == r("A")).get.label, "Person A")
-    assertEquals(gedges.size, 2)
+    assertEquals(
+      endpoints(EdgeClass.HasTopic),
+      Set(workId(paperId) -> topicId, workId("2") -> topicId)
+    )
+    assertEquals(
+      endpoints(EdgeClass.AffiliatedWith),
+      Set("A", "B", "C").map(k => r(k) -> institutionId)
+    )
+    val authored = endpoints(EdgeClass.Authored)
+    assertEquals(authored.size, 4)
+    val evidenceByCoauthorId = edges(out, res, W2020)
+      .map(e => e.edgeId -> e.representativeWorkIds)
+      .toMap
+    assertEquals(byType(EdgeClass.CoauthoredWith).size, 2)
+    byType(EdgeClass.CoauthoredWith).foreach { e =>
+      assertEquals(e.windowStartYear, Some(2020))
+      val works = ujson.read(e.properties("representativeWorkIdsJson")).arr.map(_.str).toVector
+      assertEquals(works, evidenceByCoauthorId(e.properties("coauthorEdgeId")))
+      assertEquals(e.properties("representativeWorkIds"), works.mkString("|"))
+      works.foreach { wid =>
+        assertEquals(nodeById(wid).nodeType, NodeClass.Work)
+        assert(authored((e.fromId, wid)) && authored((e.toId, wid)))
+      }
+    }
+    assertEquals(byType(EdgeClass.ResolvesTo).size, 4)
+    assertEquals(byType(EdgeClass.DerivedFrom).size, 2)
+    assertEquals(byType(EdgeClass.SupportedBy).size, 4)
+    assert(gedges.forall(e => nodeById.contains(e.fromId) && nodeById.contains(e.toId)))
     assert(
-      gedges.forall(e => e.edgeType == EdgeClass.CoauthoredWith && e.windowStartYear.contains(2020))
+      (nodes.map(_.provenance) ++ gedges.map(_.provenance)).forall(p =>
+        p.runId == res.runId && p.codeVersion == Pipeline.CodeVersion
+      )
     )
-    val ids = nodes.map(_.nodeId).toSet
-    assert(gedges.forall(e => ids(e.fromId) && ids(e.toId)))
-    assert(nodes.forall(_.provenance.runId == res.runId))
+    assert(
+      metrics(out, tok(res), W2020).values.forall(m =>
+        m.maxTeamWorkIds.forall(w => authored((m.researcherId, w)))
+      )
+    )
   }
 
   test(
@@ -258,6 +310,16 @@ class PipelineSuite extends munit.FunSuite:
       assert(a.nonEmpty)
       assertEquals(a, b, c.name)
     }
+    List(
+      (DatasetContracts.graphNodes, SchemaVersions.GraphNode),
+      (DatasetContracts.graphEdges, SchemaVersions.GraphEdge)
+    ).foreach { (c, fam) =>
+      assertEquals(logical(graphDir(out1, c, r1), fam), logical(graphDir(out2, c, r2), fam), c.name)
+    }
+    val legacyWorks = readAll[GraphNode](graphDir(out1, DatasetContracts.graphNodes, r1))
+      .filter(_.nodeType == NodeClass.Work)
+    assertEquals(legacyWorks.map(_.nodeId).toSet, works.map(w => workId(w.id)).toSet)
+    assert(legacyWorks.forall(_.provenance.sourceDataset == DatasetContracts.publicationTeams.name))
     // the raw files differ (run IDs are in the provenance), the logical forms do not
     val raw1 = Files
       .readAllBytes(

@@ -24,6 +24,7 @@ object Versions {
   val slf4j = "2.0.20" // logging API (Compile, core only)
   val logback = "1.5.38" // logging implementation (Runtime, services only)
   val typesafeConfig = "1.4.10" // HOCON config loader (core)
+  val awsSdk = "2.55.6" // AWS SDK for Java v2 (storage adapters)
 
   // Provided by the cluster runtime (Scala 2.13 artifacts used through CrossVersion.for3Use2_13)
   val spark = "3.5.8" // EMR 7.14.0 ships Spark 3.5.8

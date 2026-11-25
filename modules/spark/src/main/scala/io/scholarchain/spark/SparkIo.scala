@@ -53,12 +53,13 @@ object SparkIo:
     base(root, DatasetContracts.runManifests).resolve(s"run=$token")
 
   /** Data files and snapshots of a dataset for one run token. Every run directory needs its
-    * `_SUCCESS`; at least one must exist.
+    * `_SUCCESS`; absent datasets are accepted only with `allowMissing`.
     */
   def inputFiles(
       root: Path,
       c: DatasetContract,
-      token: String
+      token: String,
+      allowMissing: Boolean = false
   ): Either[String, (Vector[Path], Set[String])] =
     def walk(dir: Path, keys: List[String]): Vector[Path] = keys match
       case Nil => Vector(dir)
@@ -68,7 +69,7 @@ object SparkIo:
       case k :: rest => listDirs(dir, s"$k=").flatMap(walk(_, rest))
     val b = base(root, c)
     val dirs = walk(b, c.partitionKeys)
-    if dirs.isEmpty then Left(s"no run=$token partition of ${c.name} under $b")
+    if dirs.isEmpty && !allowMissing then Left(s"no run=$token partition of ${c.name} under $b")
     else
       dirs.find(d => !Files.isRegularFile(d.resolve(Success))) match
         case Some(d) => Left(s"missing $Success in $d")

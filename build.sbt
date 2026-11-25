@@ -141,6 +141,11 @@ lazy val sparkAnalytics = (project in file("modules/spark"))
 lazy val storage = (project in file("modules/storage"))
   .dependsOn(core)
   .settings(commonSettings)
+  .settings(
+    libraryDependencies ++= Seq("s3", "dynamodb", "neptunedata", "s3vectors").map { service =>
+      "software.amazon.awssdk" % service % Versions.awsSdk
+    }
+  )
 
 lazy val rag = (project in file("modules/rag"))
   .dependsOn(core, storage)
