@@ -115,7 +115,8 @@ private[rag] final case class VerifiedSynthesis(
     attempts: Int = 0,
     inputTokens: Option[Long] = None,
     outputTokens: Option[Long] = None,
-    issue: Option[String] = None
+    issue: Option[String] = None,
+    verificationAttempted: Boolean = false
 )
 
 private[rag] object AnswerSynthesis:
@@ -173,7 +174,12 @@ private[rag] object AnswerSynthesis:
             parse(answer.json) match
               case Some(claims) =>
                 val checked = verify(claims, facts)
-                checked.copy(attempts = attempt, inputTokens = updatedIn, outputTokens = updatedOut)
+                checked.copy(
+                  attempts = attempt,
+                  inputTokens = updatedIn,
+                  outputTokens = updatedOut,
+                  verificationAttempted = true
+                )
               case None if attempt < maxAttempts => invoke(attempt + 1, updatedIn, updatedOut)
               case None =>
                 VerifiedSynthesis(

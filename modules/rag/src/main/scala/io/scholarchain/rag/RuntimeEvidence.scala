@@ -26,25 +26,34 @@ private[rag] final class CollaborationEvidence(
 
   def lookup(
       plan: CollaborationPlan,
-      people: Vector[CanonicalResearcher]
+      people: Vector[CanonicalResearcher],
+      record: WorkflowStage => Unit
   ): StorageResult[RetrievedFacts] =
     val query = plan.query
     val window = query.graphWindow.getOrElse(snapshot.window)
     val records = snapshot.metrics.filter(inWindow(_, window))
     val ids = people.map(_.researcherId)
+    def traced(stage: WorkflowStage)(lookupResult: => StorageResult[RetrievedFacts]) =
+      record(stage)
+      lookupResult
     val result = query.operation match
-      case RankResearchers => ranking(records, query.metric, query.topK)
-      case BridgeAnalysis if ids.isEmpty => ranking(records, Some(BridgeScore), query.topK)
-      case DirectCollaboration => direct(ids, window, query.topK)
-      case ShortestPath => shortest(ids, window)
-      case TemporalTrend => temporal(records, ids, plan.comparisonWindow, query.metric)
+      case RankResearchers =>
+        traced(WorkflowStage.Metrics)(ranking(records, query.metric, query.topK))
+      case BridgeAnalysis if ids.isEmpty =>
+        traced(WorkflowStage.Metrics)(ranking(records, Some(BridgeScore), query.topK))
+      case DirectCollaboration => traced(WorkflowStage.Direct)(direct(ids, window, query.topK))
+      case ShortestPath => traced(WorkflowStage.Path)(shortest(ids, window))
+      case TemporalTrend =>
+        traced(WorkflowStage.Temporal)(temporal(records, ids, plan.comparisonWindow, query.metric))
       case EvidenceLookup => Right(RetrievedFacts())
-      case _ => metrics(records, ids, query.metric, query.operation == CommunityMembership)
+      case CommunityMembership =>
+        traced(WorkflowStage.Community)(metrics(records, ids, query.metric, true))
+      case _ => traced(WorkflowStage.Metrics)(metrics(records, ids, query.metric, false))
     result.flatMap { exact =>
       val allowSemantic = query.operation == EvidenceLookup || exact.facts.nonEmpty
       if !allowSemantic || plan.semanticIndex.isEmpty then Right(exact)
       else
-        semanticFacts(plan, ids) match
+        semanticFacts(plan, ids, record) match
           case Right(rows) if rows.nonEmpty => Right(exact.copy(facts = exact.facts ++ rows))
           case _ =>
             Right(
@@ -394,7 +403,8 @@ private[rag] final class CollaborationEvidence(
 
   private def semanticFacts(
       plan: CollaborationPlan,
-      ids: Vector[String]
+      ids: Vector[String],
+      record: WorkflowStage => Unit
   ): StorageResult[Vector[CertifiedFact]] =
     val sourceFilters =
       Option.when(ids.size == 1)(ids.head).map(VectorFilterField.Researcher -> _).toMap
@@ -411,6 +421,7 @@ private[rag] final class CollaborationEvidence(
     else
       (semantic, plan.semanticIndex) match
         case (Some(context), Some(index)) =>
+          record(WorkflowStage.Semantic)
           context
             .search(index, plan.query.queryText, math.min(3, plan.query.topK), filters)
             .flatMap { hits =>

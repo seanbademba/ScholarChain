@@ -41,3 +41,27 @@ Local validation uses the separately labeled `EmbeddingBatchSuite` fixture provi
 `RuntimeSnapshotLoader` reads completed local Spark and ER JSONL exports and checks that the Spark manifest references the exact ER manifest digest. Supply the requested default window and up to seven comparison windows. Each window requires matching metric, coauthor-edge and community partitions. The loader checks community sizes and cross-community degrees against recorded memberships and edges. Up to eight neighboring communities are ranked by cross-community edge count with a stable ID tie-breaker. Snapshot scope is global because these exports carry no topic, venue or institution restriction.
 
 `storage/testOnly *RuntimeStorageSuite` uses only request/response stubs and temporary local fixture files. Live Neptune execution remains unverified.
+
+## Phase 10 service storage
+
+`AwsServiceStateStore` uses a separate DynamoDB table with a string partition key named `id`.
+The item stores numeric `revision`, a bounded JSON string `payload`, and optional
+`workShard` and `dueEpochMillis`. Configure the named sparse GSI with string partition
+key `workShard`, numeric sort key `dueEpochMillis`, and `ALL` projection. The bounded
+worker queue queries the `due-v1` shard and does not scan. GSI visibility is eventual and
+only identifies candidates. A strong base-table read and revision-conditioned replacement
+fence every claim, update, and completion. Conditional races return false. An ambiguous
+timeout grants no lease, so normal deadline recovery remains necessary. The index is
+sized for a bounded course queue. Configure encryption and restrict clients to the
+required `GetItem`, `PutItem`, and `Query` permissions on the table/index.
+
+`AwsServiceGraphRead` accepts a read-only Neptune client and the selected graph run.
+Node reads return typed metadata and provenance. Window metrics stay in the analytics
+workflow. Bounded neighborhoods return one shortest witness per terminal edge, break ties
+with the endpoint ID, and page in edge-ID order. Coauthorship is logically undirected.
+Other edge classes honor incoming and outgoing orientation throughout the path. Nodes
+and edges must all belong to the selected run. The depth limit is 3, the page limit is
+200, and requests are bounded by Neptune server and SDK timeouts. See the
+[Neptune openCypher support and restrictions](https://docs.aws.amazon.com/neptune/latest/userguide/feature-opencypher-compliance.html)
+and [Neptune list-comprehension rewrites](https://docs.aws.amazon.com/neptune/latest/userguide/migration-opencypher-rewrites.html).
+`storage/testOnly *ServiceStorageSuite` exercises only request and response stubs.

@@ -156,6 +156,7 @@ lazy val services = (project in file("modules/services"))
   .dependsOn(core, storage, rag)
   .settings(commonSettings, assemblySettings)
   .settings(
+    assembly / mainClass := Some("io.scholarchain.services.ServiceMain"),
     libraryDependencies += "ch.qos.logback" % "logback-classic" % Versions.logback % Runtime
   )
 

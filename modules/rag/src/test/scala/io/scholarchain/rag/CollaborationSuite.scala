@@ -33,6 +33,10 @@ final class CollaborationSuite extends munit.FunSuite:
     assertEquals(state.model.calls, 0)
     assertEquals(state.graph.calls, 0)
     assertEquals(state.audit("resolvedResearcherIds").arr.size, 0)
+    assertEquals(
+      state.audit("stages").arr.map(_.str).toVector,
+      Vector("QUERY_PLAN", "IDENTITY_RESOLUTION", "EVIDENCE_BUNDLE", "AUDIT")
+    )
   }
 
   test("caller scope is never silently removed from an exact graph request") {
@@ -85,6 +89,17 @@ final class CollaborationSuite extends munit.FunSuite:
     assert(result.answer.answerText.contains("valid structured answer"))
     assertEquals(state.audit("synthesisAttempts").num, 2.0)
     assertEquals(state.audit("inputTokens").num, 20.0)
+    assertEquals(
+      state.audit("stages").arr.map(_.str).toVector,
+      Vector(
+        "QUERY_PLAN",
+        "IDENTITY_RESOLUTION",
+        "METRIC_RETRIEVAL",
+        "EVIDENCE_BUNDLE",
+        "SYNTHESIS",
+        "AUDIT"
+      )
+    )
   }
 
   test("empty model citation and wrong known citation do not verify a graph claim") {
@@ -188,6 +203,18 @@ final class CollaborationBenchmarkSuite extends munit.FunSuite:
     assert(result.answer.claims.head.text.contains("does not establish graph facts"))
     assertEquals(result.evidence.items.map(_.evidenceType), Vector(EvidenceType.TextChunk))
     assert(result.evidence.items.head.sourceUri.startsWith("s3-object:"))
+    assertEquals(
+      state.audit("stages").arr.map(_.str).toVector,
+      Vector(
+        "QUERY_PLAN",
+        "IDENTITY_RESOLUTION",
+        "SEMANTIC_RETRIEVAL",
+        "EVIDENCE_BUNDLE",
+        "SYNTHESIS",
+        "CLAIM_VERIFICATION",
+        "AUDIT"
+      )
+    )
   }
 
   test("time-scoped semantic requests filter exact windows and reject mismatched evidence") {

@@ -21,6 +21,20 @@ final case class CollaborationResult(
     answer: AnswerResponse
 )
 
+private[rag] enum WorkflowStage(val wire: String):
+  case Plan extends WorkflowStage("QUERY_PLAN")
+  case Identity extends WorkflowStage("IDENTITY_RESOLUTION")
+  case Metrics extends WorkflowStage("METRIC_RETRIEVAL")
+  case Direct extends WorkflowStage("DIRECT_COLLABORATION")
+  case Path extends WorkflowStage("SHORTEST_PATH")
+  case Temporal extends WorkflowStage("TEMPORAL_COMPARISON")
+  case Community extends WorkflowStage("COMMUNITY_RETRIEVAL")
+  case Semantic extends WorkflowStage("SEMANTIC_RETRIEVAL")
+  case Bundle extends WorkflowStage("EVIDENCE_BUNDLE")
+  case Synthesis extends WorkflowStage("SYNTHESIS")
+  case Verification extends WorkflowStage("CLAIM_VERIFICATION")
+  case Audit extends WorkflowStage("AUDIT")
+
 /** Phase 9 query execution for one verified graph snapshot. Service transport is a separate
   * concern.
   */
@@ -43,24 +57,42 @@ final class CollaborationWorkflow(
       !modelIdentifier.matches(model.modelId)
     then RuntimeBounds.invalid("invalid runtime request identity, model, or timestamp")
     else
+      val stages = Vector.newBuilder[WorkflowStage]
+      def record(stage: WorkflowStage): Unit =
+        stages.addOne(stage)
+        ()
       for
         _ <- validateSnapshot()
-        plan <- CollaborationPlanner.parse(request.question, snapshot.window)
-        selection = ResearcherResolver.identify(plan.query.researcherNames, snapshot.researchers)
+        plan <- {
+          record(WorkflowStage.Plan)
+          CollaborationPlanner.parse(request.question, snapshot.window)
+        }
+        selection = {
+          record(WorkflowStage.Identity)
+          ResearcherResolver.identify(plan.query.researcherNames, snapshot.researchers)
+        }
         effectivePlan = plan.copy(query =
           plan.query.copy(researcherIds = selection.people.map(_.researcherId))
         )
         retrieved = selection.abstention.orElse(scopeIssue(effectivePlan)) match
           case Some(reason) => RetrievedFacts(missing = Some(reason))
           case None =>
-            evidence.lookup(effectivePlan, selection.people) match
+            evidence.lookup(effectivePlan, selection.people, record) match
               case Right(found) => found
               case Left(_) =>
                 RetrievedFacts(missing = Some("The bounded evidence lookup could not be verified."))
         facts =
           if retrieved.facts.isEmpty then Vector.empty
           else (retrieved.facts ++ evidence.identityFacts(selection.people)).distinctBy(_.id)
-        result <- finish(request, effectivePlan, selection.candidates, retrieved, facts, started)
+        result <- finish(
+          request,
+          effectivePlan,
+          selection.candidates,
+          retrieved,
+          facts,
+          stages.result(),
+          started
+        )
       yield result
 
   private def scopeIssue(plan: CollaborationPlan): Option[String] =
@@ -113,6 +145,7 @@ final class CollaborationWorkflow(
       candidates: Vector[IdentityCandidate],
       retrieved: RetrievedFacts,
       verifiedFacts: Vector[CertifiedFact],
+      retrievalStages: Vector[WorkflowStage],
       started: Long
   ): StorageResult[CollaborationResult] =
     val allItems = verifiedFacts.flatMap(_.evidence)
@@ -127,6 +160,11 @@ final class CollaborationWorkflow(
     val synthesis = if usable && verifiedFacts.nonEmpty then
       AnswerSynthesis.run(plan.query.operation, verifiedFacts, model)
     else VerifiedSynthesis()
+    val stages = (retrievalStages :+ WorkflowStage.Bundle) ++
+      Option.when(synthesis.attempts > 0)(WorkflowStage.Synthesis) ++
+      Option.when(synthesis.verificationAttempted)(
+        WorkflowStage.Verification
+      ) :+ WorkflowStage.Audit
     val clarification = issue.orElse(synthesis.issue)
     val runs = (snapshot.runId +: chosenItems.map(_.provenance.runId)).distinct.sorted
     val enriched = candidateContext(candidates, chosenItems)
@@ -145,7 +183,7 @@ final class CollaborationWorkflow(
           StorageFailure(FailureKind.Invalid, "collaboration-evidence", "invalid assembled bundle")
         )
       answer <- buildAnswer(request, bundle, synthesis.claims, clarification)
-      _ <- persist(request, plan, bundle, answer, synthesis, started)
+      _ <- persist(request, plan, bundle, answer, synthesis, stages, started)
     yield CollaborationResult(plan, enriched, bundle, answer)
 
   private def candidateContext(
@@ -215,6 +253,7 @@ final class CollaborationWorkflow(
       bundle: EvidenceBundle,
       answer: AnswerResponse,
       synthesis: VerifiedSynthesis,
+      stages: Vector[WorkflowStage],
       started: Long
   ): StorageResult[Unit] =
     val exact = plan.query
@@ -246,6 +285,7 @@ final class CollaborationWorkflow(
       "schemaVersion" -> 1,
       "queryHash" -> SemanticText.hash(request.question),
       "plan" -> storedPlan,
+      "stages" -> ujson.Arr.from(stages.map(_.wire)),
       "resolvedResearcherIds" -> ujson.Arr.from(exact.researcherIds),
       "graphRunId" -> snapshot.runId,
       "bundleId" -> bundle.bundleId,
