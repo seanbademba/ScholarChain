@@ -1,0 +1,16 @@
+# Bounded AWS Emulator assessment
+
+Scope: AWS's official AWS Emulator, release `v1.0.620` and its published fidelity data scored November 25, 2026. The orchestrator compared the release's published operation outcomes and evaluation manifest with ScholarChain's current SDK calls. This was a static compatibility assessment. The macOS/arm64 host had no Docker, Podman, Colima, Lima, OrbStack command, AWS CLI, or AWS Emulator command on PATH. The official emulator requires Docker on macOS. No emulator process, credentials, or actual AWS operation ran.
+
+| Service | Relevant ScholarChain path | Assessment |
+|---|---|---|
+| Ordinary S3 | Conditional `PutObject`, `HeadObject`, and `GetObject` for hashed artifacts and source text | Candidate for a bounded loopback smoke. All three operations have manufacturer-published passing steps. The exact conditional replay and checksum workflow still needs an emulator run. |
+| DynamoDB | `PutItem`, strongly consistent `GetItem`, `Query` against sparse due GSI | Candidate for bounded CAS and durable state tests. The official report shows both passes and mismatches for these operations, including 39 mismatched `Query` steps among rows with step-level details. Verify exact condition expressions, result ordering and sparse-index semantics locally before relying on the emulator. |
+| S3 Vectors | Bucket/index operations, `PutVectors`, filtered `QueryVectors` | Candidate for a small synthetic vector fixture. The report has passing write and query steps, with some metadata/control mismatches. This supplies no real embedding quality, 10,000-vector ingestion, latency, or AWS cost evidence. |
+| Neptune Data | `ExecuteOpenCypherQuery`, `StartLoaderJob`, `GetLoaderJobStatus` | Some parameterized openCypher behavior passes, but the report shows a loader-state check failure and a live-cluster round-trip mismatch. Exact ScholarChain loader, path and traversal templates remain unverified. Keep typed request/response fixtures and require real Neptune proof for grading. |
+| Bedrock Runtime | Titan `InvokeModel` and `Converse` | Modeled responses can help test request/error handling. Published fidelity is mixed. Genuine model inference, quality, quotas and usage remain live-only for the course gates. |
+| EMR/ECS/SQS/Step Functions and elasticity | Future deployment and experiments | AWS documents modeled control APIs and varying fidelity. The required real Hadoop/Spark cluster execution, ECS deployment, IAM/network behavior, autoscaling, and cost evidence remain outside this assessment. |
+
+A bounded future local test would explicitly override endpoints to loopback, use only emulator-provided test credentials, and exercise one S3 replay, one DynamoDB conflicting claim and GSI due read, and one synthetic vector query. Keep it opt-in and isolated. No bonus eligibility or award was verified in the original README or the inspected phase archive.
+
+Sources: [AWS setup](https://docs.aws.amazon.com/emulator/latest/userguide/setting-up.html), [AWS project compatibility checklist](https://docs.aws.amazon.com/emulator/latest/userguide/check-project.html), [official release and scores](https://github.com/aws/aws-emulator/releases/tag/v1.0.620), [official tests](https://github.com/aws/aws-emulator-evaluation-suite).

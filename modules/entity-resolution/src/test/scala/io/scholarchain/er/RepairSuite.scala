@@ -294,6 +294,22 @@ class RepairSuite extends munit.FunSuite:
     )
   }
 
+  test("gold evaluation rejects duplicate candidate IDs before counting any labels") {
+    val header = "candidate_id,human_label\n"
+    val first = "synthetic-candidate,match\n"
+    for label <- Vector("match", "non-match", "unsure", "") do
+      val csv = s"$header$first synthetic-candidate ,$label\n"
+      val error = intercept[Evaluation.InvalidGoldLabels] {
+        Evaluation.gold(csv, Map.empty, Map.empty)
+      }
+      assertEquals(error.getMessage, "duplicate candidate_id in gold labels at data row 2")
+
+    val duplicate = header + first + first
+    intercept[Evaluation.InvalidGoldLabels] {
+      Evaluation.evaluate(res.inputs, res.policy, OfflineAbstainAdjudicator, Some(duplicate))
+    }
+  }
+
   test("gold metrics from a labeled queue file (SYNTHETIC labels), split by hash, weights frozen") {
     val text = scala.io.Source.fromResource("synthetic-labeled-queue.csv").mkString
     // The CSV reader keeps quoted commas and skips the comment lines.

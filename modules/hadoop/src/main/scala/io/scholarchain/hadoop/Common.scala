@@ -22,6 +22,7 @@ object HadoopVersion:
 object Ctr:
   val Group = "ScholarChain"
   val Input = "input_records"
+  val RawOrcid = "raw_orcid_records"
   val Normalized = "normalized_records"
   val Accepted = "accepted_records"
   val Rejected = "rejected_records"

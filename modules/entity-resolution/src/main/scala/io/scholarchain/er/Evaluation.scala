@@ -519,16 +519,26 @@ object Evaluation:
   private def isDev(candidateId: String): Boolean =
     Integer.parseInt(stableKey(candidateId).take(2), 16) % SplitBuckets < DevBuckets
 
-  def gold(
-      csvText: String,
-      production: Map[String, Decided],
-      heldOut: Map[String, Decided]
-  ): GoldResult =
+  private[er] final class InvalidGoldLabels(message: String)
+      extends IllegalArgumentException(message)
+
+  private case class GoldLabels(labeled: Vector[(String, Boolean)], skipped: Int)
+
+  private def parseGoldLabels(csvText: String): GoldLabels =
     val rows = parseCsv(csvText)
     val header = rows.headOption.map(_.map(_.trim.toLowerCase)).getOrElse(Vector.empty)
     val idCol = header.indexOf("candidate_id")
     val labelCol = header.indexOf("human_label")
     val body = if idCol < 0 || labelCol < 0 then Vector.empty else rows.tail
+    val seen = scala.collection.mutable.HashSet.empty[String]
+    body.iterator.zipWithIndex.foreach { (row, index) =>
+      row.lift(idCol).map(_.trim).filter(_.nonEmpty).foreach { id =>
+        if !seen.add(id) then
+          throw new InvalidGoldLabels(
+            s"duplicate candidate_id in gold labels at data row ${index + 1}"
+          )
+      }
+    }
     val labeled = body.flatMap { r =>
       if r.size <= math.max(idCol, labelCol) then None
       else
@@ -537,7 +547,21 @@ object Evaluation:
           case "non-match" => Some((r(idCol).trim, false))
           case _ => None
     }
-    val skipped = body.size - labeled.size
+    GoldLabels(labeled, body.size - labeled.size)
+
+  def gold(
+      csvText: String,
+      production: Map[String, Decided],
+      heldOut: Map[String, Decided]
+  ): GoldResult =
+    summarizeGold(parseGoldLabels(csvText), production, heldOut)
+
+  private def summarizeGold(
+      labels: GoldLabels,
+      production: Map[String, Decided],
+      heldOut: Map[String, Decided]
+  ): GoldResult =
+    val GoldLabels(labeled, skipped) = labels
     val known = labeled.filter((id, _) => production.contains(id) || heldOut.contains(id))
     val unknown = labeled.size - known.size
     def conf(items: Vector[(String, Boolean)], by: Map[String, Decided]) =
@@ -593,6 +617,7 @@ object Evaluation:
       adjudicator: Adjudicator,
       goldCsv: Option[String] = None
   ): Result =
+    val goldLabels = goldCsv.map(parseGoldLabels)
     val silver = silverPairs(inputs)
     val masked = Resolver.decideAll(inputs, policy, adjudicator, useOrcid = false)
     val visible = Resolver.decideAll(inputs, policy, adjudicator, useOrcid = true)
@@ -647,7 +672,7 @@ object Evaluation:
 
     val queue = buildQueue(inputs, silver, maskedBy, visibleBy)
     val strata = queue.groupBy(_.stratum).toVector.map((k, v) => k -> v.size).sortBy(_._1)
-    val goldRes = goldCsv.map(gold(_, visibleBy, maskedBy))
+    val goldRes = goldLabels.map(summarizeGold(_, visibleBy, maskedBy))
 
     val sections = Vector(
       s"# Entity-resolution evaluation (policy ${policy.version}, policy file ${policy.policyFileVersion})",

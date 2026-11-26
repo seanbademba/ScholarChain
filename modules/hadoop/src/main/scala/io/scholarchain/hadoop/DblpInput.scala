@@ -42,6 +42,7 @@ object DblpInput:
     "www",
     "data"
   )
+  val MaxNameChars: Int = RecordTypes.iterator.map(_.length).max
   val HeadBytes = 2000
 
 final class DblpRecordReader extends RecordReader[LongWritable, Text]:
@@ -100,11 +101,13 @@ final class DblpRecordReader extends RecordReader[LongWritable, Text]:
         else
           val name = new StringBuilder
           var c = read()
+          var tooLong = false
           while c >= 0 && isNameChar(c) do
-            name.append(c.toChar)
+            if name.length < DblpInput.MaxNameChars then name.append(c.toChar)
+            else tooLong = true
             c = read()
           if c == '<' then unread(c)
-          val isRecord = DblpInput.RecordTypes.contains(name.toString) &&
+          val isRecord = !tooLong && DblpInput.RecordTypes.contains(name.toString) &&
             (c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '>' || c == '/')
           if isRecord then
             readRecord(p, name.toString, c)

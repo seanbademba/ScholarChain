@@ -21,6 +21,13 @@ final case class CollaborationResult(
     answer: AnswerResponse
 )
 
+object RuntimeAuditKeys:
+  val bundleKeyVersion = 2
+
+  /** Bundle IDs remain stable across attempts, while each attempt retains its own evidence. */
+  def evidenceBundle(bundleId: String, attemptId: String): TableKey =
+    TableKey(bundleId, s"attempt#$attemptId")
+
 private[rag] enum WorkflowStage(val wire: String):
   case Plan extends WorkflowStage("QUERY_PLAN")
   case Identity extends WorkflowStage("IDENTITY_RESOLUTION")
@@ -289,6 +296,7 @@ final class CollaborationWorkflow(
       "resolvedResearcherIds" -> ujson.Arr.from(exact.researcherIds),
       "graphRunId" -> snapshot.runId,
       "bundleId" -> bundle.bundleId,
+      "bundleKeyVersion" -> RuntimeAuditKeys.bundleKeyVersion,
       "evidenceIds" -> ujson.Arr.from(bundle.items.map(_.evidenceId)),
       "metricVersions" -> ujson.Arr.from(
         snapshot.metrics.iterator
@@ -319,7 +327,10 @@ final class CollaborationWorkflow(
     for
       _ <- persistence.put(
         OperationalTable.EvidenceBundle,
-        OperationalRecord(TableKey.evidenceBundle(bundle.bundleId), Codec.write(bundle))
+        OperationalRecord(
+          RuntimeAuditKeys.evidenceBundle(bundle.bundleId, request.attemptId),
+          Codec.write(bundle)
+        )
       )
       _ <- persistence.put(
         OperationalTable.QuerySession,

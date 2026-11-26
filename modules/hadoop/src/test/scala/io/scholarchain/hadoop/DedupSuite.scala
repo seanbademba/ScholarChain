@@ -86,6 +86,20 @@ class DedupSuite extends munit.FunSuite:
     assertEquals(rejects(Seq(o)).map(_.reasonCode), Vector(Reason.DuplicateKey))
   }
 
+  test("dedup streams repeated values and fails closed on excessive distinct variants") {
+    val w = work("a/1", "T", List("A One"))
+    val key = routeKey(w)
+    val value = Codec.write(w)
+    val repeated = DedupProcessor.reduceStream(key, Iterator.fill(100000)(value), Params)
+    assertEquals(repeated.tally.get(Ctr.Duplicate), 99999L)
+    assertEquals(works(Seq(repeated)).size, 1)
+    val error = intercept[IllegalStateException] {
+      val variants = Iterator.range(0, DedupProcessor.MaxDedupVariants + 1).map(_.toString)
+      DedupProcessor.reduceStream(key, variants, Params)
+    }
+    assert(error.getMessage.contains("dedup variation limit"))
+  }
+
   test("differing copies are a conflict: the smallest JSON wins whatever the arrival order") {
     val a = work("a/1", "Alpha", List("A One"))
     val b = work("a/1", "Beta", List("A One", "B Two"))

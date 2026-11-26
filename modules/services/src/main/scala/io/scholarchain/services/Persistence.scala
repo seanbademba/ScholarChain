@@ -8,7 +8,7 @@ import io.scholarchain.core.{
   EvidenceType,
   ResearcherMetrics
 }
-import io.scholarchain.rag.{CollaborationRequest, CollaborationResult}
+import io.scholarchain.rag.{CollaborationRequest, CollaborationResult, RuntimeAuditKeys}
 import io.scholarchain.storage.*
 
 import java.nio.ByteBuffer
@@ -206,10 +206,11 @@ private[services] final class JobRepository(
         .flatMap(_.toRight(ApiError.missing))
       audit <- Try(ujson.read(record.json)).toEither.left.map(_ => ApiError.downstream)
       finished <- found.job.finished.toRight(ApiError.downstream)
+      bundleKey <- explainBundleKey(audit, finished.answer.evidenceBundleId, found.job.attemptId)
       bundleRecord <- operational
         .get(
           OperationalTable.EvidenceBundle,
-          TableKey.evidenceBundle(finished.answer.evidenceBundleId)
+          bundleKey
         )
         .left
         .map(ApiError.backend)
@@ -248,6 +249,19 @@ private[services] final class JobRepository(
         result
       }.toEither.left.map(_ => ApiError.downstream)
     yield explained
+
+  private def explainBundleKey(
+      audit: ujson.Value,
+      bundleId: String,
+      attemptId: String
+  ): ApiResult[TableKey] =
+    audit.objOpt.toRight(ApiError.downstream).flatMap { fields =>
+      fields.get("bundleKeyVersion") match
+        case None => Right(TableKey.evidenceBundle(bundleId))
+        case Some(ujson.Num(version)) if version == RuntimeAuditKeys.bundleKeyVersion =>
+          Right(RuntimeAuditKeys.evidenceBundle(bundleId, attemptId))
+        case _ => Left(ApiError.downstream)
+    }
 
   private def canonicalEvidence(item: EvidenceItem): String =
     val value = ujson.read(Codec.write(item))

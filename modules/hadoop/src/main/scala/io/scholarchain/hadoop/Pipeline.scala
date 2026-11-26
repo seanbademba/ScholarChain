@@ -131,7 +131,17 @@ object Pipeline:
         a.maxRecordBytes
       )
       reducers = a.reducers.getOrElse(math.max(1, pc.parallelism))
-      result <- execute(hconf, root, a, manifest, token, params, reducers, afterJob)
+      result <- execute(
+        hconf,
+        root,
+        a,
+        manifest,
+        token,
+        params,
+        reducers,
+        pc.maxInputRecords,
+        afterJob
+      )
     yield result
 
   private def collectInputs(a: PipelineArgs): List[(String, String)] =
@@ -172,6 +182,7 @@ object Pipeline:
       token: String,
       p: JobParams,
       reducers: Int,
+      maxInputRecords: Long,
       afterJob: String => Option[String]
   ): Either[String, PipelineResult] =
     val rootPath = new Path(root)
@@ -183,6 +194,7 @@ object Pipeline:
     val jobs = mutable.ListBuffer.empty[(String, Map[String, Long])]
     val files = mutable.LinkedHashMap.empty[String, List[String]]
     var runStats = StatsPart()
+    var rawRecords = 0L
 
     def recordFiles(promoted: List[Path]): Unit =
       promoted.foreach { f =>
@@ -204,14 +216,29 @@ object Pipeline:
           .asScala
           .map(c => c.getName -> c.getValue)
           .toMap
-        jobs += ((name, counters))
-        // O(reducers): one small stats file per reducer task, never the datasets
-        runStats = runStats.merge(readStats(fs, out))
-        recordFiles(promoteParts(fs, out, rootPath))
-        afterJob(name).toLeft(())
+        val incoming = name match
+          case "normalize" => counters.getOrElse(Ctr.Input, 0L)
+          case "blocking" => counters.getOrElse(Ctr.RawOrcid, 0L)
+          case _ => 0L
+        if incoming > maxInputRecords - rawRecords then
+          fs.delete(staging, true)
+          clearStaleRun(fs, rootPath, token)
+          Left(
+            s"raw input exceeds pipeline.max-input-records limit of $maxInputRecords during $name"
+          )
+        else
+          rawRecords += incoming
+          jobs += ((name, counters))
+          // O(reducers): one small stats file per reducer task, never the datasets
+          runStats = runStats.merge(readStats(fs, out))
+          recordFiles(promoteParts(fs, out, rootPath))
+          afterJob(name).toLeft(())
 
     val r = for
-      _ <- stage("normalize", "j1", job => configureNormalize(job, a))
+      _ <-
+        if List(a.dblp, a.crossref, a.openAlexWorks, a.openAlexAuthors).exists(_.isDefined) then
+          stage("normalize", "j1", job => configureNormalize(job, a))
+        else Right(())
       teams = glob(rootPath, DatasetContracts.publicationTeams, p, token)
       _ <-
         if fs.globStatus(teams).nonEmpty then

@@ -1,0 +1,5 @@
+# Repair 03 — immutable evidence per durable job attempt
+
+The independent review found that a previous attempt could persist an evidence bundle then lose its lease before finalizing. The next attempt could produce the same public IDs with a different semantic score and conflict on the old immutable key. Rag-engineer introduced an attempt-specific storage key and the additive audit marker `bundleKeyVersion: 2`. The public bundle and evidence IDs remain stable, and different content written to the same attempt still conflicts.
+
+Service-engineer wired the explain path to the winning job's attempt. Audits without the version marker retain the legacy lookup. Invalid or unknown versions fail closed. The service work was visible in the testable diff when the usage limit interrupted the agent before a final report. Focused RAG and service fixtures exercise same-public-ID attempts and winning-attempt score retrieval. The first RAG fixture compile attempt found a `Validated` unwrapping mismatch, corrected by rag-engineer. See `test-report.md` for actual command outcomes.

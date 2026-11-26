@@ -112,6 +112,45 @@ final class CollaborationSuite extends munit.FunSuite:
     assertEquals(state.audit("verification").arr.head("status").str, "unsupported")
   }
 
+  test("durable retries retain the evidence score from each immutable attempt") {
+    val state = new Harness()
+    val question = "Find paper abstracts about distributed systems"
+    val first = CollaborationRequest("fixture-query", "first-attempt", question, started)
+    val second = first.copy(attemptId = "second-attempt")
+    val initial = success(state.workflow.run(first))
+    state.semantic.distance = 0.25
+    val retried = success(state.workflow.run(second))
+
+    assertEquals(initial.evidence.bundleId, retried.evidence.bundleId)
+    assertEquals(initial.evidence.items.map(_.evidenceId), retried.evidence.items.map(_.evidenceId))
+
+    def persistedScore(attempt: CollaborationRequest): Double =
+      val audit = ujson.read(
+        state
+          .records(
+            (
+              OperationalTable.QuerySession,
+              TableKey.querySession(attempt.queryId, s"runtime-v1-${attempt.attemptId}")
+            )
+          )
+          .json
+      )
+      assertEquals(audit("bundleKeyVersion").num, RuntimeAuditKeys.bundleKeyVersion.toDouble)
+      val key = RuntimeAuditKeys.evidenceBundle(audit("bundleId").str, attempt.attemptId)
+      Codec
+        .parse[EvidenceBundle](state.records(OperationalTable.EvidenceBundle -> key).json)
+        .fold(errors => fail(s"Invalid persisted evidence bundle: $errors"), identity)
+        .items
+        .head
+        .score
+
+    assertEquals(persistedScore(first), 0.05)
+    assertEquals(persistedScore(second), 0.25)
+    state.semantic.distance = 0.5
+    assertEquals(state.workflow.run(second).left.toOption.map(_.kind), Some(FailureKind.Conflict))
+    assertEquals(persistedScore(second), 0.25)
+  }
+
 final class CollaborationBenchmarkSuite extends munit.FunSuite:
   import CollaborationFixtures.*
 
@@ -422,6 +461,7 @@ private object CollaborationFixtures:
 
   final class FixtureSemantic extends RuntimeSemantic:
     var calls = 0
+    var distance = 0.05
     var reportedWindow: Option[GraphWindow] = None
     var lastFilters = Map.empty[VectorFilterField, String]
     def search(
@@ -450,7 +490,7 @@ private object CollaborationFixtures:
         Vector(
           SemanticHit(
             Embedding(data, Vector.empty).key,
-            0.05,
+            distance,
             data,
             SemanticContext(
               1,
@@ -469,8 +509,13 @@ private object CollaborationFixtures:
     val records = mutable.Map.empty[(OperationalTable, TableKey), OperationalRecord]
     private val store = new OperationalStore:
       def put(table: OperationalTable, record: OperationalRecord): StorageResult[WriteOutcome] =
-        records.update((table, record.key), record)
-        Right(WriteOutcome.Inserted)
+        val key = table -> record.key
+        records.get(key) match
+          case Some(existing) if existing == record => Right(WriteOutcome.AlreadyPresent)
+          case Some(_) => Left(StorageFailure(FailureKind.Conflict, "fixture-put", "key occupied"))
+          case None =>
+            records.update(key, record)
+            Right(WriteOutcome.Inserted)
       def get(table: OperationalTable, key: TableKey): StorageResult[Option[OperationalRecord]] =
         Right(records.get((table, key)))
     val workflow = new CollaborationWorkflow(

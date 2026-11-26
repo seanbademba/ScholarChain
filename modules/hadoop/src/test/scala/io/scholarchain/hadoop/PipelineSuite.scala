@@ -343,6 +343,48 @@ class PipelineSuite extends munit.FunSuite:
       .load(Map.empty, Map("scholarchain.pipeline.data-root" -> r.toString))
       .fold(e => fail(e.toString), identity)
 
+  test("the raw record cap counts rejected occurrences and separately read ORCID lines") {
+    val source = tmp.resolve("phase11-duplicate-rejects")
+    Files.createDirectories(source)
+    val invalid = "<article key=\"conf/fixture/same\"><author>Fixture</author></article>"
+    Files.writeString(source.resolve("a.xml"), "<dblp>" + invalid + "</dblp>")
+    Files.writeString(source.resolve("b.xml"), "<dblp>" + invalid + "</dblp>")
+    val orcid = tmp.resolve("phase11-invalid-orcid.txt")
+    Files.writeString(orcid, "invalid\n")
+
+    def run(limit: Int, output: Path): Either[String, PipelineResult] =
+      val config = ConfigLoader
+        .load(
+          Map.empty,
+          Map(
+            "scholarchain.pipeline.data-root" -> output.toString,
+            "scholarchain.pipeline.max-input-records" -> limit.toString
+          )
+        )
+        .fold(e => fail(e.toString), identity)
+      Pipeline.run(
+        localConf(tmp),
+        config,
+        PipelineArgs(
+          dblp = Some(source.toString),
+          orcidIds = Some(orcid.toString),
+          snapshot = Snapshot,
+          reducers = Some(1),
+          createdAt = Some("2026-11-24T00:00:00Z")
+        )
+      )
+
+    val atLimit = run(3, tmp.resolve("phase11-limit-ok")).fold(m => fail(m), identity)
+    val rejects = parsed[RejectRecord](atLimit, "rejects")
+    assertEquals(rejects.count(_.reasonCode == Reason.MissingTitle), 2)
+    assertEquals(rejects.count(_.reasonCode == Reason.InvalidOrcid), 1)
+    assertEquals(atLimit.totals(Ctr.Rejected), rejects.size.toLong)
+    assertEquals(atLimit.stats.recordCounts("rejects"), rejects.size.toLong)
+    val output = tmp.resolve("phase11-limit-failed")
+    assert(run(2, output).left.toOption.exists(_.contains("pipeline.max-input-records")))
+    assertEquals(successFiles(output), Set.empty[String])
+  }
+
   test("R1: markers appear only after the last job; a failure after job 1 leaves none") {
     val rr = tmp.resolve("r1")
     val c = cfgAt(rr)

@@ -66,6 +66,18 @@ class DblpInputSuite extends munit.FunSuite:
     assert(!text(recs(3)._2).endsWith("</book>"))
   }
 
+  test("long unknown record-name prefixes do not hide the following record") {
+    val file = tempDir("long-name").resolve("input.xml")
+    val unknown = "<inproceedings" + "x" * (1024 * 1024)
+    val known = "<article key=\"x/1\"><title>Visible</title></article>"
+    Files.writeString(file, unknown + known)
+    val (records, _) = readSplits(file, Long.MaxValue / 4, conf)
+    assertEquals(
+      records.map((offset, value) => (offset, text(value))),
+      Vector((unknown.length.toLong, known))
+    )
+  }
+
   test("an oversize record is flagged with a negative key and only its head is kept") {
     val f = tempDir("big").resolve("big.xml")
     val big = "<article key=\"big/1\"><title>" + ("x" * 5000) + "</title></article>"

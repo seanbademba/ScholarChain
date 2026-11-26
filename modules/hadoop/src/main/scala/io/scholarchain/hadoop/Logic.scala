@@ -78,13 +78,30 @@ object DedupProcessor:
     DatasetContracts.topics.name
   )
 
+  private[hadoop] val MaxDedupVariants = 1024
+  private val MaxDedupChars = 16L * 1024 * 1024
+
   def reduce(key: String, values: Seq[String], p: JobParams): Out =
+    reduceStream(key, values.iterator, p)
+
+  private[hadoop] def reduceStream(key: String, values: Iterator[String], p: JobParams): Out =
     val out = new Out
     Route.parse(key) match
       case None => throw new IllegalStateException(s"unroutable key: ${key.take(80)}")
       case Some((ds, source, natural)) =>
-        val distinct = values.distinct.sorted
-        val dups = values.size - distinct.size
+        val variants = scala.collection.mutable.HashSet.empty[String]
+        var distinctChars = 0L
+        var dups = 0L
+        values.foreach { value =>
+          if variants.contains(value) then dups += 1
+          else
+            if variants.nonEmpty &&
+              (variants.size >= MaxDedupVariants || value.length > MaxDedupChars - distinctChars)
+            then throw new IllegalStateException(s"dedup variation limit exceeded for dataset $ds")
+            variants += value
+            distinctChars += value.length
+        }
+        val distinct = variants.toVector.sorted
         val conflicts = distinct.size - 1
         val winner = distinct.head
         out.tally.inc(Ctr.Duplicate, dups)
@@ -111,7 +128,7 @@ object DedupProcessor:
             natural,
             Reason.ConflictingDuplicate,
             s"$conflicts differing copies dropped; the smallest JSON text was kept",
-            Some(distinct.tail.mkString(" | "))
+            Some(Rejects.clip(distinct(1)))
           )
         if ds == DatasetContracts.normalizedWorks.name then expandWork(key, winner, source, out)
         else out.put(key, winner)

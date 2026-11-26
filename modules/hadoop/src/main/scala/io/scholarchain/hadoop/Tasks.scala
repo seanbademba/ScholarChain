@@ -83,7 +83,14 @@ abstract class BaseMapper extends Mapper[LongWritable, Text, Text, Text]:
     params = JobParams.readFrom(context.getConfiguration)
 
   protected def emit(out: Out, context: MapCtx): Unit =
-    out.emits.foreach((k, v) => context.write(new Text(k), new Text(v)))
+    out.emits.foreach { (key, value) =>
+      // Sort differing reject payloads deterministically; identical occurrences share the
+      // reducer key and are all written. The digest is shuffle metadata, not a source ID.
+      val sortedKey = if Route.parse(key).exists(_._1 == DatasetContracts.rejects.name) then
+        s"$key${Route.Sep}${Hashing.textHash(value)}"
+      else key
+      context.write(new Text(sortedKey), new Text(value))
+    }
     Tasks.flushCounters(out, (n, v) => context.getCounter(Ctr.Group, n).increment(v))
 
 /** Job 1. Input: DBLP record bytes (see [[DblpXmlInputFormat]]). Output: routed dataset keys. */
@@ -126,6 +133,7 @@ final class MentionBlockMapper extends BaseMapper:
 /** Job 3. Input: ORCID iD list, one iD per line. */
 final class OrcidBlockMapper extends BaseMapper:
   override def map(key: LongWritable, value: Text, context: MapCtx): Unit =
+    context.getCounter(Ctr.Group, Ctr.RawOrcid).increment(1L)
     emit(Blocking.mapOrcid(key.get, value.toString, params), context)
 
 type RedCtx = Reducer[Text, Text, NullWritable, Text]#Context
@@ -193,23 +201,31 @@ abstract class BaseReducer extends Reducer[Text, Text, NullWritable, Text]:
     tag = context.getConfiguration.get(Tasks.JobTag, "j")
     writer = new DatasetWriter(mos, params, tag)
 
+  private def writeRecord(key: String, value: String): Unit =
+    writer.write(key, value)
+    Route.parse(key).foreach { (ds, _, _) =>
+      records.update(ds, records.getOrElse(ds, 0L) + 1L)
+      if ds == DatasetContracts.publicationTeams.name then
+        maxTeam = math.max(maxTeam, ujson.read(value)("teamSize").num.toInt)
+    }
+
   override def reduce(key: Text, values: JIterable[Text], context: RedCtx): Unit =
     // Hadoop reuses the Text objects, so each value is copied out as it is consumed.
-    val out = step(key.toString, values.iterator.asScala.map(_.toString))
-    out.emits.foreach { (k, v) =>
-      writer.write(k, v)
-      Route.parse(k).foreach { (ds, _, _) =>
-        records.update(ds, records.getOrElse(ds, 0L) + 1L)
-        if ds == DatasetContracts.publicationTeams.name then
-          maxTeam = math.max(maxTeam, ujson.read(v)("teamSize").num.toInt)
+    val route = key.toString
+    val rows = values.iterator.asScala.map(_.toString)
+    if Route.parse(route).exists(_._1 == DatasetContracts.rejects.name) then
+      // Reject counters were emitted by the mapper. Persist every occurrence without retaining
+      // an entire group, including malformed derived rows in the blocking job.
+      rows.foreach(writeRecord(route, _))
+    else
+      val out = step(route, rows)
+      out.emits.foreach((k, v) => writeRecord(k, v))
+      out.maxima.foreach { (n, v) =>
+        if n.startsWith("block.") then
+          val t = n.stripPrefix("block.")
+          blocks.update(t, math.max(blocks.getOrElse(t, 0), v.toInt))
       }
-    }
-    out.maxima.foreach { (n, v) =>
-      if n.startsWith("block.") then
-        val t = n.stripPrefix("block.")
-        blocks.update(t, math.max(blocks.getOrElse(t, 0), v.toInt))
-    }
-    Tasks.flushCounters(out, (n, v) => context.getCounter(Ctr.Group, n).increment(v))
+      Tasks.flushCounters(out, (n, v) => context.getCounter(Ctr.Group, n).increment(v))
 
   override def cleanup(context: RedCtx): Unit =
     val part = StatsPart(records.toMap, maxTeam, blocks.toMap)
@@ -219,7 +235,7 @@ abstract class BaseReducer extends Reducer[Text, Text, NullWritable, Text]:
 /** Jobs 1 and 2 reducer: [[DedupProcessor]]. */
 final class DedupReducer extends BaseReducer:
   override protected def step(key: String, values: Iterator[String]): Out =
-    DedupProcessor.reduce(key, values.toVector, params)
+    DedupProcessor.reduceStream(key, values, params)
 
 /** Job 3 reducer: [[Blocking.reduceStream]] (bounded memory per block). */
 final class BlockReducer extends BaseReducer:

@@ -1,5 +1,6 @@
 package io.scholarchain.services
 
+import io.scholarchain.core.Codec
 import io.scholarchain.rag.{
   CollaborationRequest,
   CollaborationResult,
@@ -50,6 +51,64 @@ private object ServiceFixtures:
       FixtureRuntime.snapshot,
       FixtureRuntime.graph,
       None,
+      FixtureRuntime.synthesizer,
+      operational
+    ).run
+
+  def semanticWorkflow(
+      operational: OperationalLoader,
+      scoreFor: String => Double
+  ): CollaborationRequest => StorageResult[CollaborationResult] =
+    val semantic = new RuntimeSemantic:
+      def search(
+          index: VectorIndex,
+          question: String,
+          limit: Int,
+          filters: Map[VectorFilterField, String]
+      ): StorageResult[Vector[SemanticHit]] =
+        val key = success(
+          ObjectKey.versioned(
+            ObjectZone.SemanticContext,
+            FixtureRuntime.runId,
+            "api-fixture.json"
+          )
+        )
+        val metadata = VectorMetadata(
+          "api-fixture",
+          index.documentType,
+          "fixture-publication",
+          key,
+          "a" * 64,
+          "fixture-embedding",
+          FixtureRuntime.runId
+        )
+        val score = scoreFor(question)
+        Right(
+          Vector(
+            SemanticHit(
+              Embedding(metadata, Vector.empty).key,
+              score,
+              metadata,
+              SemanticContext(
+                1,
+                index.documentType,
+                "Fixture system paper",
+                "Synthetic fixture text.",
+                Vector(
+                  SemanticReference(
+                    "fixture-publication",
+                    "fixture-snapshot",
+                    FixtureRuntime.workId
+                  )
+                )
+              )
+            )
+          )
+        )
+    CollaborationWorkflow(
+      FixtureRuntime.snapshot,
+      FixtureRuntime.graph,
+      Some(semantic),
       FixtureRuntime.synthesizer,
       operational
     ).run
@@ -333,59 +392,7 @@ final class ServicesBoundedIntegrationSuite extends munit.FunSuite:
   ) {
     val root = temporary()
     val fixture = (operational: OperationalLoader) =>
-      val semantic = new RuntimeSemantic:
-        def search(
-            index: VectorIndex,
-            question: String,
-            limit: Int,
-            filters: Map[VectorFilterField, String]
-        ): StorageResult[Vector[SemanticHit]] =
-          val key = success(
-            ObjectKey.versioned(
-              ObjectZone.SemanticContext,
-              FixtureRuntime.runId,
-              "api-fixture.json"
-            )
-          )
-          val metadata = VectorMetadata(
-            "api-fixture",
-            index.documentType,
-            "fixture-publication",
-            key,
-            "a" * 64,
-            "fixture-embedding",
-            FixtureRuntime.runId
-          )
-          val score = if question.contains("distributed") then 0.125 else 0.75
-          Right(
-            Vector(
-              SemanticHit(
-                Embedding(metadata, Vector.empty).key,
-                score,
-                metadata,
-                SemanticContext(
-                  1,
-                  index.documentType,
-                  "Fixture system paper",
-                  "Synthetic fixture text.",
-                  Vector(
-                    SemanticReference(
-                      "fixture-publication",
-                      "fixture-snapshot",
-                      FixtureRuntime.workId
-                    )
-                  )
-                )
-              )
-            )
-          )
-      CollaborationWorkflow(
-        FixtureRuntime.snapshot,
-        FixtureRuntime.graph,
-        Some(semantic),
-        FixtureRuntime.synthesizer,
-        operational
-      ).run
+      semanticWorkflow(operational, query => if query.contains("distributed") then 0.125 else 0.75)
     Using.resources(start(Role.Query, root, fixture), start(Role.Read, root)) { (query, read) =>
       def search(topic: String): ujson.Value =
         val response = request(
@@ -414,6 +421,76 @@ final class ServicesBoundedIntegrationSuite extends munit.FunSuite:
         assert(explain("stages").arr.contains(ujson.Str("SEMANTIC_RETRIEVAL")))
         assertEquals(explain("scoreComponents")(0)("vectorDistance").num, distance)
       }
+    }
+  }
+
+  test("explain reads the winning attempt after a prior workflow persisted its scored bundle") {
+    val state = FileStateStore(temporary())
+    val backend = FileOperationalStore(state)
+    val operational = OperationalLoader(backend)
+    val repo = JobRepository(state, operational)
+    val input = QueryInput("Find paper abstracts about distributed systems", asynchronous = true)
+    val job = success(repo.submit(alice.id, Some("retry-scored-bundle"), input, 1L))
+    val queued = success(repo.find(job.queryId))
+    val first = job.copy(stage = JobStage.Running, attempt = 1)
+    assert(success(repo.update(queued, first, Some(10L))))
+    val abandoned = success(semanticWorkflow(operational, _ => 0.125)(first.request))
+    val legacyKey = TableKey.evidenceBundle(abandoned.evidence.bundleId)
+    success(
+      operational.put(
+        OperationalTable.EvidenceBundle,
+        OperationalRecord(legacyKey, Codec.write(abandoned.evidence))
+      )
+    )
+
+    val counters = Counters()
+    Using.resource(CallPolicy(1500L, 1, counters)) { policy =>
+      val fixed = Clock.fixed(Instant.ofEpochMilli(20L), ZoneOffset.UTC)
+      val engine = JobEngine(
+        repo,
+        semanticWorkflow(operational, _ => 0.75),
+        policy,
+        1500L,
+        counters,
+        fixed
+      )
+      success(engine.execute(job.queryId))
+    }
+    val winner = success(repo.status(alice.id, job.queryId))
+    assertEquals(winner.stage, JobStage.Succeeded)
+    assertEquals(winner.attempt, 2)
+    val finished = winner.finished.get
+    assertEquals(finished.answer.evidenceBundleId, abandoned.evidence.bundleId)
+    assertEquals(finished.evidenceIds, abandoned.evidence.items.map(_.evidenceId))
+    val explain = success(repo.explain(alice.id, job.queryId))
+    assertEquals(explain("scoreComponents")(0)("vectorDistance").num, 0.75)
+    assertEquals(repo.explain("bob", job.queryId), Left(ApiError.missing))
+
+    def withoutAttemptBundle(marker: Option[ujson.Value]): JobRepository =
+      val view = new OperationalStore:
+        def put(table: OperationalTable, record: OperationalRecord): StorageResult[WriteOutcome] =
+          backend.put(table, record)
+        def get(table: OperationalTable, key: TableKey): StorageResult[Option[OperationalRecord]] =
+          if table == OperationalTable.EvidenceBundle && key != legacyKey then Right(None)
+          else if table == OperationalTable.QuerySession then
+            backend
+              .get(table, key)
+              .map(_.map { record =>
+                val audit = ujson.read(record.json)
+                audit.obj.remove("bundleKeyVersion")
+                marker.foreach(value => audit("bundleKeyVersion") = value)
+                record.copy(json = ujson.write(audit))
+              })
+          else backend.get(table, key)
+      JobRepository(state, OperationalLoader(view))
+
+    val legacy = success(withoutAttemptBundle(None).explain(alice.id, job.queryId))
+    assertEquals(legacy("scoreComponents")(0)("vectorDistance").num, 0.125)
+    Vector(ujson.Num(2), ujson.Num(99), ujson.Str("2"), ujson.Null).foreach { marker =>
+      assertEquals(
+        withoutAttemptBundle(Some(marker)).explain(alice.id, job.queryId),
+        Left(ApiError.downstream)
+      )
     }
   }
 

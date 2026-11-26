@@ -73,14 +73,20 @@ object Main:
                 System.err.println(s"entity resolution failed: $msg")
                 1
               case Right(r) =>
-                if o.evaluationOut.isDefined || o.reviewQueueOut.isDefined then
-                  val gold = o.goldLabels.map(f => Files.readString(Paths.get(f)))
-                  val res = Evaluation.evaluate(r.inputs, r.policy, OfflineAbstainAdjudicator, gold)
-                  o.evaluationOut.foreach(f =>
-                    ErIo.writeLines(Paths.get(f), res.report.linesIterator.toVector)
-                  )
-                  o.reviewQueueOut.foreach(f =>
-                    ErIo.writeLines(Paths.get(f), res.queueCsv.linesIterator.toVector)
-                  )
-                println(s"run ${r.manifest.runId} complete; ${r.decisions.size} decisions")
-                0
+                try
+                  if o.evaluationOut.isDefined || o.reviewQueueOut.isDefined then
+                    val gold = o.goldLabels.map(f => Files.readString(Paths.get(f)))
+                    val res =
+                      Evaluation.evaluate(r.inputs, r.policy, OfflineAbstainAdjudicator, gold)
+                    o.evaluationOut.foreach(f =>
+                      ErIo.writeLines(Paths.get(f), res.report.linesIterator.toVector)
+                    )
+                    o.reviewQueueOut.foreach(f =>
+                      ErIo.writeLines(Paths.get(f), res.queueCsv.linesIterator.toVector)
+                    )
+                  println(s"run ${r.manifest.runId} complete; ${r.decisions.size} decisions")
+                  0
+                catch
+                  case e: Evaluation.InvalidGoldLabels =>
+                    System.err.println(s"invalid gold labels: ${e.getMessage}")
+                    65
