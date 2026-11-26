@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+set -euo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/phase12-common.sh"
+need curl jq
+[[ $# == 1 && $1 =~ ^https://[a-zA-Z0-9][a-zA-Z0-9.-]*$ ]] ||
+  fail "usage: smoke-test.sh https://APPROVED_TLS_HOST"
+base=$1
+request() { curl --silent --show-error --connect-timeout 3 --max-time 8 --proto '=https' "$@"; }
+
+for probe in healthz readyz; do
+  expected=live
+  [[ $probe != readyz ]] || expected=ready
+  step "probe $probe"
+  request --fail "$base/$probe" | jq -e --arg expected "$expected" '.status == $expected'
+done
+for route in v1/query v1/jobs/j-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa \
+  v1/evidence/unauthorized v1/explain/unauthorized v1/graph/nodes/openalex:A1; do
+  step "unauthenticated-check $route"
+  if [[ $route == v1/query ]]; then
+    code=$(request -o /dev/null -w '%{http_code}' -X POST "$base/$route")
+  else
+    code=$(request -o /dev/null -w '%{http_code}' "$base/$route")
+  fi
+  [[ $code == 401 ]] || fail "expected 401 from $route; got $code"
+done
+step "basic-smoke-passed; authenticated workflow and cloud acceptance require separate evidence"
