@@ -2,7 +2,7 @@
 
 **HUMAN RATIFIED for the authenticated course foundation plan only.**
 
-**BLOCKED-ON the authenticated enabled-workload plan and its human sign-off.**
+**READY FOR HUMAN RATIFICATION of the authenticated enabled-workload plan.**
 
 ## Foundation ratification
 
@@ -13,3 +13,7 @@ The human prefers private ingress, with HTTPS and narrow CIDRs if public ingress
 This approval covers foundation planning. Apply, deployment, full Phase 12 completion and Phase 13 execution require their own gates. The financial ceiling is $25 gross before credits. No new billable resources or live inference were authorized.
 
 Phase 5 human-reviewed gold evaluation, Phase 8 ingestion of 10,000 live vectors or an instructor-approved smaller corpus, and workload verification on AWS remain pending.
+
+## Enabled-workload submission
+
+The independently approved managed-ingress and encryption delta has a locked authenticated plan with **214 adds**, zero changes, zero destroys and zero replacements. [Enabled plan and security dispositions](managed-workload-review.md). Human ratification of SHA-256 `34a621d3a0aea98dc1c1286801478c494a4ea3d5bb9b3ad3dc02a6ded45b6efb` remains pending. This does not authorize apply or claim live AWS workload acceptance.

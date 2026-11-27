@@ -46,8 +46,14 @@ output "service_desired_counts" {
   value = var.service_desired_counts
 }
 
-output "ingress_dns_name" {
-  value = try(aws_lb.ingress[0].dns_name, null)
+output "ingress_base_url" {
+  description = "Public HTTPS stage URL. Application routes begin with /v1 on the stage host."
+  value       = try(aws_api_gateway_stage.api[0].invoke_url, null)
+}
+
+output "runtime_secret_arns" {
+  description = "Populate these records outside Terraform before starting service tasks."
+  value       = { for name, secret in aws_secretsmanager_secret.runtime : name => secret.arn }
 }
 
 output "neptune_endpoint" {

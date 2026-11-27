@@ -24,13 +24,13 @@ if [[ $mode == --quiesce-course ]]; then
       .change.actions == ["delete"] and
       (.type | IN("aws_s3_bucket", "aws_s3vectors_vector_bucket", "aws_s3vectors_index",
         "aws_dynamodb_table", "aws_efs_file_system", "aws_neptune_cluster",
-        "aws_ecr_repository", "aws_sqs_queue") | not)) and
+        "aws_ecr_repository", "aws_sqs_queue", "aws_kms_key", "aws_secretsmanager_secret") | not)) and
     all(.resource_changes[]?; (.change.actions | index("create")) == null)
   ' >/dev/null || fail "quiesce must remove runtime, EMR and the Neptune writer without replacing resources or removing durable data; keep an existing Neptune cluster enabled"
   step "quiesce-inventory"
 else
   inventory=$(tf state list)
-  if grep -Eq '^aws_(ecs_service\.role|emr_cluster\.pipeline|neptune_cluster_instance\.graph|lb\.ingress|vpc_endpoint\.interface)\[' <<<"$inventory"; then
+  if grep -Eq '^aws_(ecs_service\.role|emr_cluster\.pipeline|neptune_cluster_instance\.graph|lb\.ingress|vpc_endpoint\.interface|api_gateway_rest_api\.api|apigatewayv2_vpc_link\.rest)\[' <<<"$inventory"; then
     fail "quiesce course compute, ingress and private interface endpoints and independently verify removal before preparing retained-state cleanup"
   fi
   tf show -json "$plan" | jq -e '

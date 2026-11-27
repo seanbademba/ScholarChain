@@ -181,6 +181,7 @@ resource "aws_cloudtrail" "vectors" {
   s3_key_prefix                 = "logs/vector-audit"
   enable_logging                = true
   enable_log_file_validation    = true
+  kms_key_id                    = aws_kms_key.vector_audit.arn
   include_global_service_events = false
   is_multi_region_trail         = false
   cloud_watch_logs_group_arn    = "${aws_cloudwatch_log_group.vector_audit[0].arn}:*"

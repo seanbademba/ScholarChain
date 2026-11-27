@@ -105,24 +105,21 @@ resource "aws_service_discovery_service" "role" {
 resource "aws_lb" "ingress" {
   count                      = var.enable_runtime ? 1 : 0
   name                       = local.name
-  internal                   = false
+  internal                   = true
   load_balancer_type         = "application"
   security_groups            = [aws_security_group.role["ingress"].id]
-  subnets                    = local.edge_subnets
+  subnets                    = local.app_subnets
   drop_invalid_header_fields = true
   enable_deletion_protection = local.protected
   desync_mitigation_mode     = "strictest"
-  idle_timeout               = 75
-  depends_on                 = [aws_internet_gateway.edge]
+  idle_timeout               = 30
 }
 
-resource "aws_lb_listener" "https" {
+resource "aws_lb_listener" "private_http" {
   count             = var.enable_runtime && var.runtime != null ? 1 : 0
   load_balancer_arn = aws_lb.ingress[0].arn
-  port              = 443
-  protocol          = "HTTPS"
-  ssl_policy        = "ELBSecurityPolicy-TLS13-1-2-2021-06"
-  certificate_arn   = var.runtime.certificate_arn
+  port              = 80
+  protocol          = "HTTP"
   default_action {
     type = "fixed-response"
     fixed_response {
@@ -153,11 +150,6 @@ resource "aws_lb_target_group" "role" {
 }
 
 locals {
-  api_paths = {
-    query = ["/v1/query", "/healthz", "/readyz", "/metrics"]
-    jobs  = ["/v1/jobs/*"]
-    read  = ["/v1/evidence/*", "/v1/explain/*", "/v1/graph/*"]
-  }
   runtime_vars = var.runtime == null ? {} : {
     REGION              = local.region
     PROFILE             = "configured"
@@ -177,21 +169,6 @@ locals {
     EMBEDDING_REVISION  = var.runtime.embedding_revision
     EMBEDDING_DIMENSION = tostring(var.embedding_dimension)
     SYNTHESIS_MODEL     = var.synthesis_model_id
-  }
-}
-
-resource "aws_lb_listener_rule" "api" {
-  for_each     = var.enable_runtime && var.runtime != null ? local.roles : {}
-  listener_arn = aws_lb_listener.https[0].arn
-  priority     = each.value - 8000
-  action {
-    type             = "forward"
-    target_group_arn = aws_lb_target_group.role[each.key].arn
-  }
-  condition {
-    path_pattern {
-      values = local.api_paths[each.key]
-    }
   }
 }
 
@@ -240,8 +217,8 @@ resource "aws_ecs_task_definition" "role" {
       { name = "SCHOLARCHAIN_SERVICE_${name}", value = value }
     ]
     secrets = [
-      { name = "SCHOLARCHAIN_SERVICE_PRINCIPALS", valueFrom = var.runtime.principals_arn },
-      { name = "SCHOLARCHAIN_SERVICE_CURSOR_KEY", valueFrom = var.runtime.cursor_key_arn }
+      { name = "SCHOLARCHAIN_SERVICE_PRINCIPALS", valueFrom = aws_secretsmanager_secret.runtime["principals"].arn },
+      { name = "SCHOLARCHAIN_SERVICE_CURSOR_KEY", valueFrom = aws_secretsmanager_secret.runtime["cursor-key"].arn }
     ]
     logConfiguration = {
       logDriver = "awslogs"
@@ -254,8 +231,8 @@ resource "aws_ecs_task_definition" "role" {
   }])
   lifecycle {
     precondition {
-      condition     = var.enable_neptune && var.enable_neptune_writer && var.artifact_revision != "" && alltrue([for arn in local.secret_arns : startswith(arn, "arn:aws:secretsmanager:us-east-1:${var.account_id}:secret:")])
-      error_message = "Runtime requires a Neptune writer, a Git SHA and same-account credential records; stage images and snapshots before scale-up."
+      condition     = var.enable_neptune && var.enable_neptune_writer && var.artifact_revision != ""
+      error_message = "Runtime requires a Neptune writer, and a Git SHA; stage images and snapshots before scale-up."
     }
   }
 }

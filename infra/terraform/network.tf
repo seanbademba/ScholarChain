@@ -7,7 +7,7 @@ resource "aws_vpc" "main" {
 
 locals {
   subnets = merge([
-    for tier, base in { public = 0, app = 16, data = 32 } : {
+    for tier, base in { app = 16, data = 32 } : {
       for i, az in var.availability_zones : "${tier}-${i}" => {
         az   = az
         cidr = cidrsubnet(aws_vpc.main.cidr_block, 8, base + i)
@@ -17,7 +17,6 @@ locals {
   ]...)
   app_subnets  = [for k, subnet in aws_subnet.main : subnet.id if local.subnets[k].tier == "app"]
   data_subnets = [for k, subnet in aws_subnet.main : subnet.id if local.subnets[k].tier == "data"]
-  edge_subnets = [for k, subnet in aws_subnet.main : subnet.id if local.subnets[k].tier == "public"]
 }
 
 resource "aws_subnet" "main" {
@@ -29,12 +28,9 @@ resource "aws_subnet" "main" {
   tags                    = merge({ Name = "${local.name}-${each.key}" }, each.value.tier == "app" ? { "for-use-with-amazon-emr-managed-policies" = "true" } : {})
 }
 
-resource "aws_internet_gateway" "edge" {
-  vpc_id = aws_vpc.main.id
-}
 
 resource "aws_route_table" "tier" {
-  for_each = toset(["public", "app", "data"])
+  for_each = toset(["app", "data"])
   vpc_id   = aws_vpc.main.id
   tags     = { Name = "${local.name}-${each.key}" }
 }
@@ -45,11 +41,6 @@ resource "aws_route_table_association" "tier" {
   route_table_id = aws_route_table.tier[local.subnets[each.key].tier].id
 }
 
-resource "aws_route" "public" {
-  route_table_id         = aws_route_table.tier["public"].id
-  destination_cidr_block = "0.0.0.0/0"
-  gateway_id             = aws_internet_gateway.edge.id
-}
 
 resource "aws_vpc_endpoint" "gateway" {
   for_each          = toset(["s3", "dynamodb"])
@@ -61,25 +52,17 @@ resource "aws_vpc_endpoint" "gateway" {
 }
 
 resource "aws_security_group" "role" {
-  for_each    = toset(["ingress", "query", "jobs", "read", "neptune", "snapshot", "emr-primary", "emr-core", "emr-service", "endpoint-runtime", "endpoint-models", "endpoint-kms"])
+  for_each    = toset(["gateway-link", "ingress", "query", "jobs", "read", "neptune", "snapshot", "emr-primary", "emr-core", "emr-service", "endpoint-runtime", "endpoint-models", "endpoint-kms"])
   name        = "${local.name}-${each.key}"
   description = "ScholarChain ${each.key} boundary"
   vpc_id      = aws_vpc.main.id
   tags        = startswith(each.key, "emr-") ? { "for-use-with-amazon-emr-managed-policies" = "true" } : {}
 }
 
-resource "aws_vpc_security_group_ingress_rule" "https" {
-  for_each          = var.enable_runtime && var.runtime != null ? var.runtime.inbound_cidrs : toset([])
-  security_group_id = aws_security_group.role["ingress"].id
-  description       = "TLS from approved course client CIDR"
-  ip_protocol       = "tcp"
-  from_port         = 443
-  to_port           = 443
-  cidr_ipv4         = each.value
-}
 
 locals {
   connections = merge(
+    var.enable_runtime ? { "gateway-link-ingress" = { from = "gateway-link", to = "ingress", port = 80 } } : {},
     { for role, port in local.roles : "ingress-${role}" => { from = "ingress", to = role, port = port } },
     { for role in keys(local.roles) : "${role}-neptune" => { from = role, to = "neptune", port = 8182 } },
     { for role in ["query", "jobs", "emr-primary", "emr-core"] : "${role}-snapshot" => { from = role, to = "snapshot", port = 2049 } },

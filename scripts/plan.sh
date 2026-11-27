@@ -27,7 +27,7 @@ tf show -json "$plan" | jq -e '[
   change: (map(select(.actions | index("update"))) | length),
   destroy: (map(select(.actions | index("delete"))) | length),
   replacements: map(select(.actions | index("delete") and index("create"))),
-  potential_cost: map(select(.type | test("^aws_(emr_cluster|neptune_cluster_instance|vpc_endpoint|lb|ecs_service|cloudtrail|efs_file_system)$"))),
+  potential_cost: map(select(.type | test("^aws_(emr_cluster|neptune_cluster_instance|vpc_endpoint|lb|api_gateway_rest_api|kms_key|secretsmanager_secret|ecs_service|cloudtrail|efs_file_system)$"))),
   iam: map(select(.type | startswith("aws_iam_")))
 }'
 step "plan-review-required sha256=$(sha256 "$plan")"

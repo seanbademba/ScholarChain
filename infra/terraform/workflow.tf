@@ -5,15 +5,13 @@ locals {
 
 resource "aws_sqs_queue" "dead_letter" {
   name                      = "${local.name}-pipeline-dead-letter"
-  sqs_managed_sse_enabled   = local.emr_enabled ? null : true
-  kms_master_key_id         = local.emr_enabled ? var.emr.kms_key_arn : null
+  kms_master_key_id         = aws_kms_key.pipeline.arn
   message_retention_seconds = 604800
 }
 
 resource "aws_sqs_queue" "pipeline_events" {
   name                       = "${local.name}-pipeline-events"
-  sqs_managed_sse_enabled    = local.emr_enabled ? null : true
-  kms_master_key_id          = local.emr_enabled ? var.emr.kms_key_arn : null
+  kms_master_key_id          = aws_kms_key.pipeline.arn
   message_retention_seconds  = 86400
   visibility_timeout_seconds = 60
   receive_wait_time_seconds  = 10

@@ -55,7 +55,7 @@ variable "enable_neptune" {
 variable "enable_runtime" {
   type        = bool
   default     = false
-  description = "Creates HTTPS ingress, EFS snapshot mount targets, and three low-capacity services."
+  description = "Creates a Regional REST entry point, private integrations, and three low-capacity services."
 }
 
 variable "enable_emr" {
@@ -75,12 +75,9 @@ variable "artifact_revision" {
 }
 
 variable "runtime" {
-  description = "Non-secret runtime values and external credential record ARNs. Snapshot data must be staged through the writer access point before service scale-up."
+  description = "Non-secret runtime values and approved source CIDRs. Snapshot data must be staged through the writer access point before service scale-up."
   type = object({
-    certificate_arn    = string
     inbound_cidrs      = set(string)
-    principals_arn     = string
-    cursor_key_arn     = string
     graph_run_id       = string
     entity_run_id      = string
     window_start       = number
@@ -91,16 +88,15 @@ variable "runtime" {
   nullable = true
   validation {
     condition = var.runtime == null ? true : (
-      length(var.runtime.inbound_cidrs) > 0 && alltrue([
-        for cidr in var.runtime.inbound_cidrs : can(cidrnetmask(cidr)) && try(tonumber(split("/", cidr)[1]) >= 16, false)
-      ]) && can(regex("^arn:aws:acm:us-east-1:[0-9]{12}:certificate/", var.runtime.certificate_arn)) &&
-      alltrue([for arn in [var.runtime.principals_arn, var.runtime.cursor_key_arn] : can(regex("^arn:aws:secretsmanager:us-east-1:[0-9]{12}:secret:[a-zA-Z0-9/_+=.@-]+$", arn))]) &&
+      length(var.runtime.inbound_cidrs) == 1 && alltrue([
+        for cidr in var.runtime.inbound_cidrs : can(cidrnetmask(cidr)) && endswith(cidr, "/32")
+      ]) &&
       var.runtime.window_start >= 1000 && var.runtime.window_end <= 2100 && var.runtime.window_start <= var.runtime.window_end &&
       can(regex("^run:v1:[a-f0-9]{64}$", var.runtime.graph_run_id)) &&
       can(regex("^run:v1:[a-f0-9]{64}$", var.runtime.entity_run_id)) &&
       can(regex("^[a-zA-Z0-9._-]{1,96}$", var.runtime.embedding_revision))
     )
-    error_message = "Use scoped IPv4 ingress, us-east-1 certificate and record ARNs, and valid snapshot settings."
+    error_message = "Supply the one approved presenter IPv4 /32 and valid snapshot settings."
   }
 }
 
@@ -158,19 +154,17 @@ variable "loader_operator_arn" {
 variable "emr" {
   type = object({
     revision     = string
-    kms_key_arn  = string
     spark_sha512 = string
   })
   default     = null
   nullable    = true
-  description = "Pinned EMR Git SHA, external same-account KMS key for EMR EBS and EventBridge/SQS, and the verified Spark 3.5.8 Scala 2.13 archive SHA-512."
+  description = "Pinned EMR Git SHA and verified Spark 3.5.8 Scala 2.13 archive SHA-512."
   validation {
     condition = var.emr == null ? true : (
       can(regex("^[a-f0-9]{40}$", var.emr.revision)) &&
-      can(regex("^arn:aws:kms:us-east-1:[0-9]{12}:key/[a-zA-Z0-9-]+$", var.emr.kms_key_arn)) &&
       can(regex("^[a-f0-9]{128}$", var.emr.spark_sha512))
     )
-    error_message = "Use a Git SHA, a specific us-east-1 KMS key ARN, and a lowercase SHA-512 checksum."
+    error_message = "Use a Git SHA and a lowercase SHA-512 checksum."
   }
 }
 

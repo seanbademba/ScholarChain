@@ -117,7 +117,7 @@ resource "aws_iam_role_policy" "emr_node" {
       },
       {
         Effect   = "Allow", Action = ["kms:Decrypt", "kms:Encrypt", "kms:GenerateDataKey", "kms:DescribeKey"],
-        Resource = var.emr.kms_key_arn
+        Resource = aws_kms_key.pipeline.arn
       }
       ], [{
         Effect    = "Allow", Action = ["elasticfilesystem:ClientMount", "elasticfilesystem:ClientWrite"],
@@ -143,7 +143,7 @@ resource "aws_emr_security_configuration" "pipeline" {
       AtRestEncryptionConfiguration = {
         S3EncryptionConfiguration = { EncryptionMode = "SSE-S3" }
         LocalDiskEncryptionConfiguration = {
-          EnableEbsEncryption = true, EncryptionKeyProviderType = "AwsKms", AwsKmsKey = var.emr.kms_key_arn
+          EnableEbsEncryption = true, EncryptionKeyProviderType = "AwsKms", AwsKmsKey = aws_kms_key.pipeline.arn
         }
       }
     }
@@ -193,10 +193,7 @@ resource "aws_emr_cluster" "pipeline" {
   depends_on = [aws_iam_role_policy_attachment.emr_service, aws_iam_role_policy.emr_pass_node, aws_iam_role_policy.emr_volume_key, aws_iam_role_policy.emr_node, aws_vpc_security_group_ingress_rule.emr_manager, aws_vpc_security_group_egress_rule.emr_manager, aws_vpc_security_group_ingress_rule.emr_peers, aws_vpc_security_group_egress_rule.emr_peers, aws_vpc_security_group_egress_rule.gateway, aws_vpc_endpoint.interface, aws_efs_mount_target.snapshot, aws_efs_file_system_policy.snapshot, aws_vpc_security_group_ingress_rule.role, aws_vpc_security_group_egress_rule.role]
   lifecycle {
     ignore_changes = [core_instance_group[0].instance_count]
-    precondition {
-      condition     = startswith(var.emr.kms_key_arn, "arn:aws:kms:us-east-1:${var.account_id}:key/")
-      error_message = "Stage the approved release, and supply a same-account KMS key before enabling EMR."
-    }
+
   }
 }
 
@@ -221,7 +218,7 @@ resource "terraform_data" "compute_guard" {
     }
     precondition {
       condition     = !var.enable_runtime || var.runtime != null
-      error_message = "Runtime requires explicit TLS, credential record, and snapshot configuration."
+      error_message = "Runtime requires explicit source CIDRs and snapshot configuration."
     }
     precondition {
       condition     = var.enable_runtime || alltrue([for desired in values(var.service_desired_counts) : desired == 0])
@@ -243,10 +240,10 @@ resource "aws_iam_role_policy" "emr_volume_key" {
     Statement = [
       {
         Effect   = "Allow", Action = ["kms:Decrypt", "kms:Encrypt", "kms:GenerateDataKeyWithoutPlaintext", "kms:DescribeKey", "kms:ReEncryptFrom", "kms:ReEncryptTo"],
-        Resource = var.emr.kms_key_arn
+        Resource = aws_kms_key.pipeline.arn
       },
       {
-        Effect    = "Allow", Action = "kms:CreateGrant", Resource = var.emr.kms_key_arn,
+        Effect    = "Allow", Action = "kms:CreateGrant", Resource = aws_kms_key.pipeline.arn,
         Condition = { Bool = { "kms:GrantIsForAWSResource" = "true" } }
       }
     ]

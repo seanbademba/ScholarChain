@@ -1,6 +1,6 @@
 locals {
   ecs_roles   = setunion(toset(keys(local.roles)), toset(["execution"]))
-  secret_arns = var.runtime == null ? [] : [var.runtime.principals_arn, var.runtime.cursor_key_arn]
+  secret_arns = [for secret in aws_secretsmanager_secret.runtime : secret.arn]
   neptune_data_arns = var.enable_neptune ? [
     "arn:${local.partition}:neptune-db:${local.region}:${var.account_id}:${aws_neptune_cluster.graph[0].cluster_resource_id}/*"
   ] : []
