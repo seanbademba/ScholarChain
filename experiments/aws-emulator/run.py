@@ -17,6 +17,7 @@ import time
 import uuid
 
 from compatibility import run_matrix
+from relay import LoopbackRelay
 
 PORT = 9297
 LAST_PORT = 9301
@@ -161,11 +162,12 @@ def run(mode, evidence):
         def sandboxed(*args):
             return ["/usr/bin/sandbox-exec", "-f", str(sandbox_profile), *args]
 
+        docker_args = ["/usr/local/bin/docker", "--config", str(docker_config),
+                       "--host", f"unix://{docker_socket}"]
+        docker_env = {"PATH": PATH}
+
         def docker(*args, timeout=15):
-            return execute(
-                ["/usr/local/bin/docker", "--config", str(docker_config),
-                 "--host", f"unix://{docker_socket}", *args], {"PATH": PATH}, timeout,
-            )
+            return execute([*docker_args, *args], docker_env, timeout)
 
         commit = check(execute(["/usr/bin/git", "rev-parse", "HEAD"], {"PATH": PATH}), "experiment commit").strip()
         if not re.fullmatch(r"[0-9a-f]{40}", commit):
@@ -174,7 +176,8 @@ def run(mode, evidence):
             "baseline": BASELINE, "source_commit": commit, "mode": mode, "run_id": run_id, "started_utc": started,
             "image": IMAGE, "image_id": IMAGE_ID, "region": REGION, "data": "synthetic only",
             "endpoint": ENDPOINT, "memory_limit": "2 GiB, no swap", "idle_timeout_seconds": 600,
-            "auth": "on", "telemetry": "off", "published_range": [PORT, LAST_PORT],
+            "auth": "on", "telemetry": "off", "host_relay_range": [PORT, LAST_PORT],
+            "container_network": "none",
         }
         save_json(evidence / "run.json", metadata)
         save(evidence / "network-policy.sb", NETWORK_POLICY)
@@ -197,10 +200,9 @@ def run(mode, evidence):
             raise RuntimeError("emulator binary does not match verified pinned release")
         save(evidence / "version.txt", version)
 
-        network_requested = False
         start_requested = False
-        cleanup = {"container_removed": False, "generated_credentials_removed": False,
-                   "private_network_removed": False}
+        relay = None
+        cleanup = {"container_removed": False, "generated_credentials_removed": False, "relay_stopped": False}
         secrets = []
 
         def redact(value):
@@ -211,35 +213,36 @@ def run(mode, evidence):
             return value.replace(str(scratch), "<run-scratch>").replace(str(home), "<host-home>")
 
         try:
-            network_requested = True
-            check(docker("network", "create", "--internal", name), "internal Docker network")
-            isolated = check(docker("network", "inspect", "--format", "{{.Internal}}", name),
-                             "inspect internal Docker network").strip()
-            if isolated != "true":
-                raise RuntimeError("private Docker network did not enforce its internal flag")
             start_requested = True
+            args = ["--bind", "127.0.0.1", "--port", str(PORT), "--auth", "on",
+                    "--telemetry", "off", "--idle-timeout", "600"]
             check(docker(
                 "run", "--detach", "--rm", "--pull", "never", "--platform", "linux/arm64", "--name", name,
-                "--network", name, "--user", f"{os.getuid()}:{os.getgid()}", "--cap-drop", "ALL",
+                "--network", "none", "--user", f"{os.getuid()}:{os.getgid()}", "--cap-drop", "ALL",
                 "--security-opt", "no-new-privileges", "--memory", "2g", "--memory-swap", "2g",
-                "--publish", f"127.0.0.1:{PORT}-{LAST_PORT}:{PORT}-{LAST_PORT}",
                 "--env", f"HOME={instance_home}",
                 "--env", f"EMULATOR_LISTENER_PORT_RANGE={PORT + 1}-{LAST_PORT}",
                 "--mount", f"type=bind,source={instance_home},target={instance_home}",
-                IMAGE_ID, "--port", str(PORT), "--auth", "on", "--telemetry", "off", "--idle-timeout", "600",
+                IMAGE_ID, *args,
             ), "start isolated emulator")
-            container_ports = json.loads(check(docker("inspect", "--format", "{{json .HostConfig.PortBindings}}", name),
-                                                "inspect emulator port bindings"))
-            expected_ports = {f"{port}/tcp": [{"HostIp": "127.0.0.1", "HostPort": str(port)}]
-                              for port in range(PORT, LAST_PORT + 1)}
-            if container_ports != expected_ports:
-                raise RuntimeError("Docker host port bindings were not exclusively expected loopback")
-            save_json(evidence / "port-bindings.json", container_ports)
-            args = json.loads(check(docker("inspect", "--format", "{{json .Args}}", name),
-                                    "inspect emulator startup arguments"))
-            if args != ["--port", str(PORT), "--auth", "on", "--telemetry", "off", "--idle-timeout", "600"]:
-                raise RuntimeError("emulator argument verification failed")
-            save_json(evidence / "container.json", {"args": args, "docker_network_internal": isolated == "true"})
+            details = check(docker("inspect", "--format",
+                "{{json .HostConfig.NetworkMode}}\n{{json .HostConfig.PortBindings}}\n{{json .Args}}\n{{json .Mounts}}",
+                name), "inspect emulator isolation").splitlines()
+            network, port_bindings, observed_args, mounts = map(json.loads, details)
+            if network != "none" or port_bindings not in ({}, None) or observed_args != args:
+                raise RuntimeError("Docker container network or emulator arguments failed isolation verification")
+            if len(mounts) != 1 or (mounts[0]["Type"], mounts[0]["Source"], mounts[0]["Destination"]) != (
+                "bind", str(instance_home), str(instance_home)
+            ):
+                raise RuntimeError("Docker container had an unexpected mount")
+            save_json(evidence / "container.json", {"args": args, "docker_network_mode": network,
+                "docker_published_ports": port_bindings, "mounts": ["per-run isolated instance directory"]})
+            relay = LoopbackRelay(docker_args, name, range(PORT, LAST_PORT + 1), docker_env)
+            relay.start()
+            bindings = relay.addresses()
+            if bindings != [("127.0.0.1", port) for port in range(PORT, LAST_PORT + 1)]:
+                raise RuntimeError("host relay sockets were not bound to the expected numeric loopback")
+            save_json(evidence / "port-bindings.json", {"host_relay": bindings})
 
             deadline = time.monotonic() + 30
             health = None
@@ -255,6 +258,9 @@ def run(mode, evidence):
                 detail = redact(health.stderr.strip()) if health else "emulator runtime files did not appear"
                 raise RuntimeError(f"TLS health deadline: {detail}")
             save(evidence / "health.txt", health.stdout + "\n")
+            if mode == "transport":
+                print("Verified certificate-authenticated loopback TLS health; no STS or services invoked.", flush=True)
+                return 0
             shutil.copyfile(runtime / "truststore.p12", scratch / "truststore.p12")
             config = configparser.ConfigParser(interpolation=None)
             with (runtime / "emulator_credentials").open(encoding="utf-8") as handle:
@@ -309,6 +315,11 @@ def run(mode, evidence):
             return 1
         finally:
             cleanup_notes = []
+            cleanup["relay_stopped"] = relay is None or relay.close()
+            if relay is not None:
+                save_json(evidence / "relay.json", {
+                    "connections": relay.connections, "transport_errors": relay.transport_errors,
+                })
 
             def try_docker(*command):
                 try:
@@ -346,13 +357,6 @@ def run(mode, evidence):
             except OSError as error:
                 cleanup_notes.append(f"generated credentials: {type(error).__name__}")
             cleanup["generated_credentials_removed"] = not credentials_file.exists()
-            network_list = ("network", "ls", "--filter", f"name={name}", "--format", "{{.Name}}")
-            if network_requested:
-                if absent(*network_list) is not True:
-                    try_docker("network", "rm", name)
-                cleanup["private_network_removed"] = absent(*network_list) is True
-            else:
-                cleanup["private_network_removed"] = True
             save_json(evidence / "cleanup.json", {**cleanup, "ended_utc": now(), "diagnostics": cleanup_notes})
             if not all(cleanup.values()):
                 raise RuntimeError("cleanup verification failed")
@@ -361,10 +365,10 @@ def run(mode, evidence):
 def parse_args():
     # Reject duplicate selectors and options before argparse can take the last value.
     if len(sys.argv) != 5 or sys.argv[1:3] != ["--env", "emulator"] or sys.argv[3] != "--mode":
-        raise SystemExit("usage: python3 experiments/aws-emulator/run.py --env emulator --mode {matrix,suite,both}")
+        raise SystemExit("usage: python3 experiments/aws-emulator/run.py --env emulator --mode {matrix,suite,both,transport}")
     parser = argparse.ArgumentParser(allow_abbrev=False)
     parser.add_argument("--env", required=True, choices=["emulator"])
-    parser.add_argument("--mode", required=True, choices=["matrix", "suite", "both"])
+    parser.add_argument("--mode", required=True, choices=["matrix", "suite", "both", "transport"])
     return parser.parse_args()
 
 

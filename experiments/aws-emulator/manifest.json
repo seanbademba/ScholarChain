@@ -12,16 +12,46 @@
     "source_release": "v1.0.665"
   },
   "limits": {
-    "containers": 1, "memory_gib": 2, "idle_timeout_seconds": 600,
-    "published_ip": "127.0.0.1", "primary_port": 9297, "end_listener_port": 9301,
-    "cli_subprocess_timeout_seconds": 12, "jvm_timeout_seconds": 300, "parallel_probes": 1
+    "containers": 1,
+    "memory_gib": 2,
+    "idle_timeout_seconds": 600,
+    "published_ip": "127.0.0.1",
+    "primary_port": 9297,
+    "end_listener_port": 9301,
+    "cli_subprocess_timeout_seconds": 12,
+    "jvm_timeout_seconds": 300,
+    "parallel_probes": 1,
+    "docker_network": "none",
+    "tls_relay_max_connections": 8,
+    "tls_relay_deadline_seconds": 20,
+    "tls_relay_buffer_bytes": 65536
   },
-  "preflight": ["explicit emulator mode", "local-only client socket probe", "private Docker network",
-    "exact verified local image and binary", "pinned loopback bindings", "TLS health",
-    "emulator STS identity with fresh generated credentials", "invalid token rejection"],
-  "matrix": ["S3", "DynamoDB", "SQS", "S3 Vectors", "Neptune control", "Neptune data", "Bedrock runtime"],
-  "integration": ["same job ID on replay", "HTTP 409 on payload conflict", "one bounded job completes",
-    "persisted evidence survives read-role recreation", "unauthorized access denied"],
+  "preflight": [
+    "explicit emulator mode",
+    "local-only client socket probe",
+    "docker network none, no published ports, one isolated mount",
+    "exact verified local image and binary",
+    "fixed loopback-only host TLS byte relay over the Docker Unix socket",
+    "TLS health",
+    "emulator STS identity with fresh generated credentials",
+    "invalid token rejection"
+  ],
+  "matrix": [
+    "S3",
+    "DynamoDB",
+    "SQS",
+    "S3 Vectors",
+    "Neptune control",
+    "Neptune data",
+    "Bedrock runtime"
+  ],
+  "integration": [
+    "same job ID on replay",
+    "HTTP 409 on payload conflict",
+    "one bounded job completes",
+    "persisted evidence survives read-role recreation",
+    "unauthorized access denied"
+  ],
   "classification": {
     "pass": "all specified checks for that row matched",
     "mismatch": "API responded but expected contract was not observed",

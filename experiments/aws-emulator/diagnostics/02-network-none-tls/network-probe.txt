@@ -1,0 +1,1 @@
+Allowed localhost TCP round-trip; denied 127.0.0.2 and Unix-socket outbound.

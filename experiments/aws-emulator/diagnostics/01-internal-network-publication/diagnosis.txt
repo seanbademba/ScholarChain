@@ -1,0 +1,15 @@
+docker_server=29.9.3 linux/arm64
+diagnostic_setup=image=sha256:0600483cea648f1bb2ec259146c034f78e5ef84f49be178562391a9f7165846c tcp_port=9297
+network_internal=true
+host_binding_config={"9297/tcp":[{"HostIp":"127.0.0.1","HostPort":"9297"}]}
+effective_port_map={"9297/tcp":[]}
+docker_port=container_command=["--port","9297","--auth","on","--telemetry","off","--idle-timeout","60"]
+{"message":"emulator server information","endpoint_url":"https://127.0.0.1:9297","health_check_url":"https://127.0.0.1:9297/__admin/health"}
+startup confirms telemetry disabled
+container_proc_tcp=00000000:2451 0A
+container_default_routes=0
+container_tcp=connected
+host_tcp=ConnectionRefusedError errno=61
+host_tls=curl: (7) Failed to connect to 127.0.0.1 port 9297 after 0 ms: Couldn't connect to server
+
+cleanup_exit=0
