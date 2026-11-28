@@ -1,0 +1,2 @@
+{"step":1,"operation":"neptunedata execute-open-cypher-query","elapsed_seconds":0.322,"exit_code":0,"stdout":"{\n    \"results\": [\n        {\n            \"id\": \"researcher-0cb04da1ce8d\"\n        }\n    ]\n}\n","stderr":""}
+{"step":2,"operation":"neptunedata execute-open-cypher-query","elapsed_seconds":0.299,"exit_code":0,"stdout":"{\n    \"results\": [\n        {\n            \"id\": \"researcher-0cb04da1ce8d\"\n        }\n    ]\n}\n","stderr":""}

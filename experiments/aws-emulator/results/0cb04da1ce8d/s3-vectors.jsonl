@@ -1,0 +1,4 @@
+{"step":1,"operation":"s3vectors create-vector-bucket","elapsed_seconds":0.353,"exit_code":0,"stdout":"{\n    \"vectorBucketArn\": \"arn:aws:s3vectors:us-east-1:000000000000:bucket/scholarchain-bonus-vector-0cb04da1ce8d\"\n}\n","stderr":""}
+{"step":2,"operation":"s3vectors create-index","elapsed_seconds":0.327,"exit_code":0,"stdout":"{\n    \"indexArn\": \"arn:aws:s3vectors:us-east-1:000000000000:bucket/scholarchain-bonus-vector-0cb04da1ce8d/index/synthetic-index\"\n}\n","stderr":""}
+{"step":3,"operation":"s3vectors put-vectors","elapsed_seconds":0.327,"exit_code":0,"stdout":"","stderr":""}
+{"step":4,"operation":"s3vectors query-vectors","elapsed_seconds":0.407,"exit_code":0,"stdout":"{\n    \"vectors\": [\n        {\n            \"distance\": 0.006116271018981934,\n            \"key\": \"keep\",\n            \"metadata\": {\n                \"cohort\": \"included\"\n            }\n        }\n    ],\n    \"distanceMetric\": \"cosine\"\n}\n","stderr":""}

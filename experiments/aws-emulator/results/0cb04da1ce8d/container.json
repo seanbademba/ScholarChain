@@ -1,0 +1,19 @@
+{
+  "args": [
+    "--bind",
+    "127.0.0.1",
+    "--port",
+    "9297",
+    "--auth",
+    "on",
+    "--telemetry",
+    "off",
+    "--idle-timeout",
+    "600"
+  ],
+  "docker_network_mode": "none",
+  "docker_published_ports": {},
+  "mounts": [
+    "per-run isolated instance directory"
+  ]
+}

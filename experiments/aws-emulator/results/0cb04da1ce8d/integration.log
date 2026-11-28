@@ -1,0 +1,39 @@
+NOTE: Picked up JDK_JAVA_OPTIONS: -Djavax.net.ssl.trustStore=<run-scratch>/truststore.p12 -Djavax.net.ssl.trustStoreType=PKCS12 -Djava.net.preferIPv4Stack=true
+NOTE: Picked up JDK_JAVA_OPTIONS: -Djavax.net.ssl.trustStore=<run-scratch>/truststore.p12 -Djavax.net.ssl.trustStoreType=PKCS12 -Djava.net.preferIPv4Stack=true
+sbt thinks that server is already booting because of this exception:
+sbt.internal.ServerAlreadyBootingException: java.io.IOException: org.scalasbt.ipcsocket.NativeErrorException: Error 1: Operation not permitted
+	at sbt.internal.BootServerSocket.newSocket(BootServerSocket.java:357)
+	at sbt.internal.BootServerSocket.<init>(BootServerSocket.java:296)
+	at sbt.xMain$.getSocketOrExit(Main.scala:153)
+	at sbt.xMain$.bootServerSocket$lzycompute$1(Main.scala:79)
+	at sbt.xMain$.bootServerSocket$1(Main.scala:79)
+	at sbt.xMain$.withStreams$1(Main.scala:87)
+	at sbt.xMain$.run(Main.scala:124)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at sbt.internal.XMainConfiguration.run(XMainConfiguration.java:59)
+	at sbt.xMain.run(Main.scala:48)
+	at xsbt.boot.Launch$.run$$anonfun$1(Launch.scala:132)
+	at xsbt.boot.Launch$.withContextLoader(Launch.scala:157)
+	at xsbt.boot.Launch$.run(Launch.scala:132)
+	at xsbt.boot.Launch$.apply$$anonfun$1(Launch.scala:43)
+	at xsbt.boot.Launch$.launch(Launch.scala:142)
+	at xsbt.boot.Launch$.apply(Launch.scala:43)
+	at xsbt.boot.Launch$.apply(Launch.scala:24)
+	at xsbt.boot.Boot$.runImpl(Boot.scala:78)
+	at xsbt.boot.Boot$.run(Boot.scala:74)
+	at xsbt.boot.Boot$.main(Boot.scala:22)
+	at xsbt.boot.Boot.main(Boot.scala)
+Caused by: java.io.IOException: org.scalasbt.ipcsocket.NativeErrorException: Error 1: Operation not permitted
+	at org.scalasbt.ipcsocket.UnixDomainServerSocket.bind(UnixDomainServerSocket.java:140)
+	at org.scalasbt.ipcsocket.UnixDomainServerSocket.<init>(UnixDomainServerSocket.java:114)
+	at org.scalasbt.ipcsocket.UnixDomainServerSocket.<init>(UnixDomainServerSocket.java:93)
+	at sbt.internal.BootServerSocket.newSocket(BootServerSocket.java:351)
+	... 23 more
+Caused by: org.scalasbt.ipcsocket.NativeErrorException: Error 1: Operation not permitted
+	at org.scalasbt.ipcsocket.JNIUnixDomainSocketLibraryProvider.returnOrThrow(JNIUnixDomainSocketLibraryProvider.java:59)
+	at org.scalasbt.ipcsocket.JNIUnixDomainSocketLibraryProvider.bind(JNIUnixDomainSocketLibraryProvider.java:16)
+	at org.scalasbt.ipcsocket.UnixDomainServerSocket.bind(UnixDomainServerSocket.java:136)
+	... 26 more

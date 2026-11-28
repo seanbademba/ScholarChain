@@ -1,0 +1,93 @@
+[
+  {
+    "service": "S3",
+    "expected": "Conditional put succeeds once; replay is rejected; read has original bytes and SHA-256",
+    "observed": {
+      "duplicate_response": "PreconditionFailed",
+      "sha256": "3c67eecc745c093ac1b0a1b5d1f9fb7b3b826fa7e61314b3de2e35d8f402d0f4",
+      "download_bytes": 44
+    },
+    "classification": "pass",
+    "elapsed_seconds": 1.748,
+    "raw_artifact": "s3.jsonl"
+  },
+  {
+    "service": "DynamoDB",
+    "expected": "CAS rejects rival; strong read retains original; sparse due GSI returns two jobs in due order",
+    "observed": {
+      "conditional_rejection": "ConditionalCheckFailedException",
+      "winning_claim": "original",
+      "due_keys_ascending": [
+        "job-1",
+        "job-2"
+      ]
+    },
+    "classification": "pass",
+    "elapsed_seconds": 5.407,
+    "raw_artifact": "dynamodb.jsonl"
+  },
+  {
+    "service": "SQS",
+    "expected": "Send, receive the same message, delete, then no delivery after visibility expires",
+    "observed": {
+      "round_trip_body": "synthetic queue payload",
+      "after_delete_count": 0,
+      "visibility_timeout_seconds": 2,
+      "queue_url_rebased_to_https_loopback": false
+    },
+    "classification": "pass",
+    "elapsed_seconds": 4.711,
+    "raw_artifact": "sqs.jsonl"
+  },
+  {
+    "service": "S3 Vectors",
+    "expected": "Two synthetic vectors queried by metadata; only allowed vector with expected cosine distance returns",
+    "observed": {
+      "returned_keys": [
+        "keep"
+      ],
+      "distance": 0.006116271018981934,
+      "fixture_dimensions": 3
+    },
+    "classification": "pass",
+    "elapsed_seconds": 1.416,
+    "raw_artifact": "s3-vectors.jsonl"
+  },
+  {
+    "service": "Neptune control",
+    "expected": "Created fixture cluster and writer are both describable",
+    "observed": {
+      "cluster": "sc-bonus-0cb04da1ce8d",
+      "status": "available",
+      "address": "127.0.0.1",
+      "port": 8182,
+      "published_data_endpoint": null
+    },
+    "classification": "pass",
+    "elapsed_seconds": 1.536,
+    "raw_artifact": "neptune-control.jsonl"
+  },
+  {
+    "service": "Neptune data",
+    "expected": "Parameterized openCypher creates and retrieves a synthetic node using a verified loopback route",
+    "observed": {
+      "rows": [
+        {
+          "id": "researcher-0cb04da1ce8d"
+        }
+      ],
+      "route": "primary service endpoint (no validated cluster endpoint)"
+    },
+    "classification": "pass",
+    "elapsed_seconds": 0.622,
+    "raw_artifact": "neptune-data.jsonl"
+  },
+  {
+    "service": "Bedrock runtime",
+    "expected": "Emulator returns modeled JSON matching requested Titan vector shape",
+    "observed": "bedrock-runtime invoke-model: aws: [ERROR]: An error occurred (ModelErrorException) when calling the InvokeModel operation (reached max retries: 0): No model runs in this Amazon Bedrock Runtime emulator, so it serves no embedding inference for amazon.titan-embed-text-v2:0.\n\nAdditional error details:\nresourceName: amazon.titan-embed-text-v2:0",
+    "classification": "mismatch",
+    "elapsed_seconds": 0.301,
+    "raw_artifact": "bedrock-runtime.jsonl"
+  }
+]
