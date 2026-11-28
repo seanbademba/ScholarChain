@@ -97,7 +97,8 @@ def run_suite(home, sandboxed, test_env, scratch, evidence, redact):
         "PATH": PATH,
         "HOME": str(home),
         "JAVA_HOME": java_home,
-        "SBT_OPTS": "-Dsbt.supershell=false -Dsbt.server.autostart=false",
+        # Noninteractive sbt may continue after Seatbelt denies its optional boot socket.
+        "SBT_OPTS": "-Dsbt.supershell=false -Dsbt.server.autostart=false -Dsbt.server.forcestart=true",
         "JDK_JAVA_OPTIONS": (
             f"-Djavax.net.ssl.trustStore={scratch / 'truststore.p12'} "
             "-Djavax.net.ssl.trustStoreType=PKCS12 -Djava.net.preferIPv4Stack=true"

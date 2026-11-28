@@ -1,0 +1,15 @@
+{
+  "aws_or_emulator_calls": false,
+  "command": [
+    "/opt/homebrew/bin/sbt",
+    "-batch",
+    "show tests / Test / fork"
+  ],
+  "elapsed_seconds": 2.657,
+  "emulator_started": false,
+  "exit_code": 0,
+  "launcher_properties": "-Dsbt.supershell=false -Dsbt.server.autostart=false -Dsbt.server.forcestart=true",
+  "opt_in_enabled": false,
+  "recorded_utc": "2026-11-28T06:49:22+00:00",
+  "sbt_project_version": "1.13.1"
+}

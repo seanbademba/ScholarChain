@@ -1,0 +1,8 @@
+NOTE: Picked up JDK_JAVA_OPTIONS: -Djava.net.preferIPv4Stack=true
+NOTE: Picked up JDK_JAVA_OPTIONS: -Djava.net.preferIPv4Stack=true
+[info] welcome to sbt 1.13.1 (Amazon.com Inc. Java 17.0.21.1)
+[info] loading settings for project scholarchain-build from plugins.sbt...
+[info] loading project definition from <bonus-worktree>/project
+[info] loading settings for project root from build.sbt...
+[info] set current project to scholarchain (in build file:<bonus-worktree>/)
+[info] false
