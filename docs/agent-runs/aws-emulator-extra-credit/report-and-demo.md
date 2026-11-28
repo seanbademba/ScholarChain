@@ -1,42 +1,45 @@
-# AWS Emulator extra-credit report and demonstration material
+# ScholarChain AWS Emulator demonstration
 
-**Status: blocked at runtime preflight.** The verified setup and the attempted experiment are separate runs. This checkpoint supports reporting the installation and preflight findings. A rerun that reaches the API is required to present application or service compatibility results.
+**Seven-minute recording script · November 28, 2026**
 
-## Four-page report plan
+Use the archived artifacts for the recording. They contain the actual shell and test outputs. The demonstrated system is the local AWS Emulator. Keep only sanitized evidence open on screen. The [written report](bonus-report.md) contains the full service table, methods and reproducibility notes.
 
-1. **Purpose, setup and controls.** Test a bounded set of service contracts and one ScholarChain request flow. Identify ScholarChain baseline `e08b0b3`, experiment source `ee2f6ff`, official AWS Emulator 1.0.665 Linux ARM64, and local digest `sha256:0600483cea648f1bb2ec259146c034f78e5ef84f49be178562391a9f7165846c`. The earlier signed-RPM setup run verified loopback HTTPS, local signed STS, invalid-key rejection, telemetry off and Java 17 TLS 1.3. The reviewed experiment additionally required an isolated internal Docker network and a loopback-only host network sandbox. See [sanitized installation evidence](setup/SETUP.md).
-2. **Experiment 1 method and result.** Use the [committed manifest](../../../experiments/aws-emulator/manifest.json) and the table below. Run `27bc108a46dc` stopped after 40 seconds in TLS health preflight. Docker reported an internal network and the required loopback port mapping. Host curl returned exit 7 with connection refused on `127.0.0.1:9297`. The run produced no STS identity or per-service timing. The root cause within Docker Desktop's forwarding or emulator startup was not isolated.
-3. **Experiment 2 method and result.** The opt-in suite would start the actual ScholarChain query, jobs and read HTTP roles, run `CollaborationWorkflow`, and use the actual `AwsServiceStateStore` and `AwsOperationalStore` through the Java SDK against emulator DynamoDB. Graph data and synthesis come from fixtures. The five assertions cover same-job replay, HTTP 409 for a conflicting payload, one bounded job, equivalent evidence using a newly started read role and SDK client, and HTTP 401 without a bearer token. The suite compiled and was skipped with opt-in disabled. The enabled suite was never reached during this run. [Suite](../../../tests/integration/io/scholarchain/services/ScholarChainEmulatorSuite.scala)
-4. **Reproducibility and limitations.** Preserve the exact command, [sanitized run artifacts](../../../experiments/aws-emulator/results/27bc108a46dc/), all cleanup checks, [focused and full check](focused-and-full-check.md), and [independent safety review](pre-execution-review.md). The full check observed 497 passes, three opt-in skips, zero failures and zero errors. Container, generated credentials and private network were removed. There is no evidence here for live AWS, Bedrock inference, or the course vector-ingestion gate.
+## 0:00–0:45 — Question and result
 
-| Service | Planned assertion | Observed |
-| --- | --- | --- |
-| S3 | Conditional put and rejected replay, original bytes and SHA-256 retained | Blocked before request |
-| DynamoDB | Conditional claim conflict, consistent winning read and ordered sparse GSI | Blocked before request |
-| SQS | Identical payload on receive, then no delivery after deletion and visibility expiry | Blocked before request |
-| S3 Vectors | Exact filtered result and approximate cosine distance with two 3D fixtures | Blocked before request |
-| Neptune control plane | Create and describe one synthetic cluster and writer | Blocked before request |
-| Neptune data plane | Parameterized openCypher write and read on approved local TLS route | Blocked before request |
-| Bedrock Runtime | Validate the shape of a bounded modeled Titan embedding response | Blocked before request |
+**Screen** Show the project name, isolated bonus branch and two experiment titles. Put the passing MUnit summary and matrix counts side by side.
 
-## Seven-minute narrated demonstration storyboard
+**Narration** “This is ScholarChain running against the official AWS Emulator. I wanted to answer two questions. Which AWS APIs can I test locally with our own fixtures, and can the application complete a real request using emulator-backed persistence? The first experiment tested six services across seven rows, and six rows passed. The second ran one integration test through ScholarChain's actual HTTP roles. It passed all five application checks. I'll show the boundaries of those results, how I reproduced a timeout, and the evidence the service actually returned.”
 
-| Time | Screen and narration |
-| --- | --- |
-| 0:00–0:45 | Show the exact baseline and bonus branch. State the scope of the extra-credit work and the current checkpoint. |
-| 0:45–1:50 | Show the official package version, checked signature and image digest, followed by the earlier setup run's HTTPS health, successful sandbox identity and invalid key rejection. |
-| 1:50–2:55 | Show the exact manifest and execution command, TLS trust boundaries, internal bridge, loopback port bindings and no-real-AWS socket check. |
-| 2:55–4:05 | Show this run's raw connection-refused error and date-stamped cleanup proof. Explain why STS gating stopped all six service probes. |
-| 4:05–5:35 | Walk through the three role instances and their DynamoDB adapter wiring. Identify graph and synthesis fixtures. Show the five assertions in code as planned checks. |
-| 5:35–6:20 | Show the standard check and clarify what the opt-in skip means. |
-| 6:20–7:00 | State the current blocker and remaining work. If a separately authorized rerun succeeds, replace the blocked portion with captured matrix and integration results, and present the measured limitations. |
+## 0:45–1:40 — Pin and isolate the emulator
 
-## Reproduction and next decision
+**Screen** Show [the signed package and image digest](setup/SETUP.md), [the network configuration](../../../experiments/aws-emulator/results/a4247ad4ca6f/container.json), and [signed local STS](../../../experiments/aws-emulator/results/a4247ad4ca6f/sts.json).
 
-The run used the already-installed image and the single command below in the isolated worktree. It exited 1 and left sanitized output.
+**Narration** “I used release 1.0.665 for Linux ARM64 on Docker Desktop. Before starting the emulator, I verified the package signature and recorded the resulting image digest. Docker ran the container with networking disabled and without published ports. The host relayed the encrypted bytes over its local Docker socket, and the clients could only connect to loopback. TLS and signature authentication stayed enabled and telemetry stayed off. The local process used a certificate and credentials generated for that run. The Java trust store was scoped to the test process. Before any service operations, the runner verified the emulator's all-zero account and exact principal using signed STS. It also checked that an intentionally invalid key was rejected.”
 
-```bash
-/opt/homebrew/bin/python3 -B experiments/aws-emulator/run.py --env emulator --mode both
-```
+## 1:40–2:55 — Experiment 1 compatibility
 
-A candidate for a separately authorized retry would run the container with Docker networking disabled, bind the emulator to its own loopback, and forward raw TLS bytes from a fixed host-loopback listener through the local Docker Unix socket to that exact container. This preserves the host sandbox, emulator TLS and authentication, telemetry settings, STS verification and container egress isolation. This candidate has not been implemented, tested or reviewed.
+**Screen** Show the accepted [result table](../../../experiments/aws-emulator/results/0cb04da1ce8d/matrix.json). Highlight the S3, DynamoDB and vector rows, then the Neptune route and Bedrock error.
+
+**Narration** “Each compatibility probe had a concrete assertion. S3 rejected a conditional replay and returned the original bytes and SHA-256. DynamoDB rejected a competing write, preserved the first value and returned two due jobs in order from a sparse index. In SQS, I received the same payload and confirmed that it did not reappear after deletion and the visibility interval. S3 Vectors returned just the allowed three-dimensional fixture under a metadata filter. The Neptune control plane described the created cluster and writer. The parameterized graph write and read succeeded on the emulator's primary endpoint. The advertised cluster port was outside the test's allowed range, so I left that cluster endpoint unverified. Bedrock returned a service error explaining that no model runs in this emulator. I recorded that as a mismatch against the requested embedding response. The run produced no embedding.”
+
+## 2:55–4:05 — Diagnose the readiness timeout
+
+**Screen** Show the [previous readiness failure](dynamodb-readiness-rerun.md) and the three cold versus repeat rows in the [latency diagnostic](../../../experiments/aws-emulator/diagnostics/04-dynamodb-describe-latency/README.md), then the [reviewed change](dynamodb-latency-review.md).
+
+**Narration** “The first application attempt submitted a write without checking whether its fixture table had moved from creating to active. I added an explicit readiness gate for all six tables and the due index. Its first request reached the Java client's two-second limit before a response arrived. To distinguish startup delay from a connection-reuse problem, I tested one freshly created indexed table per client configuration. The first describe took about three seconds in separate CLI processes, in fresh Python TLS connections and on one reused TLS connection. The repeated requests were faster, and the relay recorded no errors in that comparison. I adjusted only the readiness request timeouts, leaving the total ten-second deadline and the application's own timeouts in place. The application still could not start until every required resource reported active.”
+
+## 4:05–5:48 — Experiment 2 application proof
+
+**Screen** Show the actual Query, Jobs and Read role wiring in [the suite](../../../tests/integration/io/scholarchain/services/ScholarChainEmulatorSuite.scala). In the [raw integration log](../../../experiments/aws-emulator/results/a4247ad4ca6f/integration.log), jump to lines beginning with `emulator-app` and the final test summary.
+
+**Narration** “Here the ScholarChain HTTP roles and collaboration workflow are the actual application code. The actual state and operational stores use the Java SDK against emulator DynamoDB. The graph, snapshot and synthesis inputs are deterministic fixtures. In the successful run, the state table and index reported active at 2.933 seconds. All six tables and the index were verified active at exactly three seconds in the recorded timing. Only then did the application start serving requests.
+
+“The first submission and its replay returned HTTP 202. The replay reused the same job ID and Location. I kept the key and changed the request, and the API returned 409. The Jobs role then finished one bounded job. Its result returned 200, the job state was succeeded, and the result contained claims. I read the saved evidence, stopped the Read role and built a fresh Read role and DynamoDB client. The result was still 200 and the evidence matched. With the bearer omitted the same evidence request returned 401. The focused sbt process exited zero in 8.34 seconds, with one MUnit pass and no failures or errors.”
+
+## 5:48–7:00 — Reproduction, cleanup and limits
+
+**Screen** Show [the reproduction commands](bonus-report.md#4-reproduction-cleanup-and-limitations), [cleanup](../../../experiments/aws-emulator/results/a4247ad4ca6f/cleanup.json), and the limits in the written report.
+
+**Narration** “The isolated branch records both commands, their source commits, sanitized output and independent review. The service matrix and application run are separate. The teardown confirms that the relay, container and generated credentials were removed. The passing application run recorded four transport errors across seven connections. Their cause remains undetermined, and all five assertions completed.
+
+“These results cover one bounded local run with synthetic data. The persistence demonstration spans a Read role restart while the emulator stays running. A fresh emulator would require recreating the fixtures. The work does not establish live AWS deployment, real model inference, graph cluster reachability, or the required live vector-ingestion scale. It shows that ScholarChain can exercise the selected service contracts and verify its job, idempotency, evidence and authorization behavior against the official local emulator.”
