@@ -977,6 +977,7 @@ EOF
   case "$name" in "["|"[["|"]]"|"}") return 0 ;; esac
   lcx rest "${V[*]:$((i+1))}"
   if unresolved "$name"; then
+    FA_UNRES=1 # Phase 13 forced ask: an unresolvable command name could be sbt or docker
     for w in "${V[@]:$((i+1))}"; do
       lcx w_lc "$w"
       if printf '%s\n' "$w_lc" | grep -Eq -- "$DANGER_VERB_RE" || has '(^|[[:space:]])(apply|destroy|-auto-approve)([[:space:]]|$)' "$w_lc"; then
@@ -986,6 +987,7 @@ EOF
     return 0
   fi
   lcx name "${name##*/}"
+  case "$name" in sbt|sbtn|docker|docker-compose) FA_HIT="${FA_HIT:+$FA_HIT, }$name" ;; esac # Phase 13 forced ask
   case "$name" in
     sh|bash|zsh|dash|ksh)
       # Round 9: the shared parser (sh_parse), so '+c CMD', combined '-o'
@@ -2478,6 +2480,33 @@ if has '(\$|`)[^[:space:]]*([[:space:]]+[^[:space:]]+)*[[:space:]]+(apply|destro
   block "unresolvable-command" "an expansion (\$VAR, \$(...), backticks) followed later by apply/destroy/-auto-approve or a destructive AWS verb, by $WHO" "the guard cannot tell which program the expansion names, so this fails closed (round 6, finding 3)" "Human architect; spell the command plainly"
 fi
 check_glob_secrets "$CMD"
+# Phase 13 permission amendment (proposal, pending ratification): forced ask
+# for sbt and docker. settings.json allows exactly the forms in FA_ALLOW and
+# no longer has a blanket sbt or docker ask entry. In auto mode a command that
+# matches no permission rule goes to the classifier and may run without a
+# prompt, so this hook asks (permissionDecision "ask") for every other Bash
+# command that runs, or may run, sbt or docker. FA_ALLOW is the single source
+# of truth: validate-agent-files.sh checks that the sbt and docker entries in
+# permissions.allow are exactly these lines, each wrapped in Bash(...).
+# A line ending in " *" allows that prefix followed by one or more characters
+# from a fixed set with no shell operator, expansion, glob or redirection.
+# forced-ask:begin
+FA_ALLOW='sbt check
+sbt -batch check
+sbt test
+sbt Test/compile
+sbt packageAll
+sbt -batch packageAll
+sbt packageJobs
+sbt packageManifest
+sbt dockerLocal
+sbt checkBaseImagePlatform
+docker version
+docker buildx version
+docker image inspect *
+docker buildx imagetools inspect *'
+# forced-ask:end
+FA_HIT=""; FA_UNRES=0
 check_command_resolution "$CMD" 0
 if [ "$IS_SUB" -eq 1 ] && has '\.git/(config|fetch_head)' "$CMD_LC"; then
   block "git-remote-url-exposure" "shell access to .git/config or .git/FETCH_HEAD by $WHO" "these files can contain credential-bearing remote URLs; raw URLs are never shown to agents (Phase 1 decision 11)" "Use '.claude/hooks/guard-dangerous.sh --sanitized-remotes', or ask the human"
@@ -2717,5 +2746,68 @@ while IFS= read -r SEG; do
 done <<EOF
 $MAIN_SEGS
 EOF
+
+# 5. Phase 13 forced ask for sbt and docker (FA_ALLOW above). This runs last,
+#    after every block rule, so it never turns a block into an ask: block()
+#    has already exited 2. It never allows anything: it either passes the
+#    command on to the permission rules unchanged (exactly an FA_ALLOW form, or
+#    no sign of sbt or docker) or forces a prompt. Triggers, any one of:
+#    - a segment resolved by resolve_segment (VAR= prefixes, env, command,
+#      exec, nohup, time, nice, timeout, stdbuf, xargs, if/while/until,
+#      caffeinate, sh -c, eval, env -S, absolute paths) names sbt, sbtn,
+#      docker or docker-compose;
+#    - a segment's command name cannot be resolved ($VAR, $(...), backquote,
+#      glob, brace), so it could be one of them;
+#    - the word sbt, sbtn, docker or docker-compose appears anywhere in the
+#      lowercased, de-quoted or variable-stripped text (substitutions,
+#      find -exec, heredocs). This also asks for commands that only mention
+#      the word, for example 'grep -n docker F' (accepted false positive).
+#    A regex error asks (fail closed); a failure to print the decision denies.
+FA_NAME_RE='(^|[^a-z0-9_.-])(sbtn?|docker(-compose)?)([^a-z0-9_.-]|$)'
+fa_re() { # $1 text; 0 = match, 1 = no match, 2 = regex error
+  local rc=0
+  printf '%s\n' "$1" | grep -Eq -- "$FA_NAME_RE" || rc=$?
+  [ "$rc" -le 1 ] || rc=2
+  return "$rc"
+}
+fa_exact() { # $1 raw command; 0 = exactly one FA_ALLOW form
+  local f p rest
+  while IFS= read -r f; do
+    [ -n "$f" ] || continue
+    case "$f" in
+      *" *")
+        p="${f% \*} "
+        case "$1" in
+          "$p"?*)
+            rest="${1#"$p"}"
+            case "$rest" in *[!A-Za-z0-9\ ._:/@=,+\{\}\'\"-]*) ;; *) return 0 ;; esac ;;
+        esac ;;
+      *) [ "$1" = "$f" ] && return 0 ;;
+    esac
+  done <<EOF
+$FA_ALLOW
+EOF
+  return 1
+}
+fa_ask() { # $1 reason
+  jq -nc --arg r "$1" '{hookSpecificOutput: {hookEventName: "PreToolUse", permissionDecision: "ask", permissionDecisionReason: $r}}' \
+    || block "forced-ask-failure" "sbt or docker command by $WHO" "the guard could not print its ask decision (fail closed)" "factory-engineer (hook defect)"
+  exit 0
+}
+if [ "$TOOL" = "Bash" ]; then
+  FA_WHY=""
+  [ -n "$FA_HIT" ] && FA_WHY="runs $FA_HIT"
+  [ "$FA_UNRES" -eq 1 ] && FA_WHY="${FA_WHY:+$FA_WHY; }has a command name the guard cannot resolve"
+  for FA_T in "$CMD_LC" "$CMD_DEOB" "$CMD_NOVAR"; do
+    FA_RC=0; fa_re "$FA_T" || FA_RC=$?
+    case "$FA_RC" in
+      0) FA_WHY="${FA_WHY:-mentions sbt or docker}"; break ;;
+      2) FA_WHY="${FA_WHY:+$FA_WHY; }sbt/docker pattern check failed"; break ;;
+    esac
+  done
+  if [ -n "$FA_WHY" ] && ! fa_exact "$CMD"; then
+    fa_ask "guard-dangerous.sh [forced-ask-sbt-docker]: this command $FA_WHY and is not exactly one of the allowed sbt/docker forms (sbt check, sbt -batch check, sbt test, sbt Test/compile, sbt packageAll, sbt -batch packageAll, sbt packageJobs, sbt packageManifest, sbt dockerLocal, sbt checkBaseImagePlatform, docker version, docker buildx version, docker image inspect ..., docker buildx imagetools inspect ...). Human approval required (Phase 13 permission amendment)."
+  fi
+fi
 
 exit 0

@@ -20,14 +20,27 @@
       "Bash(jq empty *)",
       "Bash(.claude/hooks/validate-agent-files.sh *)",
       "Bash(terraform fmt -check)",
-      "Bash(terraform fmt -check *)"
+      "Bash(terraform fmt -check *)",
+      "Bash(sbt check)",
+      "Bash(sbt -batch check)",
+      "Bash(sbt test)",
+      "Bash(sbt Test/compile)",
+      "Bash(sbt packageAll)",
+      "Bash(sbt -batch packageAll)",
+      "Bash(sbt packageJobs)",
+      "Bash(sbt packageManifest)",
+      "Bash(sbt dockerLocal)",
+      "Bash(sbt checkBaseImagePlatform)",
+      "Bash(docker version)",
+      "Bash(docker buildx version)",
+      "Bash(docker image inspect *)",
+      "Bash(docker buildx imagetools inspect *)"
     ],
     "ask": [
       "Bash(git commit *)",
       "Bash(git push *)",
       "Bash(git tag *)",
       "Bash(sbt)",
-      "Bash(sbt *)",
       "Bash(terraform init *)",
       "Bash(terraform validate)",
       "Bash(terraform validate *)",
@@ -37,7 +50,6 @@
       "Bash(./scripts/*)",
       "Bash(scripts/*)",
       "Bash(bash scripts/*)",
-      "Bash(docker *)",
       "WebFetch"
     ],
     "deny": [

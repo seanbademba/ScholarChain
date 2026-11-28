@@ -313,9 +313,31 @@ if jq empty .claude/settings.json >/dev/null 2>&1; then
   ALLOW="$(jq -r '.permissions.allow // [] | .[]' .claude/settings.json)"
   ASK="$(jq -r '.permissions.ask // [] | .[]' .claude/settings.json)"
   printf '%s\n' "$ALLOW" | grep -Eq '^Bash\(python3? ' && bad "settings allow still has a python entry" || ok "settings allow has no python entry (python3 -m json.tool removed; jq empty)"
-  printf '%s\n' "$ALLOW" | grep -Eq '^Bash\(sbt' && bad "settings allow still has an sbt entry (Phase 2 amendment only)" || ok "settings allow has no sbt entry (ask until a Phase 2 amendment)"
+  # Phase 13 permission amendment: the sbt and docker allow entries are exactly
+  # the guard's FA_ALLOW list (single source of truth, between the
+  # forced-ask:begin/end markers in guard-dangerous.sh), and the guard's
+  # forced-ask step is present and runs after the per-segment block rules.
+  FA_LIST="$(awk '/^# forced-ask:begin/{f=1;next} /^# forced-ask:end/{f=0} f' "$G" 2>/dev/null | sed -e "s/^FA_ALLOW='//" -e "s/'\$//")"
+  FA_WANT="$(printf '%s\n' "$FA_LIST" | grep -v '^$' | sed 's/^\(.*\)$/Bash(\1)/' | sort)"
+  FA_GOT="$(printf '%s\n' "$ALLOW" | grep -E '^Bash\((sbtn?|docker(-compose)?)([ )]|$)' | sort || true)"
+  if [ "$(printf '%s\n' "$FA_WANT" | grep -c .)" -eq 14 ] && [ "$FA_WANT" = "$FA_GOT" ]; then
+    ok "settings allow sbt/docker entries equal the guard's FA_ALLOW list exactly (14 forms, no other sbt or docker entry)"
+  else
+    bad "settings allow sbt/docker entries differ from the guard's FA_ALLOW list (want: $(printf '%s' "$FA_WANT" | tr '\n' ' ')| got: $(printf '%s' "$FA_GOT" | tr '\n' ' '))"
+  fi
+  printf '%s\n' "$FA_LIST" | grep -q '\*.' && bad "FA_ALLOW has a wildcard that is not a trailing ' *'" || ok "FA_ALLOW wildcards are trailing ' *' only"
+  printf '%s\n' "$FA_LIST" | grep -E '\*$' | grep -Evq '^docker (image|buildx imagetools) inspect \*$' && bad "FA_ALLOW has a wildcard entry other than the two read-only docker inspect forms" || ok "FA_ALLOW wildcards are only docker image inspect and docker buildx imagetools inspect"
+  for must in 'fa_ask "guard-dangerous.sh [forced-ask-sbt-docker]' 'permissionDecision: "ask"' 'FA_HIT="${FA_HIT:+$FA_HIT, }$name"' 'FA_UNRES=1' 'block "forced-ask-failure"'; do
+    grep -Fq -- "$must" "$G" && ok "guard has the Phase 13 forced-ask rule: $must" || bad "guard is missing the Phase 13 forced-ask rule: $must"
+  done
+  fa_step="$(grep -n '^# 5\. Phase 13 forced ask' "$G" | head -n 1 | cut -d: -f1)"
+  fa_loop="$(grep -n '^\$MAIN_SEGS$' "$G" | tail -n 1 | cut -d: -f1)"
+  if [ -n "$fa_step" ] && [ -n "$fa_loop" ] && [ "$fa_step" -gt "$fa_loop" ]; then ok "guard forced-ask step runs after the per-segment block rules"
+  else bad "guard forced-ask step missing or not after the per-segment block rules"; fi
+  printf '%s\n' "$ASK" | grep -Fxq 'Bash(sbt)' && ok "settings ask keeps bare Bash(sbt)" || bad "settings ask lacks Bash(sbt)"
+  printf '%s\n' "$ALLOW" | grep -Eq '^Bash\((\./)?scripts/' && bad "settings allow has a scripts/ entry (scripts stay in ask)" || ok "settings allow has no scripts/ entry (scripts stay in ask)"
   printf '%s\n' "$ALLOW" | grep -Eq '^Bash\(terraform validate' && bad "settings allow still has terraform validate" || ok "settings allow has no terraform validate (ask)"
-  printf '%s\n' "$ASK" | grep -Fxq 'Bash(sbt *)' && printf '%s\n' "$ASK" | grep -Fxq 'Bash(terraform validate *)' && ok "settings ask has sbt and terraform validate" || bad "settings ask lacks Bash(sbt *) or Bash(terraform validate *)"
+  printf '%s\n' "$ASK" | grep -Fxq 'Bash(terraform validate *)' && ok "settings ask has terraform validate" || bad "settings ask lacks Bash(terraform validate *)"
   # Phase 1 round 9 (MEDIUM 1): no prompt-free allow entry for a shell invocation.
   printf '%s\n' "$ALLOW" | grep -Eq '^Bash\((bash|sh|zsh|dash|ksh)([ :)]|$)' && bad "settings allow has a shell invocation entry (round 9 removed Bash(bash -n *): 'bash -n +n FILE' runs FILE)" || ok "settings allow has no bash/sh/zsh/dash/ksh entry (round 9, MEDIUM 1)"
 fi
