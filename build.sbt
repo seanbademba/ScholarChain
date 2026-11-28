@@ -3,7 +3,11 @@ import scala.sys.process._
 // ---------------------------------------------------------------------------------------------
 // ScholarChain build. Every version comes from the ledger, project/Versions.scala.
 // Environment variables read by this build (all optional):
-//   SCHOLARCHAIN_IMAGE_TAG  tag for the local image built by `sbt dockerLocal` (default "local")
+//   SCHOLARCHAIN_IMAGE_TAG       tag for the local image built by `sbt dockerLocal`: "local"
+//                                (default) or a full 40-character lowercase hex git SHA
+//   SCHOLARCHAIN_IMAGE_PLATFORM  image platform: "linux/amd64" (default, the ECS target) or
+//                                "linux/arm64" (local only; does not match the ECS target)
+// Both are validated against fixed allowlists; anything else fails the build.
 // sbt and the JVM themselves read the usual JAVA_HOME and SBT_OPTS. Nothing else is read.
 // ---------------------------------------------------------------------------------------------
 
@@ -32,7 +36,12 @@ lazy val checkLedger =
   taskKey[Unit]("Fail unless the version ledger has no floating values and its mirrors agree")
 lazy val markTestRun =
   taskKey[Unit]("Run every test, then write .claude/.last-test-run (only when all tests passed)")
-lazy val dockerBuildLocal = taskKey[Unit]("Build the local services image with the docker CLI")
+lazy val dockerBuildLocal =
+  taskKey[Unit]("Build the services image for the target platform and load it locally (no push)")
+lazy val checkBaseImagePlatform =
+  taskKey[Unit]("Fail unless the pinned base digest is an image index with the target platform")
+lazy val packageManifest =
+  taskKey[File]("Write target/package-manifest.json and .sha256 for the jars (and built image)")
 
 // ---- Shared settings ------------------------------------------------------------------------
 
@@ -84,8 +93,16 @@ lazy val sparkTestJavaOptions = Seq(
 )
 
 // Fat-jar settings for the artifacts that run outside sbt. Provided dependencies are excluded.
+// Reproducibility: sbt-assembly's repeatable mode writes entries sequentially in a stable order,
+// and every entry gets the fixed 2010-01-01 timestamp, so equal inputs give byte-identical jars.
 lazy val assemblySettings = Seq(
   assembly / test := {},
+  assembly / assemblyRepeatableBuild := true,
+  // Keep the other options (for example Main-Class); replace only the timestamp option.
+  assembly / packageOptions ~= { opts =>
+    opts.filterNot(_.isInstanceOf[Package.FixedTimestamp]) :+
+      Package.FixedTimestamp(Package.fixed2010Timestamp)
+  },
   assembly / assemblyMergeStrategy := {
     case "reference.conf" => MergeStrategy.concat
     case "application.conf" => MergeStrategy.concat
@@ -282,8 +299,31 @@ lazy val root = (project in file("."))
       IO.write(marker, s"${java.time.Instant.now.toString} tests=$executed\n")
       streams.value.log.info(s"markTestRun: $executed tests passed, wrote $marker")
     },
-    // Image build. Needs the docker CLI; the build never pushes and holds no registry or endpoint.
+    // Read-only check of the pinned base image index (reads the registry manifest; pulls nothing).
+    checkBaseImagePlatform := {
+      val log = streams.value.log
+      val platform = Packaging
+        .validatePlatform(sys.env.get("SCHOLARCHAIN_IMAGE_PLATFORM"))
+        .fold(sys.error, identity)
+      val ref = s"eclipse-temurin:${Versions.temurinJreTag}@${Versions.temurinJreDigest}"
+      val cmd = Seq("docker", "buildx", "imagetools", "inspect", "--raw", ref)
+      log.info(cmd.mkString(" "))
+      val out = new StringBuilder
+      val code = Process(cmd).!(ProcessLogger(l => out.append(l).append('\n'), l => log.warn(l)))
+      if (code != 0) sys.error(s"base image index inspect failed with exit code $code")
+      Packaging.indexHasPlatform(out.toString, platform).fold(e => sys.error(s"$ref: $e"), identity)
+      log.info(s"checkBaseImagePlatform: $ref is an image index with a $platform manifest")
+    },
+    // Image build for the target platform. Needs docker with buildx. It loads the image into the
+    // local daemon only (--load): the build never pushes and holds no registry or endpoint.
     dockerBuildLocal := {
+      val log = streams.value.log
+      val platform = Packaging
+        .validatePlatform(sys.env.get("SCHOLARCHAIN_IMAGE_PLATFORM"))
+        .fold(sys.error, identity)
+      val tag =
+        Packaging.validateTag(sys.env.get("SCHOLARCHAIN_IMAGE_TAG")).fold(sys.error, identity)
+      checkBaseImagePlatform.value
       val base = (ThisBuild / baseDirectory).value
       val jar = (services / assembly).value
       val stage = base / "target" / "docker"
@@ -291,21 +331,111 @@ lazy val root = (project in file("."))
       IO.createDirectory(stage)
       IO.copyFile(jar, stage / "app.jar")
       IO.copyFile(base / "packaging" / "Dockerfile", stage / "Dockerfile")
-      val tag = sys.env.getOrElse("SCHOLARCHAIN_IMAGE_TAG", "local")
+      val reference = s"${Packaging.imageRepository}:$tag"
+      val baseRef = s"eclipse-temurin:${Versions.temurinJreTag}@${Versions.temurinJreDigest}"
+      val iidFile = base / "target" / "docker-image-id.txt"
+      IO.delete(iidFile)
+      val revisionLabel =
+        if (tag == Packaging.defaultTag) Nil
+        else Seq("--label", s"org.opencontainers.image.revision=$tag")
       val cmd = Seq(
         "docker",
+        "buildx",
         "build",
+        "--platform",
+        platform,
+        "--load",
+        "--provenance=false",
+        "--sbom=false",
+        "--iidfile",
+        iidFile.getAbsolutePath,
         "--build-arg",
         s"BASE_TAG=${Versions.temurinJreTag}",
         "--build-arg",
         s"BASE_DIGEST=${Versions.temurinJreDigest}",
-        "-t",
-        s"scholarchain-services:$tag",
-        stage.getAbsolutePath
-      )
-      streams.value.log.info(cmd.mkString(" "))
+        // Fixed image-config timestamps (BuildKit), the same instant the jars use.
+        "--build-arg",
+        "SOURCE_DATE_EPOCH=1262304000",
+        "--label",
+        s"org.opencontainers.image.base.name=$baseRef"
+      ) ++ revisionLabel ++ Seq("-t", reference, stage.getAbsolutePath)
+      log.info(cmd.mkString(" "))
       val code = Process(cmd).!
-      if (code != 0) sys.error(s"docker build failed with exit code $code")
+      if (code != 0) sys.error(s"docker buildx build failed with exit code $code")
+      // Verify what the daemon actually holds under that reference.
+      val inspect =
+        Seq(
+          "docker",
+          "image",
+          "inspect",
+          "--format",
+          "{{.Id}}|{{.Os}}|{{.Architecture}}",
+          reference
+        )
+      log.info(inspect.mkString(" "))
+      val fields = Process(inspect).!!.trim.split('|')
+      if (fields.length != 3)
+        sys.error(s"unexpected docker image inspect output: ${fields.mkString("|")}")
+      val Array(imageId, os, arch) = fields
+      val observed = s"$os/$arch"
+      if (observed != platform)
+        sys.error(s"built image $reference is $observed, expected $platform; refusing it")
+      log.info(s"dockerBuildLocal: $reference id=$imageId os=$os architecture=$arch")
+      val built = BuiltImage(
+        reference,
+        tag,
+        imageId,
+        platform,
+        os,
+        arch,
+        baseRef,
+        Packaging.sha256(jar)
+      )
+      IO.write(base / "target" / "docker-image.properties", Packaging.renderImageProperties(built))
+    },
+    // Machine-readable artifact listing, written under target/ only. Deterministic content.
+    packageManifest := {
+      val log = streams.value.log
+      val base = (ThisBuild / baseDirectory).value
+      val jars = Seq(
+        "hadoop" -> (hadoop / assembly).value,
+        "entityResolution" -> (entityResolution / assembly).value,
+        "sparkAnalytics" -> (sparkAnalytics / assembly).value,
+        "services" -> (services / assembly).value
+      ).map { case (id, f) =>
+        PackagedJar(id, Packaging.relativePath(base, f), Packaging.sha256(f), f.length)
+      }
+      require(jars.map(_.project) == Packaging.manifestProjects)
+      val servicesSha = jars.find(_.project == "services").map(_.sha256)
+      val imageFile = base / "target" / "docker-image.properties"
+      val image =
+        if (!imageFile.exists) {
+          log.warn("packageManifest: no image built (run dockerLocal first); image is null")
+          None
+        } else {
+          val i = Packaging.parseImageProperties(IO.read(imageFile)).fold(sys.error, identity)
+          if (Some(i.servicesJarSha256) != servicesSha) {
+            log.warn(
+              "packageManifest: the built image holds a different services jar; image is null"
+            )
+            None
+          } else {
+            // The image must still be in the daemon under the same ID.
+            val cmd = Seq("docker", "image", "inspect", "--format", "{{.Id}}", i.reference)
+            val current = scala.util.Try(Process(cmd).!!.trim).getOrElse("")
+            if (current != i.imageId)
+              sys.error(s"packageManifest: ${i.reference} is now '$current', recorded ${i.imageId}")
+            Some(i)
+          }
+        }
+      val manifest = base / "target" / "package-manifest.json"
+      IO.write(manifest, Packaging.renderManifest(jars, image))
+      IO.write(base / "target" / "package-manifest.sha256", Packaging.renderChecksums(jars))
+      jars.foreach(j => log.info(s"packageManifest: ${j.sha256}  ${j.path}"))
+      image
+        .foreach(i => log.info(s"packageManifest: image ${i.reference} ${i.imageId} ${i.platform}"))
+      log.info(s"packageManifest: wrote $manifest")
+      manifest
     }
   )
 
@@ -322,3 +452,5 @@ addCommandAlias(
   "hadoop/assembly; entityResolution/assembly; sparkAnalytics/assembly"
 )
 addCommandAlias("dockerLocal", "dockerBuildLocal")
+// Everything scripts/package.sh needs: all four jars, the image, then the listing.
+addCommandAlias("packageAll", "packageJobs; services/assembly; dockerBuildLocal; packageManifest")

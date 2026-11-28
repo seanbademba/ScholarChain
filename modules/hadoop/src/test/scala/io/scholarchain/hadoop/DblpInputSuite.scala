@@ -25,12 +25,38 @@ class DblpInputSuite extends munit.FunSuite:
   test("a record that spans a split boundary is read once, whatever the split size") {
     val (whole, _) = readSplits(DblpSample, Long.MaxValue / 4, conf)
     val expected = whole.map((k, b) => (k, text(b)))
-    // Sizes chosen to cut inside tags, inside text, exactly on '<', and into tiny slivers.
-    for size <- List(1L, 7L, 100L, 777L, 1024L, 4096L, 10007L, 65536L) do
+    assertEquals(whole.size, 402)
+    // Boundary-critical sizes are derived from real record offsets, so the first split boundary
+    // falls exactly on a record's '<' (r), one byte before it (r - 1), one byte after it (r + 1),
+    // inside its start-tag name (r + 3), and inside the previous record's end tag (e - 2). Every
+    // later boundary (a multiple of the size) then lands at other, unplanned positions.
+    val r = whole(1)._1
+    val e = whole(0)._1 + whole(0)._2.length
+    val derived = List(r - 1, r, r + 1, r + 3, e - 2)
+    // Fixed sizes cut inside tags and text all across the file (prime and power-of-two sizes,
+    // from about 2,500 splits down to 4).
+    val fixed = List(100L, 777L, 1024L, 4096L, 10007L, 65536L)
+    for size <- (derived ++ fixed).distinct do
       val (recs, splits) = readSplits(DblpSample, size, conf)
-      assert(splits > 1 || size >= Files.size(DblpSample), s"size $size gave $splits splits")
+      assert(splits > 1, s"size $size gave $splits splits")
       assertEquals(recs.map((k, b) => (k, text(b))), expected, s"split size $size")
       assertEquals(keysOf(recs).distinct.size, 402, s"split size $size")
+  }
+
+  test("tiny slivers: split sizes 1 and 7 over a bounded prefix of the sample") {
+    // A one-byte split opens one reader per byte, so these sizes run on the sample's header and
+    // first three records (the same bytes and offsets), not on the whole 250 KB file.
+    val (whole, _) = readSplits(DblpSample, Long.MaxValue / 4, conf)
+    val cut = whole(3)._1.toInt
+    val bytes =
+      Files.readAllBytes(DblpSample).take(cut) ++ "</dblp>\n".getBytes(StandardCharsets.ISO_8859_1)
+    val f = tempDir("prefix").resolve("prefix.xml")
+    Files.write(f, bytes)
+    val expected = whole.take(3).map((k, b) => (k, text(b)))
+    for size <- List(1L, 7L) do
+      val (recs, splits) = readSplits(f, size, conf)
+      assert(splits >= bytes.length / size.toInt, s"size $size gave $splits splits")
+      assertEquals(recs.map((k, b) => (k, text(b))), expected, s"split size $size")
   }
 
   test("every possible single cut point yields each record exactly once") {
