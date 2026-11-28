@@ -1,0 +1,3 @@
+{"arm":"cli-fresh","operation":"CreateTable","elapsed_ms":324,"arm_elapsed_before_ms":0,"exit_code":0,"table_status":"CREATING","index_status":"CREATING","service_error":null,"service_error_message":null}
+{"arm":"cli-fresh","operation":"DescribeTable","elapsed_ms":3028,"arm_elapsed_before_ms":324,"exit_code":0,"table_status":"ACTIVE","index_status":"ACTIVE","service_error":null,"service_error_message":null}
+{"arm":"cli-fresh","operation":"DescribeTable","elapsed_ms":300,"arm_elapsed_before_ms":3352,"exit_code":0,"table_status":"ACTIVE","index_status":"ACTIVE","service_error":null,"service_error_message":null}

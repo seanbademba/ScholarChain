@@ -154,7 +154,9 @@ final class ScholarChainEmulatorSuite extends munit.FunSuite:
     val began = System.nanoTime()
     val deadline = began + Duration.ofSeconds(10).toNanos
     val pollInterval = Duration.ofMillis(100).toNanos
-    val callLimit = Duration.ofSeconds(2).toNanos
+    // A cold emulator DescribeTable can take about three seconds.
+    val attemptLimit = Duration.ofSeconds(5).toNanos
+    val callLimit = Duration.ofSeconds(6).toNanos
     var calls = 0
 
     def elapsedMs: Long = NANOSECONDS.toMillis(System.nanoTime() - began)
@@ -169,15 +171,16 @@ final class ScholarChainEmulatorSuite extends munit.FunSuite:
       fixtures.foreach { (label, name, expectsDue) =>
         val remaining = timeLeft
         if !last(label).ready && remaining > 0 then
-          val timeout = Duration.ofNanos(math.min(remaining, callLimit))
+          val attemptTimeout = Duration.ofNanos(math.min(remaining, attemptLimit))
+          val callTimeout = Duration.ofNanos(math.min(remaining, callLimit))
           val request = DescribeTableRequest
             .builder()
             .tableName(name)
             .overrideConfiguration(
               AwsRequestOverrideConfiguration
                 .builder()
-                .apiCallAttemptTimeout(timeout)
-                .apiCallTimeout(timeout)
+                .apiCallAttemptTimeout(attemptTimeout)
+                .apiCallTimeout(callTimeout)
                 .build()
             )
             .build()

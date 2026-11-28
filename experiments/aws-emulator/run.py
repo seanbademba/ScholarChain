@@ -17,6 +17,7 @@ import time
 import uuid
 
 from compatibility import run_matrix
+from dynamodb_diagnostic import cli_round
 from relay import LoopbackRelay
 
 PORT = 9297
@@ -300,6 +301,15 @@ def run(mode, evidence):
             save(evidence / "sts-negative.txt", redact(negative.stderr))
             print(f"Verified loopback STS {ARN}. Applying mode {mode}.", flush=True)
 
+            if mode == "dynamodb-diagnostic":
+                cli_round(aws, evidence, run_id, redact)
+                diagnostic = execute(sandboxed(sys.executable, str(Path(__file__).with_name("dynamodb_diagnostic.py")),
+                                               run_id), {**cli_env, "SCHOLARCHAIN_EMULATOR_STS_ARN": ARN},
+                                     timeout=44)
+                save(evidence / "dynamodb-python-diagnostic.jsonl", redact(diagnostic.stdout))
+                save(evidence / "dynamodb-python-diagnostic.stderr", redact(diagnostic.stderr))
+                return diagnostic.returncode
+
             matrix_exit = suite_exit = 0
             if mode in {"matrix", "both"}:
                 matrix_exit = run_matrix(aws, evidence, scratch, run_id, redact)
@@ -366,10 +376,10 @@ def run(mode, evidence):
 def parse_args():
     # Reject duplicate selectors and options before argparse can take the last value.
     if len(sys.argv) != 5 or sys.argv[1:3] != ["--env", "emulator"] or sys.argv[3] != "--mode":
-        raise SystemExit("usage: python3 experiments/aws-emulator/run.py --env emulator --mode {matrix,suite,both,transport}")
+        raise SystemExit("usage: python3 experiments/aws-emulator/run.py --env emulator --mode {matrix,suite,both,transport,dynamodb-diagnostic}")
     parser = argparse.ArgumentParser(allow_abbrev=False)
     parser.add_argument("--env", required=True, choices=["emulator"])
-    parser.add_argument("--mode", required=True, choices=["matrix", "suite", "both", "transport"])
+    parser.add_argument("--mode", required=True, choices=["matrix", "suite", "both", "transport", "dynamodb-diagnostic"])
     return parser.parse_args()
 
 
