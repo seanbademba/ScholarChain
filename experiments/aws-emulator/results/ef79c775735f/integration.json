@@ -1,0 +1,5 @@
+{
+  "command": "sbt -batch 'tests/testOnly *ScholarChainEmulatorSuite'",
+  "elapsed_seconds": 5.324,
+  "exit_code": 1
+}
