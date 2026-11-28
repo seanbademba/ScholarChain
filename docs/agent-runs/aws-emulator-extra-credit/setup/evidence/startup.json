@@ -1,0 +1,5 @@
+{
+  "message": "emulator server information",
+  "endpoint_url": "https://127.0.0.1:9297",
+  "health_check_url": "https://127.0.0.1:9297/__admin/health"
+}

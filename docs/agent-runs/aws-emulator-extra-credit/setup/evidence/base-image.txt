@@ -1,0 +1,1 @@
+public.ecr.aws/amazonlinux/amazonlinux@sha256:def78a1e7b7c3dc3e6a840ec5b70c94dddcb97099117ae1ba34dc7a39b8ba61d

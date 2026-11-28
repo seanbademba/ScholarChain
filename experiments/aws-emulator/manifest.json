@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "name": "ScholarChain AWS Emulator bonus experiments",
+  "baseline": "e08b0b30f6f89d19b44422e3d619702605c13841",
+  "environment": "emulator",
+  "region": "us-east-1",
+  "data": "Synthetic fixed inputs created by compatibility.py and ScholarChainEmulatorSuite",
+  "image": {
+    "reference": "scholarchain/aws-emulator:1.0.665-arm64",
+    "local_digest": "sha256:0600483cea648f1bb2ec259146c034f78e5ef84f49be178562391a9f7165846c",
+    "arch": "linux/arm64",
+    "source_release": "v1.0.665"
+  },
+  "limits": {
+    "containers": 1, "memory_gib": 2, "idle_timeout_seconds": 600,
+    "published_ip": "127.0.0.1", "primary_port": 9297, "end_listener_port": 9301,
+    "cli_subprocess_timeout_seconds": 12, "jvm_timeout_seconds": 300, "parallel_probes": 1
+  },
+  "preflight": ["explicit emulator mode", "local-only client socket probe", "private Docker network",
+    "exact verified local image and binary", "pinned loopback bindings", "TLS health",
+    "emulator STS identity with fresh generated credentials", "invalid token rejection"],
+  "matrix": ["S3", "DynamoDB", "SQS", "S3 Vectors", "Neptune control", "Neptune data", "Bedrock runtime"],
+  "integration": ["same job ID on replay", "HTTP 409 on payload conflict", "one bounded job completes",
+    "persisted evidence survives read-role recreation", "unauthorized access denied"],
+  "classification": {
+    "pass": "all specified checks for that row matched",
+    "mismatch": "API responded but expected contract was not observed",
+    "unsupported": "emulator explicitly reported missing operation or behavior",
+    "blocked": "local prerequisite, environment, connection, or deadline prevented completing the row"
+  }
+}

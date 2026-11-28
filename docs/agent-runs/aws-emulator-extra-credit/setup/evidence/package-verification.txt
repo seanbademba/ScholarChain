@@ -1,0 +1,9 @@
+emulator.rpm: OK
+AWS OpenPGP v4 primary key fingerprint: 98BCF336A3BE53B734E967C52E5BF49BD940F624
+/pkg/emulator.rpm:
+    Header V4 RSA/SHA512 Signature, key ID d940f624: OK
+    Header SHA256 digest: OK
+    Header SHA1 digest: OK
+    Payload SHA256 digest: OK
+    V4 RSA/SHA512 Signature, key ID d940f624: OK
+    MD5 digest: OK

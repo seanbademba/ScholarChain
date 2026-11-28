@@ -1,0 +1,11 @@
+{"9297/tcp":[{"HostIp":"127.0.0.1","HostPort":"9297"}]}
+200
+ok
+{
+    "UserId": "AIDAH5I7GEMO7ADXNFAZU",
+    "Account": "000000000000",
+    "Arn": "arn:aws:iam::000000000000:user/emulator"
+}
+aws: [ERROR]: An error occurred (InvalidClientTokenId) when calling the GetCallerIdentity operation (reached max retries: 0): The security token included in the request is invalid.
+Java 17.0.21.1+2-LTS HTTPS 200 TLSv1.3 ok
+Container stopped and removed; generated credential file removed.

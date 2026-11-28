@@ -1,0 +1,9 @@
+{"9297/tcp":[{"HostIp":"127.0.0.1","HostPort":"9297"}]}
+200
+ok
+{
+    "UserId": "AIDAH5I7GEMO7ADXNFAZU",
+    "Account": "000000000000",
+    "Arn": "arn:aws:iam::000000000000:user/emulator"
+}
+Container stopped and removed; generated credential file removed.

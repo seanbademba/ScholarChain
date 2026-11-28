@@ -1,0 +1,1 @@
+Java 17.0.21.1+2-LTS HTTPS 200 TLSv1.3 ok

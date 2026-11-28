@@ -1,0 +1,41 @@
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 623B done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for public.ecr.aws/amazonlinux/amazonlinux@sha256:def78a1e7b7c3dc3e6a840ec5b70c94dddcb97099117ae1ba34dc7a39b8ba61d
+#2 DONE 0.5s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 2B done
+#3 DONE 0.0s
+
+#4 [stage-0 1/2] FROM public.ecr.aws/amazonlinux/amazonlinux@sha256:def78a1e7b7c3dc3e6a840ec5b70c94dddcb97099117ae1ba34dc7a39b8ba61d
+#4 resolve public.ecr.aws/amazonlinux/amazonlinux@sha256:def78a1e7b7c3dc3e6a840ec5b70c94dddcb97099117ae1ba34dc7a39b8ba61d done
+#4 extracting sha256:0bfa0d7a5302d8e0972ff2b6314d933807251eae055cdad2bd7d539e5899d241
+#4 extracting sha256:0bfa0d7a5302d8e0972ff2b6314d933807251eae055cdad2bd7d539e5899d241 1.0s done
+#4 DONE 1.0s
+
+#5 [internal] load build context
+#5 transferring context: 198.17MB 1.4s done
+#5 DONE 1.4s
+
+#6 [stage-0 2/2] RUN --mount=type=bind,source=emulator.rpm,target=/tmp/emulator.rpm     package="$(rpm -qp --queryformat '%{NAME} %{VERSION}-%{RELEASE} %{ARCH}' /tmp/emulator.rpm)"     && echo "$package"     && test "$package" = 'aws-emulator 1.0.665-1 aarch64'     && rpm -i /tmp/emulator.rpm     && rpm -q aws-emulator     && mkdir -p /home/emulator && chown 1000 /home/emulator
+#6 0.072 warning: /tmp/emulator.rpm: Header V4 RSA/SHA512 Signature, key ID d940f624: NOKEY
+#6 0.073 aws-emulator 1.0.665-1 aarch64
+#6 0.076 warning: /tmp/emulator.rpm: Header V4 RSA/SHA512 Signature, key ID d940f624: NOKEY
+#6 11.39 aws-emulator-1.0.665-1.aarch64
+#6 DONE 11.5s
+
+#7 exporting to image
+#7 exporting layers
+#7 exporting layers 17.9s done
+#7 exporting manifest sha256:360f2c833b19d8c72036b2595e54260708a99fbb6d5a1757ccc3b21ea191f08a done
+#7 exporting config sha256:6d4131d5bd6287329212b97a2348ed93e17a592aa1cfcfb6d7a164c9628b4dac done
+#7 exporting attestation manifest sha256:f2090267d2b5f9f6a10be7d7c21c66e40688c89e0a214c7a329732cd80fdc00b done
+#7 exporting manifest list sha256:0600483cea648f1bb2ec259146c034f78e5ef84f49be178562391a9f7165846c done
+#7 naming to docker.io/scholarchain/aws-emulator:1.0.665-arm64 done
+#7 unpacking to docker.io/scholarchain/aws-emulator:1.0.665-arm64
+#7 unpacking to docker.io/scholarchain/aws-emulator:1.0.665-arm64 3.1s done
+#7 DONE 21.0s
