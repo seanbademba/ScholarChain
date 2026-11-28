@@ -12,20 +12,28 @@ import java.net.{InetSocketAddress, ProxySelector, URI}
 import java.net.http.{HttpClient, HttpRequest, HttpResponse}
 import java.time.Duration
 import java.util.{HexFormat, UUID}
+import java.util.concurrent.TimeUnit.NANOSECONDS
+import scala.collection.mutable
+import scala.jdk.CollectionConverters.*
 import scala.util.Using
 import software.amazon.awssdk.auth.credentials.{AwsBasicCredentials, StaticCredentialsProvider}
+import software.amazon.awssdk.awscore.AwsRequestOverrideConfiguration
 import software.amazon.awssdk.core.client.config.ClientOverrideConfiguration
+import software.amazon.awssdk.core.exception.SdkClientException
 import software.amazon.awssdk.regions.Region
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient
 import software.amazon.awssdk.services.dynamodb.model.{
   AttributeDefinition,
   BillingMode,
   CreateTableRequest,
+  DescribeTableRequest,
+  DynamoDbException,
   GlobalSecondaryIndex,
   KeySchemaElement,
   KeyType,
   Projection,
   ProjectionType,
+  ResourceNotFoundException,
   ScalarAttributeType
 }
 
@@ -127,6 +135,95 @@ final class ScholarChainEmulatorSuite extends munit.FunSuite:
       )
     }
 
+  private final case class FixtureStatus(table: String, due: Option[String]):
+    def ready: Boolean = table == "ACTIVE" && due.forall(_ == "ACTIVE")
+    def summary: String = s"table=$table" + due.fold("")(status => s",due=$status")
+
+  private def awaitFixtures(
+      dynamo: DynamoDbClient,
+      stateTable: String,
+      operationalTables: Map[OperationalTable, String]
+  ): Unit =
+    val fixtures = Vector(("state", stateTable, true)) ++
+      operationalTables.toVector.sortBy(_._1.configName).map { (table, name) =>
+        (table.configName, name, false)
+      }
+    val last = mutable.Map.from(fixtures.map { (label, _, expectsDue) =>
+      label -> FixtureStatus("UNOBSERVED", Option.when(expectsDue)("UNOBSERVED"))
+    })
+    val began = System.nanoTime()
+    val deadline = began + Duration.ofSeconds(10).toNanos
+    val pollInterval = Duration.ofMillis(100).toNanos
+    val callLimit = Duration.ofSeconds(2).toNanos
+    var calls = 0
+
+    def elapsedMs: Long = NANOSECONDS.toMillis(System.nanoTime() - began)
+    def timeLeft: Long = deadline - System.nanoTime()
+    def allReady: Boolean = last.valuesIterator.forall(_.ready)
+    def statuses: String =
+      fixtures.map((label, _, _) => s"$label[${last(label).summary}]").mkString(" ")
+    def readinessFailure(reason: String): Nothing =
+      fail(s"DynamoDB fixture readiness $reason elapsedMs=$elapsedMs calls=$calls $statuses")
+
+    while !allReady && timeLeft > 0 do
+      fixtures.foreach { (label, name, expectsDue) =>
+        val remaining = timeLeft
+        if !last(label).ready && remaining > 0 then
+          val timeout = Duration.ofNanos(math.min(remaining, callLimit))
+          val request = DescribeTableRequest
+            .builder()
+            .tableName(name)
+            .overrideConfiguration(
+              AwsRequestOverrideConfiguration
+                .builder()
+                .apiCallAttemptTimeout(timeout)
+                .apiCallTimeout(timeout)
+                .build()
+            )
+            .build()
+          calls += 1
+          val missing = FixtureStatus("NOT_FOUND", Option.when(expectsDue)("NOT_FOUND"))
+          val current =
+            try
+              Option(dynamo.describeTable(request).table()).fold(missing) { table =>
+                val due = Option.when(expectsDue) {
+                  table
+                    .globalSecondaryIndexes()
+                    .asScala
+                    .filter(_.indexName() == index)
+                    .toVector match
+                    case Vector(found) =>
+                      Option(found.indexStatus()).fold("UNREPORTED")(_.name())
+                    case Vector() => "MISSING"
+                    case _ => "DUPLICATE"
+                }
+                FixtureStatus(Option(table.tableStatus()).fold("UNREPORTED")(_.name()), due)
+              }
+            catch
+              case _: ResourceNotFoundException => missing
+              case e: DynamoDbException =>
+                readinessFailure(
+                  s"DescribeTable failed fixture=$label httpStatus=${e.statusCode()}"
+                )
+              case e: SdkClientException =>
+                readinessFailure(
+                  s"DescribeTable failed fixture=$label error=${e.getClass.getSimpleName}"
+                )
+          if last(label) != current then
+            last.update(label, current)
+            println(
+              s"emulator-app dynamodb-fixture-status fixture=$label ${current.summary} elapsedMs=$elapsedMs"
+            )
+      }
+      val remaining = timeLeft
+      if !allReady && remaining > 0 then NANOSECONDS.sleep(math.min(remaining, pollInterval))
+
+    if !allReady || timeLeft <= 0 then readinessFailure("deadline exceeded")
+    val activeTables = last.valuesIterator.count(_.table == "ACTIVE")
+    println(
+      s"emulator-app dynamodb-fixtures-active elapsedMs=$elapsedMs calls=$calls activeTables=$activeTables $statuses"
+    )
+
   private def start(
       role: Role,
       dynamo: DynamoDbClient,
@@ -207,6 +304,7 @@ final class ScholarChainEmulatorSuite extends munit.FunSuite:
       observed("dynamodb-schema-created stateTables=1 operationalTables=5") {
         createTables(dynamo, stateTable, tables.values)
       }
+      awaitFixtures(dynamo, stateTable, tables)
       val location = Using.resource(start(Role.Query, dynamo, stateTable, tables)) { query =>
         val accepted = request(query, "/v1/query", Some(question))
         assertEquals(accepted.statusCode(), 202)
