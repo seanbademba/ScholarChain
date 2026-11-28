@@ -1,0 +1,652 @@
+NOTE: Picked up JDK_JAVA_OPTIONS: -Djavax.net.ssl.trustStore=<run-scratch>/truststore.p12 -Djavax.net.ssl.trustStoreType=PKCS12 -Djava.net.preferIPv4Stack=true
+NOTE: Picked up JDK_JAVA_OPTIONS: -Djavax.net.ssl.trustStore=<run-scratch>/truststore.p12 -Djavax.net.ssl.trustStoreType=PKCS12 -Djava.net.preferIPv4Stack=true
+[info] welcome to sbt 1.13.1 (Amazon.com Inc. Java 17.0.21.1)
+[info] loading settings for project scholarchain-build from plugins.sbt...
+[info] loading project definition from <host-home>/.codex/worktrees/aws-emulator-extra-credit/ScholarChain/project
+[info] loading settings for project root from build.sbt...
+[info] set current project to scholarchain (in build file:<host-home>/.codex/worktrees/aws-emulator-extra-credit/ScholarChain/)
+01:00:22.210 [pool-15-thread-8] DEBUG software.amazon.awssdk.core.endpointdiscovery.providers.EndpointDiscoveryProviderChain -- Unable to load endpoint discovery from SystemPropertiesEndpointDiscoveryProvider():No endpoint discovery setting set.
+01:00:22.211 [pool-15-thread-8] DEBUG software.amazon.awssdk.core.endpointdiscovery.providers.EndpointDiscoveryProviderChain -- Unable to load endpoint discovery from ProfileEndpointDiscoveryProvider():No endpoint discovery setting provided in profile: default
+01:00:22.238 [pool-15-thread-8] DEBUG software.amazon.awssdk.core.internal.http.loader.ClasspathSdkHttpServiceProvider -- The HTTP implementation loaded is software.amazon.awssdk.http.apache5.Apache5SdkHttpService@2140fbdc
+01:00:22.255 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.socket.UnixDomainSocketFactory -- Using JDK Unix Domain Socket implementation
+01:00:22.332 [pool-15-thread-8] DEBUG software.amazon.awssdk.core.interceptor.ExecutionInterceptorChain -- Creating an interceptor chain that will apply interceptors in the following order: [software.amazon.awssdk.core.internal.interceptor.HttpChecksumValidationInterceptor@5970c02e, software.amazon.awssdk.awscore.interceptor.HelpfulUnknownHostExceptionInterceptor@3abfc5a1, software.amazon.awssdk.awscore.eventstream.EventStreamInitialRequestInterceptor@136df345, software.amazon.awssdk.awscore.interceptor.TraceIdExecutionInterceptor@7445aeec]
+01:00:22.362 [pool-15-thread-8] DEBUG software.amazon.awssdk.retries.LegacyRetryStrategy -- Request attempt 1 token acquired (backoff: 0ms, cost: 0, capacity: 500/500)
+01:00:22.363 [pool-15-thread-8] DEBUG software.amazon.awssdk.request -- Sending Request: DefaultSdkHttpFullRequest(httpMethod=POST, protocol=https, host=127.0.0.1, port=9297, encodedPath=/, headers=[amz-sdk-invocation-id, Content-Length, Content-Type, User-Agent, X-Amz-Target], queryParameters=[])
+01:00:22.364 [pool-15-thread-8] DEBUG software.amazon.awssdk.core.internal.http.pipeline.stages.SigningStage -- Using SelectedAuthScheme: aws.auth#sigv4
+01:00:22.371 [pool-15-thread-8] DEBUG software.amazon.awssdk.utils.io.LengthAwareInputStream -- Specified InputStream length of 525 has been reached. Returning EOF.
+01:00:22.372 [pool-15-thread-8] DEBUG software.amazon.awssdk.http.auth.aws.internal.signer.DefaultV4RequestSigner -- AWS4 Canonical Request: POST
+/
+
+amz-sdk-invocation-id:e78d6091-2f47-55da-8aad-a23479e59584
+amz-sdk-request:attempt=1; max=9
+content-length:525
+content-type:application/x-amz-json-1.0
+host:127.0.0.1:9297
+x-amz-content-sha256:a7f57f3f300d7cd587c07f8fab2d57087cced4b8c5344f7606831f16e9c17556
+x-amz-date:20261128T070022Z
+x-amz-target:DynamoDB_20120810.CreateTable
+
+amz-sdk-invocation-id;amz-sdk-request;content-length;content-type;host;x-amz-content-sha256;x-amz-date;x-amz-target
+a7f57f3f300d7cd587c07f8fab2d57087cced4b8c5344f7606831f16e9c17556
+01:00:22.372 [pool-15-thread-8] DEBUG software.amazon.awssdk.http.auth.aws.internal.signer.DefaultV4RequestSigner -- AWS4 Canonical Request Hash: 4bc5a58b3af43d42859c56b1c278befcbde3a6fadd5a56e2bb47584051bd27fa
+01:00:22.372 [pool-15-thread-8] DEBUG software.amazon.awssdk.http.auth.aws.internal.signer.DefaultV4RequestSigner -- AWS4 String to sign: AWS4-HMAC-SHA256
+20261128T070022Z
+20261128/us-east-1/dynamodb/aws4_request
+4bc5a58b3af43d42859c56b1c278befcbde3a6fadd5a56e2bb47584051bd27fa
+01:00:22.381 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.classic.InternalHttpClient -- ex-0000000001 preparing request execution
+01:00:22.386 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.classic.ProtocolExec -- ex-0000000001 proxy auth state: UNCHALLENGED
+01:00:22.386 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.classic.ConnectExec -- ex-0000000001 acquiring connection with route {s}->[https://127.0.0.1:9297]
+01:00:22.386 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.classic.InternalHttpClient -- ex-0000000001 acquiring endpoint (10000 MILLISECONDS)
+01:00:22.387 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager -- ex-0000000001 endpoint lease request (10000 MILLISECONDS) [route: {s}->[https://127.0.0.1:9297]][total available: 0; route allocated: 0 of 50; total allocated: 0 of 50]
+01:00:22.388 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager -- ex-0000000001 endpoint leased [route: {s}->[https://127.0.0.1:9297]][total available: 0; route allocated: 1 of 50; total allocated: 1 of 50]
+01:00:22.392 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager -- ex-0000000001 acquired ep-0000000001
+01:00:22.392 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.classic.InternalHttpClient -- ex-0000000001 acquired endpoint ep-0000000001
+01:00:22.392 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.classic.ConnectExec -- ex-0000000001 opening connection {s}->[https://127.0.0.1:9297]
+01:00:22.393 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.classic.InternalHttpClient -- ep-0000000001 connecting endpoint (null)
+01:00:22.393 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager -- ep-0000000001 connecting endpoint to https://127.0.0.1:9297 (2000 MILLISECONDS)
+01:00:22.393 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.io.DefaultHttpClientConnectionOperator -- https://127.0.0.1:9297 connecting null->/127.0.0.1:9297 (2000 MILLISECONDS)
+01:00:22.396 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.io.DefaultHttpClientConnectionOperator -- http-outgoing-0 https://127.0.0.1:9297 connected /127.0.0.1:55227->/127.0.0.1:9297
+01:00:22.396 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.io.DefaultHttpClientConnectionOperator -- http-outgoing-0 https://127.0.0.1:9297 upgrading to TLS
+01:00:22.397 [pool-15-thread-8] DEBUG software.amazon.awssdk.http.apache5.internal.conn.SdkTlsSocketFactory -- socket.getSupportedProtocols(): [TLSv1.3, TLSv1.2, TLSv1.1, TLSv1, SSLv3, SSLv2Hello], socket.getEnabledProtocols(): [TLSv1.3, TLSv1.2]
+01:00:22.397 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.ssl.AbstractClientTlsStrategy -- Enabled protocols: [TLSv1.3, TLSv1.2]
+01:00:22.397 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.ssl.AbstractClientTlsStrategy -- Enabled cipher suites: [TLS_AES_256_GCM_SHA384, TLS_AES_128_GCM_SHA256, TLS_CHACHA20_POLY1305_SHA256, TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384, TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256, TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256, TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384, TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256, TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256, TLS_DHE_RSA_WITH_AES_256_GCM_SHA384, TLS_DHE_RSA_WITH_CHACHA20_POLY1305_SHA256, TLS_DHE_DSS_WITH_AES_256_GCM_SHA384, TLS_DHE_RSA_WITH_AES_128_GCM_SHA256, TLS_DHE_DSS_WITH_AES_128_GCM_SHA256, TLS_ECDHE_ECDSA_WITH_AES_256_CBC_SHA384, TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA384, TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA256, TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA256, TLS_DHE_RSA_WITH_AES_256_CBC_SHA256, TLS_DHE_DSS_WITH_AES_256_CBC_SHA256, TLS_DHE_RSA_WITH_AES_128_CBC_SHA256, TLS_DHE_DSS_WITH_AES_128_CBC_SHA256, TLS_ECDHE_ECDSA_WITH_AES_256_CBC_SHA, TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA, TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA, TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA, TLS_DHE_RSA_WITH_AES_256_CBC_SHA, TLS_DHE_DSS_WITH_AES_256_CBC_SHA, TLS_DHE_RSA_WITH_AES_128_CBC_SHA, TLS_DHE_DSS_WITH_AES_128_CBC_SHA, TLS_EMPTY_RENEGOTIATION_INFO_SCSV]
+01:00:22.468 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.ssl.AbstractClientTlsStrategy -- Secure session established
+01:00:22.469 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.ssl.AbstractClientTlsStrategy --  negotiated protocol: TLSv1.3
+01:00:22.469 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.ssl.AbstractClientTlsStrategy --  negotiated cipher suite: TLS_AES_256_GCM_SHA384
+01:00:22.469 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.ssl.AbstractClientTlsStrategy -- Peer principal: CN=rcgen self signed cert
+01:00:22.469 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.ssl.AbstractClientTlsStrategy --  peer alternative names: [localhost, 127.0.0.1, 0:0:0:0:0:0:0:1]
+01:00:22.469 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.ssl.AbstractClientTlsStrategy -- Issuer principal: CN=rcgen self signed cert
+01:00:22.469 [pool-15-thread-8] DEBUG software.amazon.awssdk.http.apache5.internal.net.SdkSslSocket -- created: /127.0.0.1:9297
+01:00:22.470 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.io.DefaultHttpClientConnectionOperator -- http-outgoing-0 https://127.0.0.1:9297 upgraded to TLS
+01:00:22.470 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager -- ep-0000000001 connected http-outgoing-0
+01:00:22.470 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.io.DefaultManagedHttpClientConnection -- http-outgoing-0 set socket timeout to 30000 MILLISECONDS
+01:00:22.470 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.classic.InternalHttpClient -- ep-0000000001 endpoint connected
+01:00:22.470 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.classic.MainClientExec -- ex-0000000001 executing POST /
+01:00:22.470 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.protocol.RequestAddCookies -- ex-0000000001 Cookie spec selected: strict
+01:00:22.473 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.io.DefaultManagedHttpClientConnection -- http-outgoing-0 set socket timeout to 30000 MILLISECONDS
+01:00:22.473 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.classic.InternalHttpClient -- ep-0000000001 start execution ex-0000000001
+01:00:22.473 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager -- ep-0000000001 executing exchange ex-0000000001 over http-outgoing-0
+01:00:22.474 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 >> POST / HTTP/1.1
+01:00:22.474 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 >> Host: 127.0.0.1:9297
+01:00:22.474 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 >> amz-sdk-invocation-id: e78d6091-2f47-55da-8aad-a23479e59584
+01:00:22.474 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 >> amz-sdk-request: attempt=1; max=9
+01:00:22.474 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 >> Authorization:[REDACTED]
+01:00:22.474 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 >> Content-Type: application/x-amz-json-1.0
+01:00:22.474 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 >> User-Agent: aws-sdk-java/2.55.6 md/io#sync md/http#Apache5 ua/2.1 api/DynamoDB#2.55.x os/Mac_OS_X#27.2.1 lang/java#17.0.21.1 md/OpenJDK_64-Bit_Server_VM#17.0.21.1+2-LTS md/vendor#Amazon.com_Inc. md/en_US md/scala/2.13.18 m/D,AJ,N,P,e
+01:00:22.474 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 >> x-amz-content-sha256: a7f57f3f300d7cd587c07f8fab2d57087cced4b8c5344f7606831f16e9c17556
+01:00:22.474 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 >> X-Amz-Date: 20261128T070022Z
+01:00:22.474 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 >> X-Amz-Target: DynamoDB_20120810.CreateTable
+01:00:22.474 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 >> Content-Length: 525
+01:00:22.474 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 >> Connection: keep-alive
+01:00:22.474 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "POST / HTTP/1.1[\r][\n]"
+01:00:22.474 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "Host: 127.0.0.1:9297[\r][\n]"
+01:00:22.474 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "amz-sdk-invocation-id: e78d6091-2f47-55da-8aad-a23479e59584[\r][\n]"
+01:00:22.474 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "amz-sdk-request: attempt=1; max=9[\r][\n]"
+01:00:22.474 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "Authorization:[REDACTED]
+01:00:22.474 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "Content-Type: application/x-amz-json-1.0[\r][\n]"
+01:00:22.474 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "User-Agent: aws-sdk-java/2.55.6 md/io#sync md/http#Apache5 ua/2.1 api/DynamoDB#2.55.x os/Mac_OS_X#27.2.1 lang/java#17.0.21.1 md/OpenJDK_64-Bit_Server_VM#17.0.21.1+2-LTS md/vendor#Amazon.com_Inc. md/en_US md/scala/2.13.18 m/D,AJ,N,P,e[\r][\n]"
+01:00:22.474 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "x-amz-content-sha256: a7f57f3f300d7cd587c07f8fab2d57087cced4b8c5344f7606831f16e9c17556[\r][\n]"
+01:00:22.474 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "X-Amz-Date: 20261128T070022Z[\r][\n]"
+01:00:22.474 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "X-Amz-Target: DynamoDB_20120810.CreateTable[\r][\n]"
+01:00:22.474 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "Content-Length: 525[\r][\n]"
+01:00:22.474 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "Connection: keep-alive[\r][\n]"
+01:00:22.474 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "[\r][\n]"
+01:00:22.474 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "{"AttributeDefinitions":[{"AttributeName":"id","AttributeType":"S"},{"AttributeName":"workShard","AttributeType":"S"},{"AttributeName":"dueEpochMillis","AttributeType":"N"}],"TableName":"sc-bonus-43344968-4ac0-4924-9d09-dcd653f5946c-state","KeySchema":[{"AttributeName":"id","KeyType":"HASH"}],"GlobalSecondaryIndexes":[{"IndexName":"due","KeySchema":[{"AttributeName":"workShard","KeyType":"HASH"},{"AttributeName":"dueEpochMillis","KeyType":"RANGE"}],"Projection":{"ProjectionType":"ALL"}}],"BillingMode":"PAY_PER_REQUEST"}"
+01:00:22.546 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 << "HTTP/1.1 200 OK[\r][\n]"
+01:00:22.546 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 << "content-type: application/x-amz-json-1.0[\r][\n]"
+01:00:22.546 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 << "x-amzn-requestid: RE5BXGJXSLONW82BB41VRKCEK2IC6JYL4CXO7R8KSDBIUQKZQ4MU[\r][\n]"
+01:00:22.546 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 << "x-amz-crc32: 1194545231[\r][\n]"
+01:00:22.546 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 << "content-length: 1585[\r][\n]"
+01:00:22.546 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 << "date: Sat, 28 Nov 2026 07:00:22 GMT[\r][\n]"
+01:00:22.546 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 << "[\r][\n]"
+01:00:22.546 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 << "{"TableDescription":{"AttributeDefinitions":[{"AttributeName":"dueEpochMillis","AttributeType":"N"},{"AttributeName":"id","AttributeType":"S"},{"AttributeName":"workShard","AttributeType":"S"}],"TableName":"sc-bonus-43344968-4ac0-4924-9d09-dcd653f5946c-state","KeySchema":[{"AttributeName":"id","KeyType":"HASH"}],"TableStatus":"CREATING","CreationDateTime":1795849222.501,"ProvisionedThroughput":{"NumberOfDecreasesToday":0,"ReadCapacityUnits":0,"WriteCapacityUnits":0},"TableSizeBytes":0,"ItemCount":0,"TableArn":"arn:aws:dynamodb:us-east-1:000000000000:table/sc-bonus-43344968-4ac0-4924-9d09-dcd653f5946c-state","TableId":"8ba8dc3a-33b0-4b8f-91bd-a838e8a874f4","BillingModeSummary":{"BillingMode":"PAY_PER_REQUEST","LastUpdateToPayPerRequestDateTime":1795849222.501},"GlobalSecondaryIndexes":[{"IndexName":"due","KeySchema":[{"AttributeName":"workShard","KeyType":"HASH"},{"AttributeName":"dueEpochMillis","KeyType":"RANGE"}],"Projection":{"ProjectionType":"ALL"},"IndexStatus":"CREATING","ProvisionedThroughput":{"NumberOfDecreasesToday":0,"ReadCapacityUnits":0,"WriteCapacityUnits":0},"IndexSizeBytes":0,"ItemCount":0,"IndexArn":"arn:aws:dynamodb:us-east-1:000000000000:table/sc-bonus-43344968-4ac0-4924-9d09-dcd653f5946c-state/index/due","WarmThroughput":{"ReadUnitsPerSecond":12000,"WriteUnitsPerSecond":4000,"Status":"ACTIVE"}}],"DeletionProtectionEnabled":false,"TableThroughputModeSummary":{"TableThroughputMode":"PAY_PER_REQUEST","LastUpdateToPayPerRequestDateTime":1795849222.501},"WarmThroughput":{"ReadUnitsPerSecond":12000,"WriteUnitsPerSecond":4000,"Status":"ACTIVE"}}}"
+01:00:22.547 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 << HTTP/1.1 200 OK
+01:00:22.547 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 << content-type: application/x-amz-json-1.0
+01:00:22.547 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 << x-amzn-requestid: RE5BXGJXSLONW82BB41VRKCEK2IC6JYL4CXO7R8KSDBIUQKZQ4MU
+01:00:22.547 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 << x-amz-crc32: 1194545231
+01:00:22.547 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 << content-length: 1585
+01:00:22.547 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 << date: Sat, 28 Nov 2026 07:00:22 GMT
+01:00:22.549 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.classic.MainClientExec -- ex-0000000001 connection can be kept alive for 60000 MILLISECONDS
+01:00:22.552 [pool-15-thread-8] DEBUG software.amazon.awssdk.requestId -- Received successful response: 200, Request ID: RE5BXGJXSLONW82BB41VRKCEK2IC6JYL4CXO7R8KSDBIUQKZQ4MU, Extended Request ID: not available
+01:00:22.552 [pool-15-thread-8] DEBUG software.amazon.awssdk.request -- Received successful response: 200, Request ID: RE5BXGJXSLONW82BB41VRKCEK2IC6JYL4CXO7R8KSDBIUQKZQ4MU, Extended Request ID: not available
+01:00:22.572 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.classic.InternalHttpClient -- ep-0000000001 releasing valid endpoint
+01:00:22.572 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager -- ep-0000000001 releasing endpoint
+01:00:22.572 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager -- ep-0000000001 connection http-outgoing-0 can be kept alive for 60000 MILLISECONDS
+01:00:22.572 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager -- ep-0000000001 connection released [route: {s}->[https://127.0.0.1:9297]][total available: 1; route allocated: 1 of 50; total allocated: 1 of 50]
+01:00:22.573 [pool-15-thread-8] DEBUG software.amazon.awssdk.retries.LegacyRetryStrategy -- Request attempt 1 succeeded (cost: -1, capacity: 500/500)
+01:00:22.574 [pool-15-thread-8] DEBUG software.amazon.awssdk.core.interceptor.ExecutionInterceptorChain -- Creating an interceptor chain that will apply interceptors in the following order: [software.amazon.awssdk.core.internal.interceptor.HttpChecksumValidationInterceptor@5970c02e, software.amazon.awssdk.awscore.interceptor.HelpfulUnknownHostExceptionInterceptor@3abfc5a1, software.amazon.awssdk.awscore.eventstream.EventStreamInitialRequestInterceptor@136df345, software.amazon.awssdk.awscore.interceptor.TraceIdExecutionInterceptor@7445aeec]
+01:00:22.575 [pool-15-thread-8] DEBUG software.amazon.awssdk.retries.LegacyRetryStrategy -- Request attempt 1 token acquired (backoff: 0ms, cost: 0, capacity: 500/500)
+01:00:22.575 [pool-15-thread-8] DEBUG software.amazon.awssdk.request -- Sending Request: DefaultSdkHttpFullRequest(httpMethod=POST, protocol=https, host=127.0.0.1, port=9297, encodedPath=/, headers=[amz-sdk-invocation-id, Content-Length, Content-Type, User-Agent, X-Amz-Target], queryParameters=[])
+01:00:22.575 [pool-15-thread-8] DEBUG software.amazon.awssdk.core.internal.http.pipeline.stages.SigningStage -- Using SelectedAuthScheme: aws.auth#sigv4
+01:00:22.575 [pool-15-thread-8] DEBUG software.amazon.awssdk.utils.io.LengthAwareInputStream -- Specified InputStream length of 316 has been reached. Returning EOF.
+01:00:22.575 [pool-15-thread-8] DEBUG software.amazon.awssdk.http.auth.aws.internal.signer.DefaultV4RequestSigner -- AWS4 Canonical Request: POST
+/
+
+amz-sdk-invocation-id:fa7424a3-6a13-46ba-ad10-0fbe037d4bb9
+amz-sdk-request:attempt=1; max=9
+content-length:316
+content-type:application/x-amz-json-1.0
+host:127.0.0.1:9297
+x-amz-content-sha256:370201e451454442192436fe0f6dbe62f93ec77f769a6de658b3696e09dc6a60
+x-amz-date:20261128T070022Z
+x-amz-target:DynamoDB_20120810.CreateTable
+
+amz-sdk-invocation-id;amz-sdk-request;content-length;content-type;host;x-amz-content-sha256;x-amz-date;x-amz-target
+370201e451454442192436fe0f6dbe62f93ec77f769a6de658b3696e09dc6a60
+01:00:22.575 [pool-15-thread-8] DEBUG software.amazon.awssdk.http.auth.aws.internal.signer.DefaultV4RequestSigner -- AWS4 Canonical Request Hash: f98a75aef5292b7312d3941ce06d67df0baff109eb96620f1bc0c3e5d6c937da
+01:00:22.575 [pool-15-thread-8] DEBUG software.amazon.awssdk.http.auth.aws.internal.signer.DefaultV4RequestSigner -- AWS4 String to sign: AWS4-HMAC-SHA256
+20261128T070022Z
+20261128/us-east-1/dynamodb/aws4_request
+f98a75aef5292b7312d3941ce06d67df0baff109eb96620f1bc0c3e5d6c937da
+01:00:22.576 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.classic.InternalHttpClient -- ex-0000000002 preparing request execution
+01:00:22.576 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.classic.ProtocolExec -- ex-0000000002 proxy auth state: UNCHALLENGED
+01:00:22.576 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.classic.ConnectExec -- ex-0000000002 acquiring connection with route {s}->[https://127.0.0.1:9297]
+01:00:22.576 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.classic.InternalHttpClient -- ex-0000000002 acquiring endpoint (10000 MILLISECONDS)
+01:00:22.576 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager -- ex-0000000002 endpoint lease request (10000 MILLISECONDS) [route: {s}->[https://127.0.0.1:9297]][total available: 1; route allocated: 1 of 50; total allocated: 1 of 50]
+01:00:22.576 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager -- ex-0000000002 endpoint leased [route: {s}->[https://127.0.0.1:9297]][total available: 0; route allocated: 1 of 50; total allocated: 1 of 50]
+01:00:22.576 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.io.DefaultManagedHttpClientConnection -- http-outgoing-0 set socket timeout to 30000 MILLISECONDS
+01:00:22.576 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager -- ex-0000000002 acquired ep-0000000002
+01:00:22.576 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.classic.InternalHttpClient -- ex-0000000002 acquired endpoint ep-0000000002
+01:00:22.576 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.classic.MainClientExec -- ex-0000000002 executing POST /
+01:00:22.576 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.protocol.RequestAddCookies -- ex-0000000002 Cookie spec selected: strict
+01:00:22.576 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.io.DefaultManagedHttpClientConnection -- http-outgoing-0 set socket timeout to 30000 MILLISECONDS
+01:00:22.576 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.classic.InternalHttpClient -- ep-0000000002 start execution ex-0000000002
+01:00:22.576 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager -- ep-0000000002 executing exchange ex-0000000002 over http-outgoing-0
+01:00:22.576 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 >> POST / HTTP/1.1
+01:00:22.576 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 >> Host: 127.0.0.1:9297
+01:00:22.576 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 >> amz-sdk-invocation-id: fa7424a3-6a13-46ba-ad10-0fbe037d4bb9
+01:00:22.576 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 >> amz-sdk-request: attempt=1; max=9
+01:00:22.576 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 >> Authorization:[REDACTED]
+01:00:22.576 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 >> Content-Type: application/x-amz-json-1.0
+01:00:22.576 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 >> User-Agent: aws-sdk-java/2.55.6 md/io#sync md/http#Apache5 ua/2.1 api/DynamoDB#2.55.x os/Mac_OS_X#27.2.1 lang/java#17.0.21.1 md/OpenJDK_64-Bit_Server_VM#17.0.21.1+2-LTS md/vendor#Amazon.com_Inc. md/en_US md/scala/2.13.18 m/D,AJ,N,P,e
+01:00:22.576 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 >> x-amz-content-sha256: 370201e451454442192436fe0f6dbe62f93ec77f769a6de658b3696e09dc6a60
+01:00:22.576 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 >> X-Amz-Date: 20261128T070022Z
+01:00:22.576 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 >> X-Amz-Target: DynamoDB_20120810.CreateTable
+01:00:22.576 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 >> Content-Length: 316
+01:00:22.576 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 >> Connection: keep-alive
+01:00:22.576 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "POST / HTTP/1.1[\r][\n]"
+01:00:22.576 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "Host: 127.0.0.1:9297[\r][\n]"
+01:00:22.576 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "amz-sdk-invocation-id: fa7424a3-6a13-46ba-ad10-0fbe037d4bb9[\r][\n]"
+01:00:22.576 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "amz-sdk-request: attempt=1; max=9[\r][\n]"
+01:00:22.576 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "Authorization:[REDACTED]
+01:00:22.576 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "Content-Type: application/x-amz-json-1.0[\r][\n]"
+01:00:22.576 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "User-Agent: aws-sdk-java/2.55.6 md/io#sync md/http#Apache5 ua/2.1 api/DynamoDB#2.55.x os/Mac_OS_X#27.2.1 lang/java#17.0.21.1 md/OpenJDK_64-Bit_Server_VM#17.0.21.1+2-LTS md/vendor#Amazon.com_Inc. md/en_US md/scala/2.13.18 m/D,AJ,N,P,e[\r][\n]"
+01:00:22.576 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "x-amz-content-sha256: 370201e451454442192436fe0f6dbe62f93ec77f769a6de658b3696e09dc6a60[\r][\n]"
+01:00:22.576 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "X-Amz-Date: 20261128T070022Z[\r][\n]"
+01:00:22.576 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "X-Amz-Target: DynamoDB_20120810.CreateTable[\r][\n]"
+01:00:22.576 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "Content-Length: 316[\r][\n]"
+01:00:22.576 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "Connection: keep-alive[\r][\n]"
+01:00:22.576 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "[\r][\n]"
+01:00:22.576 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "{"AttributeDefinitions":[{"AttributeName":"pk","AttributeType":"S"},{"AttributeName":"sk","AttributeType":"S"}],"TableName":"sc-bonus-43344968-4ac0-4924-9d09-dcd653f5946c-ArtifactRegistry","KeySchema":[{"AttributeName":"pk","KeyType":"HASH"},{"AttributeName":"sk","KeyType":"RANGE"}],"BillingMode":"PAY_PER_REQUEST"}"
+01:00:22.581 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 << "HTTP/1.1 200 OK[\r][\n]"
+01:00:22.581 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 << "content-type: application/x-amz-json-1.0[\r][\n]"
+01:00:22.581 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 << "x-amzn-requestid: Q03VMQW4OD2BHAA0NQV8UYNS6MCOUUQ4W38FYP1EEQYNM53ZUQGM[\r][\n]"
+01:00:22.581 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 << "x-amz-crc32: 1413663296[\r][\n]"
+01:00:22.581 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 << "content-length: 1019[\r][\n]"
+01:00:22.581 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 << "date: Sat, 28 Nov 2026 07:00:22 GMT[\r][\n]"
+01:00:22.581 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 << "[\r][\n]"
+01:00:22.581 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 << "{"TableDescription":{"AttributeDefinitions":[{"AttributeName":"pk","AttributeType":"S"},{"AttributeName":"sk","AttributeType":"S"}],"TableName":"sc-bonus-43344968-4ac0-4924-9d09-dcd653f5946c-ArtifactRegistry","KeySchema":[{"AttributeName":"pk","KeyType":"HASH"},{"AttributeName":"sk","KeyType":"RANGE"}],"TableStatus":"CREATING","CreationDateTime":1795849222.578,"ProvisionedThroughput":{"NumberOfDecreasesToday":0,"ReadCapacityUnits":0,"WriteCapacityUnits":0},"TableSizeBytes":0,"ItemCount":0,"TableArn":"arn:aws:dynamodb:us-east-1:000000000000:table/sc-bonus-43344968-4ac0-4924-9d09-dcd653f5946c-ArtifactRegistry","TableId":"960e95df-ffc5-47a2-a1ab-471ca788f274","BillingModeSummary":{"BillingMode":"PAY_PER_REQUEST","LastUpdateToPayPerRequestDateTime":1795849222.578},"DeletionProtectionEnabled":false,"TableThroughputModeSummary":{"TableThroughputMode":"PAY_PER_REQUEST","LastUpdateToPayPerRequestDateTime":1795849222.578},"WarmThroughput":{"ReadUnitsPerSecond":12000,"WriteUnitsPerSecond":4000,"Status":"ACTIVE"}}}"
+01:00:22.581 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 << HTTP/1.1 200 OK
+01:00:22.581 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 << content-type: application/x-amz-json-1.0
+01:00:22.581 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 << x-amzn-requestid: Q03VMQW4OD2BHAA0NQV8UYNS6MCOUUQ4W38FYP1EEQYNM53ZUQGM
+01:00:22.581 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 << x-amz-crc32: 1413663296
+01:00:22.581 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 << content-length: 1019
+01:00:22.581 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 << date: Sat, 28 Nov 2026 07:00:22 GMT
+01:00:22.581 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.classic.MainClientExec -- ex-0000000002 connection can be kept alive for 60000 MILLISECONDS
+01:00:22.581 [pool-15-thread-8] DEBUG software.amazon.awssdk.requestId -- Received successful response: 200, Request ID: Q03VMQW4OD2BHAA0NQV8UYNS6MCOUUQ4W38FYP1EEQYNM53ZUQGM, Extended Request ID: not available
+01:00:22.581 [pool-15-thread-8] DEBUG software.amazon.awssdk.request -- Received successful response: 200, Request ID: Q03VMQW4OD2BHAA0NQV8UYNS6MCOUUQ4W38FYP1EEQYNM53ZUQGM, Extended Request ID: not available
+01:00:22.581 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.classic.InternalHttpClient -- ep-0000000002 releasing valid endpoint
+01:00:22.581 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager -- ep-0000000002 releasing endpoint
+01:00:22.581 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager -- ep-0000000002 connection http-outgoing-0 can be kept alive for 60000 MILLISECONDS
+01:00:22.581 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager -- ep-0000000002 connection released [route: {s}->[https://127.0.0.1:9297]][total available: 1; route allocated: 1 of 50; total allocated: 1 of 50]
+01:00:22.581 [pool-15-thread-8] DEBUG software.amazon.awssdk.retries.LegacyRetryStrategy -- Request attempt 1 succeeded (cost: -1, capacity: 500/500)
+01:00:22.581 [pool-15-thread-8] DEBUG software.amazon.awssdk.core.interceptor.ExecutionInterceptorChain -- Creating an interceptor chain that will apply interceptors in the following order: [software.amazon.awssdk.core.internal.interceptor.HttpChecksumValidationInterceptor@5970c02e, software.amazon.awssdk.awscore.interceptor.HelpfulUnknownHostExceptionInterceptor@3abfc5a1, software.amazon.awssdk.awscore.eventstream.EventStreamInitialRequestInterceptor@136df345, software.amazon.awssdk.awscore.interceptor.TraceIdExecutionInterceptor@7445aeec]
+01:00:22.582 [pool-15-thread-8] DEBUG software.amazon.awssdk.retries.LegacyRetryStrategy -- Request attempt 1 token acquired (backoff: 0ms, cost: 0, capacity: 500/500)
+01:00:22.582 [pool-15-thread-8] DEBUG software.amazon.awssdk.request -- Sending Request: DefaultSdkHttpFullRequest(httpMethod=POST, protocol=https, host=127.0.0.1, port=9297, encodedPath=/, headers=[amz-sdk-invocation-id, Content-Length, Content-Type, User-Agent, X-Amz-Target], queryParameters=[])
+01:00:22.582 [pool-15-thread-8] DEBUG software.amazon.awssdk.core.internal.http.pipeline.stages.SigningStage -- Using SelectedAuthScheme: aws.auth#sigv4
+01:00:22.582 [pool-15-thread-8] DEBUG software.amazon.awssdk.utils.io.LengthAwareInputStream -- Specified InputStream length of 312 has been reached. Returning EOF.
+01:00:22.582 [pool-15-thread-8] DEBUG software.amazon.awssdk.http.auth.aws.internal.signer.DefaultV4RequestSigner -- AWS4 Canonical Request: POST
+/
+
+amz-sdk-invocation-id:e2fe316f-68c3-b618-fc0f-04361cc9576d
+amz-sdk-request:attempt=1; max=9
+content-length:312
+content-type:application/x-amz-json-1.0
+host:127.0.0.1:9297
+x-amz-content-sha256:ca0087fdbf671a69aae2c765996ab76c86a8bed1712b6317d6d5ceed2d32abce
+x-amz-date:20261128T070022Z
+x-amz-target:DynamoDB_20120810.CreateTable
+
+amz-sdk-invocation-id;amz-sdk-request;content-length;content-type;host;x-amz-content-sha256;x-amz-date;x-amz-target
+ca0087fdbf671a69aae2c765996ab76c86a8bed1712b6317d6d5ceed2d32abce
+01:00:22.582 [pool-15-thread-8] DEBUG software.amazon.awssdk.http.auth.aws.internal.signer.DefaultV4RequestSigner -- AWS4 Canonical Request Hash: 609d1712266af1147636015d86d7f1426eb880356d5a72021b0d173763122289
+01:00:22.582 [pool-15-thread-8] DEBUG software.amazon.awssdk.http.auth.aws.internal.signer.DefaultV4RequestSigner -- AWS4 String to sign: AWS4-HMAC-SHA256
+20261128T070022Z
+20261128/us-east-1/dynamodb/aws4_request
+609d1712266af1147636015d86d7f1426eb880356d5a72021b0d173763122289
+01:00:22.583 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.classic.InternalHttpClient -- ex-0000000003 preparing request execution
+01:00:22.583 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.classic.ProtocolExec -- ex-0000000003 proxy auth state: UNCHALLENGED
+01:00:22.583 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.classic.ConnectExec -- ex-0000000003 acquiring connection with route {s}->[https://127.0.0.1:9297]
+01:00:22.583 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.classic.InternalHttpClient -- ex-0000000003 acquiring endpoint (10000 MILLISECONDS)
+01:00:22.583 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager -- ex-0000000003 endpoint lease request (10000 MILLISECONDS) [route: {s}->[https://127.0.0.1:9297]][total available: 1; route allocated: 1 of 50; total allocated: 1 of 50]
+01:00:22.583 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager -- ex-0000000003 endpoint leased [route: {s}->[https://127.0.0.1:9297]][total available: 0; route allocated: 1 of 50; total allocated: 1 of 50]
+01:00:22.583 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.io.DefaultManagedHttpClientConnection -- http-outgoing-0 set socket timeout to 30000 MILLISECONDS
+01:00:22.583 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager -- ex-0000000003 acquired ep-0000000003
+01:00:22.583 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.classic.InternalHttpClient -- ex-0000000003 acquired endpoint ep-0000000003
+01:00:22.583 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.classic.MainClientExec -- ex-0000000003 executing POST /
+01:00:22.583 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.protocol.RequestAddCookies -- ex-0000000003 Cookie spec selected: strict
+01:00:22.583 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.io.DefaultManagedHttpClientConnection -- http-outgoing-0 set socket timeout to 30000 MILLISECONDS
+01:00:22.583 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.classic.InternalHttpClient -- ep-0000000003 start execution ex-0000000003
+01:00:22.583 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager -- ep-0000000003 executing exchange ex-0000000003 over http-outgoing-0
+01:00:22.583 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 >> POST / HTTP/1.1
+01:00:22.583 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 >> Host: 127.0.0.1:9297
+01:00:22.583 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 >> amz-sdk-invocation-id: e2fe316f-68c3-b618-fc0f-04361cc9576d
+01:00:22.583 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 >> amz-sdk-request: attempt=1; max=9
+01:00:22.583 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 >> Authorization:[REDACTED]
+01:00:22.583 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 >> Content-Type: application/x-amz-json-1.0
+01:00:22.583 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 >> User-Agent: aws-sdk-java/2.55.6 md/io#sync md/http#Apache5 ua/2.1 api/DynamoDB#2.55.x os/Mac_OS_X#27.2.1 lang/java#17.0.21.1 md/OpenJDK_64-Bit_Server_VM#17.0.21.1+2-LTS md/vendor#Amazon.com_Inc. md/en_US md/scala/2.13.18 m/D,AJ,N,P,e
+01:00:22.583 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 >> x-amz-content-sha256: ca0087fdbf671a69aae2c765996ab76c86a8bed1712b6317d6d5ceed2d32abce
+01:00:22.583 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 >> X-Amz-Date: 20261128T070022Z
+01:00:22.583 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 >> X-Amz-Target: DynamoDB_20120810.CreateTable
+01:00:22.583 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 >> Content-Length: 312
+01:00:22.583 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 >> Connection: keep-alive
+01:00:22.583 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "POST / HTTP/1.1[\r][\n]"
+01:00:22.583 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "Host: 127.0.0.1:9297[\r][\n]"
+01:00:22.583 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "amz-sdk-invocation-id: e2fe316f-68c3-b618-fc0f-04361cc9576d[\r][\n]"
+01:00:22.583 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "amz-sdk-request: attempt=1; max=9[\r][\n]"
+01:00:22.583 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "Authorization:[REDACTED]
+01:00:22.583 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "Content-Type: application/x-amz-json-1.0[\r][\n]"
+01:00:22.583 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "User-Agent: aws-sdk-java/2.55.6 md/io#sync md/http#Apache5 ua/2.1 api/DynamoDB#2.55.x os/Mac_OS_X#27.2.1 lang/java#17.0.21.1 md/OpenJDK_64-Bit_Server_VM#17.0.21.1+2-LTS md/vendor#Amazon.com_Inc. md/en_US md/scala/2.13.18 m/D,AJ,N,P,e[\r][\n]"
+01:00:22.583 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "x-amz-content-sha256: ca0087fdbf671a69aae2c765996ab76c86a8bed1712b6317d6d5ceed2d32abce[\r][\n]"
+01:00:22.583 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "X-Amz-Date: 20261128T070022Z[\r][\n]"
+01:00:22.583 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "X-Amz-Target: DynamoDB_20120810.CreateTable[\r][\n]"
+01:00:22.583 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "Content-Length: 312[\r][\n]"
+01:00:22.583 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "Connection: keep-alive[\r][\n]"
+01:00:22.583 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "[\r][\n]"
+01:00:22.583 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "{"AttributeDefinitions":[{"AttributeName":"pk","AttributeType":"S"},{"AttributeName":"sk","AttributeType":"S"}],"TableName":"sc-bonus-43344968-4ac0-4924-9d09-dcd653f5946c-QuerySession","KeySchema":[{"AttributeName":"pk","KeyType":"HASH"},{"AttributeName":"sk","KeyType":"RANGE"}],"BillingMode":"PAY_PER_REQUEST"}"
+01:00:22.586 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 << "HTTP/1.1 200 OK[\r][\n]"
+01:00:22.586 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 << "content-type: application/x-amz-json-1.0[\r][\n]"
+01:00:22.586 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 << "x-amzn-requestid: IB5980NX30DO4R0U3LF7FYKUMR30TXJPSKIQPZSIUZ35HEKVQ815[\r][\n]"
+01:00:22.586 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 << "x-amz-crc32: 4031019159[\r][\n]"
+01:00:22.586 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 << "content-length: 1011[\r][\n]"
+01:00:22.586 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 << "date: Sat, 28 Nov 2026 07:00:22 GMT[\r][\n]"
+01:00:22.586 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 << "[\r][\n]"
+01:00:22.586 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 << "{"TableDescription":{"AttributeDefinitions":[{"AttributeName":"pk","AttributeType":"S"},{"AttributeName":"sk","AttributeType":"S"}],"TableName":"sc-bonus-43344968-4ac0-4924-9d09-dcd653f5946c-QuerySession","KeySchema":[{"AttributeName":"pk","KeyType":"HASH"},{"AttributeName":"sk","KeyType":"RANGE"}],"TableStatus":"CREATING","CreationDateTime":1795849222.584,"ProvisionedThroughput":{"NumberOfDecreasesToday":0,"ReadCapacityUnits":0,"WriteCapacityUnits":0},"TableSizeBytes":0,"ItemCount":0,"TableArn":"arn:aws:dynamodb:us-east-1:000000000000:table/sc-bonus-43344968-4ac0-4924-9d09-dcd653f5946c-QuerySession","TableId":"6a10d416-ed86-4e84-8f26-57933c19a2ec","BillingModeSummary":{"BillingMode":"PAY_PER_REQUEST","LastUpdateToPayPerRequestDateTime":1795849222.584},"DeletionProtectionEnabled":false,"TableThroughputModeSummary":{"TableThroughputMode":"PAY_PER_REQUEST","LastUpdateToPayPerRequestDateTime":1795849222.584},"WarmThroughput":{"ReadUnitsPerSecond":12000,"WriteUnitsPerSecond":4000,"Status":"ACTIVE"}}}"
+01:00:22.586 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 << HTTP/1.1 200 OK
+01:00:22.586 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 << content-type: application/x-amz-json-1.0
+01:00:22.586 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 << x-amzn-requestid: IB5980NX30DO4R0U3LF7FYKUMR30TXJPSKIQPZSIUZ35HEKVQ815
+01:00:22.586 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 << x-amz-crc32: 4031019159
+01:00:22.586 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 << content-length: 1011
+01:00:22.586 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 << date: Sat, 28 Nov 2026 07:00:22 GMT
+01:00:22.586 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.classic.MainClientExec -- ex-0000000003 connection can be kept alive for 60000 MILLISECONDS
+01:00:22.586 [pool-15-thread-8] DEBUG software.amazon.awssdk.requestId -- Received successful response: 200, Request ID: IB5980NX30DO4R0U3LF7FYKUMR30TXJPSKIQPZSIUZ35HEKVQ815, Extended Request ID: not available
+01:00:22.586 [pool-15-thread-8] DEBUG software.amazon.awssdk.request -- Received successful response: 200, Request ID: IB5980NX30DO4R0U3LF7FYKUMR30TXJPSKIQPZSIUZ35HEKVQ815, Extended Request ID: not available
+01:00:22.587 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.classic.InternalHttpClient -- ep-0000000003 releasing valid endpoint
+01:00:22.587 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager -- ep-0000000003 releasing endpoint
+01:00:22.587 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager -- ep-0000000003 connection http-outgoing-0 can be kept alive for 60000 MILLISECONDS
+01:00:22.587 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager -- ep-0000000003 connection released [route: {s}->[https://127.0.0.1:9297]][total available: 1; route allocated: 1 of 50; total allocated: 1 of 50]
+01:00:22.587 [pool-15-thread-8] DEBUG software.amazon.awssdk.retries.LegacyRetryStrategy -- Request attempt 1 succeeded (cost: -1, capacity: 500/500)
+01:00:22.587 [pool-15-thread-8] DEBUG software.amazon.awssdk.core.interceptor.ExecutionInterceptorChain -- Creating an interceptor chain that will apply interceptors in the following order: [software.amazon.awssdk.core.internal.interceptor.HttpChecksumValidationInterceptor@5970c02e, software.amazon.awssdk.awscore.interceptor.HelpfulUnknownHostExceptionInterceptor@3abfc5a1, software.amazon.awssdk.awscore.eventstream.EventStreamInitialRequestInterceptor@136df345, software.amazon.awssdk.awscore.interceptor.TraceIdExecutionInterceptor@7445aeec]
+01:00:22.587 [pool-15-thread-8] DEBUG software.amazon.awssdk.retries.LegacyRetryStrategy -- Request attempt 1 token acquired (backoff: 0ms, cost: 0, capacity: 500/500)
+01:00:22.587 [pool-15-thread-8] DEBUG software.amazon.awssdk.request -- Sending Request: DefaultSdkHttpFullRequest(httpMethod=POST, protocol=https, host=127.0.0.1, port=9297, encodedPath=/, headers=[amz-sdk-invocation-id, Content-Length, Content-Type, User-Agent, X-Amz-Target], queryParameters=[])
+01:00:22.587 [pool-15-thread-8] DEBUG software.amazon.awssdk.core.internal.http.pipeline.stages.SigningStage -- Using SelectedAuthScheme: aws.auth#sigv4
+01:00:22.587 [pool-15-thread-8] DEBUG software.amazon.awssdk.utils.io.LengthAwareInputStream -- Specified InputStream length of 315 has been reached. Returning EOF.
+01:00:22.587 [pool-15-thread-8] DEBUG software.amazon.awssdk.http.auth.aws.internal.signer.DefaultV4RequestSigner -- AWS4 Canonical Request: POST
+/
+
+amz-sdk-invocation-id:ece4a3bf-3534-d984-eaed-3123a90e30de
+amz-sdk-request:attempt=1; max=9
+content-length:315
+content-type:application/x-amz-json-1.0
+host:127.0.0.1:9297
+x-amz-content-sha256:09ac636b4ba3736090e69718e71499b48c19d189753e8cf2afab4b9a4c509800
+x-amz-date:20261128T070022Z
+x-amz-target:DynamoDB_20120810.CreateTable
+
+amz-sdk-invocation-id;amz-sdk-request;content-length;content-type;host;x-amz-content-sha256;x-amz-date;x-amz-target
+09ac636b4ba3736090e69718e71499b48c19d189753e8cf2afab4b9a4c509800
+01:00:22.587 [pool-15-thread-8] DEBUG software.amazon.awssdk.http.auth.aws.internal.signer.DefaultV4RequestSigner -- AWS4 Canonical Request Hash: c6adde202e24957b61a3567222cbeba780827f9f9e9ad11fb743b55c3fc3daf8
+01:00:22.587 [pool-15-thread-8] DEBUG software.amazon.awssdk.http.auth.aws.internal.signer.DefaultV4RequestSigner -- AWS4 String to sign: AWS4-HMAC-SHA256
+20261128T070022Z
+20261128/us-east-1/dynamodb/aws4_request
+c6adde202e24957b61a3567222cbeba780827f9f9e9ad11fb743b55c3fc3daf8
+01:00:22.588 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.classic.InternalHttpClient -- ex-0000000004 preparing request execution
+01:00:22.588 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.classic.ProtocolExec -- ex-0000000004 proxy auth state: UNCHALLENGED
+01:00:22.588 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.classic.ConnectExec -- ex-0000000004 acquiring connection with route {s}->[https://127.0.0.1:9297]
+01:00:22.588 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.classic.InternalHttpClient -- ex-0000000004 acquiring endpoint (10000 MILLISECONDS)
+01:00:22.588 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager -- ex-0000000004 endpoint lease request (10000 MILLISECONDS) [route: {s}->[https://127.0.0.1:9297]][total available: 1; route allocated: 1 of 50; total allocated: 1 of 50]
+01:00:22.588 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager -- ex-0000000004 endpoint leased [route: {s}->[https://127.0.0.1:9297]][total available: 0; route allocated: 1 of 50; total allocated: 1 of 50]
+01:00:22.588 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.io.DefaultManagedHttpClientConnection -- http-outgoing-0 set socket timeout to 30000 MILLISECONDS
+01:00:22.588 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager -- ex-0000000004 acquired ep-0000000004
+01:00:22.588 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.classic.InternalHttpClient -- ex-0000000004 acquired endpoint ep-0000000004
+01:00:22.588 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.classic.MainClientExec -- ex-0000000004 executing POST /
+01:00:22.588 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.protocol.RequestAddCookies -- ex-0000000004 Cookie spec selected: strict
+01:00:22.588 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.io.DefaultManagedHttpClientConnection -- http-outgoing-0 set socket timeout to 30000 MILLISECONDS
+01:00:22.588 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.classic.InternalHttpClient -- ep-0000000004 start execution ex-0000000004
+01:00:22.588 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager -- ep-0000000004 executing exchange ex-0000000004 over http-outgoing-0
+01:00:22.588 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 >> POST / HTTP/1.1
+01:00:22.588 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 >> Host: 127.0.0.1:9297
+01:00:22.588 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 >> amz-sdk-invocation-id: ece4a3bf-3534-d984-eaed-3123a90e30de
+01:00:22.588 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 >> amz-sdk-request: attempt=1; max=9
+01:00:22.588 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 >> Authorization:[REDACTED]
+01:00:22.588 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 >> Content-Type: application/x-amz-json-1.0
+01:00:22.588 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 >> User-Agent: aws-sdk-java/2.55.6 md/io#sync md/http#Apache5 ua/2.1 api/DynamoDB#2.55.x os/Mac_OS_X#27.2.1 lang/java#17.0.21.1 md/OpenJDK_64-Bit_Server_VM#17.0.21.1+2-LTS md/vendor#Amazon.com_Inc. md/en_US md/scala/2.13.18 m/D,AJ,N,P,e
+01:00:22.588 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 >> x-amz-content-sha256: 09ac636b4ba3736090e69718e71499b48c19d189753e8cf2afab4b9a4c509800
+01:00:22.588 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 >> X-Amz-Date: 20261128T070022Z
+01:00:22.588 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 >> X-Amz-Target: DynamoDB_20120810.CreateTable
+01:00:22.588 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 >> Content-Length: 315
+01:00:22.588 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 >> Connection: keep-alive
+01:00:22.588 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "POST / HTTP/1.1[\r][\n]"
+01:00:22.588 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "Host: 127.0.0.1:9297[\r][\n]"
+01:00:22.588 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "amz-sdk-invocation-id: ece4a3bf-3534-d984-eaed-3123a90e30de[\r][\n]"
+01:00:22.588 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "amz-sdk-request: attempt=1; max=9[\r][\n]"
+01:00:22.588 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "Authorization:[REDACTED]
+01:00:22.588 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "Content-Type: application/x-amz-json-1.0[\r][\n]"
+01:00:22.588 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "User-Agent: aws-sdk-java/2.55.6 md/io#sync md/http#Apache5 ua/2.1 api/DynamoDB#2.55.x os/Mac_OS_X#27.2.1 lang/java#17.0.21.1 md/OpenJDK_64-Bit_Server_VM#17.0.21.1+2-LTS md/vendor#Amazon.com_Inc. md/en_US md/scala/2.13.18 m/D,AJ,N,P,e[\r][\n]"
+01:00:22.588 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "x-amz-content-sha256: 09ac636b4ba3736090e69718e71499b48c19d189753e8cf2afab4b9a4c509800[\r][\n]"
+01:00:22.588 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "X-Amz-Date: 20261128T070022Z[\r][\n]"
+01:00:22.588 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "X-Amz-Target: DynamoDB_20120810.CreateTable[\r][\n]"
+01:00:22.588 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "Content-Length: 315[\r][\n]"
+01:00:22.588 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "Connection: keep-alive[\r][\n]"
+01:00:22.588 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "[\r][\n]"
+01:00:22.588 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "{"AttributeDefinitions":[{"AttributeName":"pk","AttributeType":"S"},{"AttributeName":"sk","AttributeType":"S"}],"TableName":"sc-bonus-43344968-4ac0-4924-9d09-dcd653f5946c-EntityLinkCache","KeySchema":[{"AttributeName":"pk","KeyType":"HASH"},{"AttributeName":"sk","KeyType":"RANGE"}],"BillingMode":"PAY_PER_REQUEST"}"
+01:00:22.591 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 << "HTTP/1.1 200 OK[\r][\n]"
+01:00:22.591 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 << "content-type: application/x-amz-json-1.0[\r][\n]"
+01:00:22.591 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 << "x-amzn-requestid: KCSWB5HXVNRLIP6R1PIZYWT6XT8J7XI7KCLWEW4U9BRW94WLQQ4X[\r][\n]"
+01:00:22.591 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 << "x-amz-crc32: 1321814393[\r][\n]"
+01:00:22.591 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 << "content-length: 1017[\r][\n]"
+01:00:22.591 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 << "date: Sat, 28 Nov 2026 07:00:22 GMT[\r][\n]"
+01:00:22.591 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 << "[\r][\n]"
+01:00:22.591 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 << "{"TableDescription":{"AttributeDefinitions":[{"AttributeName":"pk","AttributeType":"S"},{"AttributeName":"sk","AttributeType":"S"}],"TableName":"sc-bonus-43344968-4ac0-4924-9d09-dcd653f5946c-EntityLinkCache","KeySchema":[{"AttributeName":"pk","KeyType":"HASH"},{"AttributeName":"sk","KeyType":"RANGE"}],"TableStatus":"CREATING","CreationDateTime":1795849222.589,"ProvisionedThroughput":{"NumberOfDecreasesToday":0,"ReadCapacityUnits":0,"WriteCapacityUnits":0},"TableSizeBytes":0,"ItemCount":0,"TableArn":"arn:aws:dynamodb:us-east-1:000000000000:table/sc-bonus-43344968-4ac0-4924-9d09-dcd653f5946c-EntityLinkCache","TableId":"fe2ff42e-d57d-4341-8586-b078ae77ed1f","BillingModeSummary":{"BillingMode":"PAY_PER_REQUEST","LastUpdateToPayPerRequestDateTime":1795849222.589},"DeletionProtectionEnabled":false,"TableThroughputModeSummary":{"TableThroughputMode":"PAY_PER_REQUEST","LastUpdateToPayPerRequestDateTime":1795849222.589},"WarmThroughput":{"ReadUnitsPerSecond":12000,"WriteUnitsPerSecond":4000,"Status":"ACTIVE"}}}"
+01:00:22.591 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 << HTTP/1.1 200 OK
+01:00:22.591 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 << content-type: application/x-amz-json-1.0
+01:00:22.591 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 << x-amzn-requestid: KCSWB5HXVNRLIP6R1PIZYWT6XT8J7XI7KCLWEW4U9BRW94WLQQ4X
+01:00:22.591 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 << x-amz-crc32: 1321814393
+01:00:22.591 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 << content-length: 1017
+01:00:22.591 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 << date: Sat, 28 Nov 2026 07:00:22 GMT
+01:00:22.591 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.classic.MainClientExec -- ex-0000000004 connection can be kept alive for 60000 MILLISECONDS
+01:00:22.591 [pool-15-thread-8] DEBUG software.amazon.awssdk.requestId -- Received successful response: 200, Request ID: KCSWB5HXVNRLIP6R1PIZYWT6XT8J7XI7KCLWEW4U9BRW94WLQQ4X, Extended Request ID: not available
+01:00:22.591 [pool-15-thread-8] DEBUG software.amazon.awssdk.request -- Received successful response: 200, Request ID: KCSWB5HXVNRLIP6R1PIZYWT6XT8J7XI7KCLWEW4U9BRW94WLQQ4X, Extended Request ID: not available
+01:00:22.591 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.classic.InternalHttpClient -- ep-0000000004 releasing valid endpoint
+01:00:22.591 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager -- ep-0000000004 releasing endpoint
+01:00:22.591 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager -- ep-0000000004 connection http-outgoing-0 can be kept alive for 60000 MILLISECONDS
+01:00:22.591 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager -- ep-0000000004 connection released [route: {s}->[https://127.0.0.1:9297]][total available: 1; route allocated: 1 of 50; total allocated: 1 of 50]
+01:00:22.592 [pool-15-thread-8] DEBUG software.amazon.awssdk.retries.LegacyRetryStrategy -- Request attempt 1 succeeded (cost: -1, capacity: 500/500)
+01:00:22.592 [pool-15-thread-8] DEBUG software.amazon.awssdk.core.interceptor.ExecutionInterceptorChain -- Creating an interceptor chain that will apply interceptors in the following order: [software.amazon.awssdk.core.internal.interceptor.HttpChecksumValidationInterceptor@5970c02e, software.amazon.awssdk.awscore.interceptor.HelpfulUnknownHostExceptionInterceptor@3abfc5a1, software.amazon.awssdk.awscore.eventstream.EventStreamInitialRequestInterceptor@136df345, software.amazon.awssdk.awscore.interceptor.TraceIdExecutionInterceptor@7445aeec]
+01:00:22.592 [pool-15-thread-8] DEBUG software.amazon.awssdk.retries.LegacyRetryStrategy -- Request attempt 1 token acquired (backoff: 0ms, cost: 0, capacity: 500/500)
+01:00:22.592 [pool-15-thread-8] DEBUG software.amazon.awssdk.request -- Sending Request: DefaultSdkHttpFullRequest(httpMethod=POST, protocol=https, host=127.0.0.1, port=9297, encodedPath=/, headers=[amz-sdk-invocation-id, Content-Length, Content-Type, User-Agent, X-Amz-Target], queryParameters=[])
+01:00:22.592 [pool-15-thread-8] DEBUG software.amazon.awssdk.core.internal.http.pipeline.stages.SigningStage -- Using SelectedAuthScheme: aws.auth#sigv4
+01:00:22.592 [pool-15-thread-8] DEBUG software.amazon.awssdk.utils.io.LengthAwareInputStream -- Specified InputStream length of 314 has been reached. Returning EOF.
+01:00:22.592 [pool-15-thread-8] DEBUG software.amazon.awssdk.http.auth.aws.internal.signer.DefaultV4RequestSigner -- AWS4 Canonical Request: POST
+/
+
+amz-sdk-invocation-id:0397a734-4737-8344-ddf4-841685faf1ab
+amz-sdk-request:attempt=1; max=9
+content-length:314
+content-type:application/x-amz-json-1.0
+host:127.0.0.1:9297
+x-amz-content-sha256:092479075bf0481f9196900aa6b2af96f4a63e0385ffd3be56acbeda23378cc4
+x-amz-date:20261128T070022Z
+x-amz-target:DynamoDB_20120810.CreateTable
+
+amz-sdk-invocation-id;amz-sdk-request;content-length;content-type;host;x-amz-content-sha256;x-amz-date;x-amz-target
+092479075bf0481f9196900aa6b2af96f4a63e0385ffd3be56acbeda23378cc4
+01:00:22.592 [pool-15-thread-8] DEBUG software.amazon.awssdk.http.auth.aws.internal.signer.DefaultV4RequestSigner -- AWS4 Canonical Request Hash: 923d0756f53a130a639b1232ae6910b883f176b621130b809670febb432d1ab6
+01:00:22.592 [pool-15-thread-8] DEBUG software.amazon.awssdk.http.auth.aws.internal.signer.DefaultV4RequestSigner -- AWS4 String to sign: AWS4-HMAC-SHA256
+20261128T070022Z
+20261128/us-east-1/dynamodb/aws4_request
+923d0756f53a130a639b1232ae6910b883f176b621130b809670febb432d1ab6
+01:00:22.592 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.classic.InternalHttpClient -- ex-0000000005 preparing request execution
+01:00:22.592 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.classic.ProtocolExec -- ex-0000000005 proxy auth state: UNCHALLENGED
+01:00:22.592 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.classic.ConnectExec -- ex-0000000005 acquiring connection with route {s}->[https://127.0.0.1:9297]
+01:00:22.592 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.classic.InternalHttpClient -- ex-0000000005 acquiring endpoint (10000 MILLISECONDS)
+01:00:22.592 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager -- ex-0000000005 endpoint lease request (10000 MILLISECONDS) [route: {s}->[https://127.0.0.1:9297]][total available: 1; route allocated: 1 of 50; total allocated: 1 of 50]
+01:00:22.593 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager -- ex-0000000005 endpoint leased [route: {s}->[https://127.0.0.1:9297]][total available: 0; route allocated: 1 of 50; total allocated: 1 of 50]
+01:00:22.593 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.io.DefaultManagedHttpClientConnection -- http-outgoing-0 set socket timeout to 30000 MILLISECONDS
+01:00:22.593 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager -- ex-0000000005 acquired ep-0000000005
+01:00:22.593 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.classic.InternalHttpClient -- ex-0000000005 acquired endpoint ep-0000000005
+01:00:22.593 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.classic.MainClientExec -- ex-0000000005 executing POST /
+01:00:22.593 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.protocol.RequestAddCookies -- ex-0000000005 Cookie spec selected: strict
+01:00:22.593 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.io.DefaultManagedHttpClientConnection -- http-outgoing-0 set socket timeout to 30000 MILLISECONDS
+01:00:22.593 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.classic.InternalHttpClient -- ep-0000000005 start execution ex-0000000005
+01:00:22.593 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager -- ep-0000000005 executing exchange ex-0000000005 over http-outgoing-0
+01:00:22.593 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 >> POST / HTTP/1.1
+01:00:22.593 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 >> Host: 127.0.0.1:9297
+01:00:22.593 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 >> amz-sdk-invocation-id: 0397a734-4737-8344-ddf4-841685faf1ab
+01:00:22.593 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 >> amz-sdk-request: attempt=1; max=9
+01:00:22.593 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 >> Authorization:[REDACTED]
+01:00:22.593 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 >> Content-Type: application/x-amz-json-1.0
+01:00:22.593 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 >> User-Agent: aws-sdk-java/2.55.6 md/io#sync md/http#Apache5 ua/2.1 api/DynamoDB#2.55.x os/Mac_OS_X#27.2.1 lang/java#17.0.21.1 md/OpenJDK_64-Bit_Server_VM#17.0.21.1+2-LTS md/vendor#Amazon.com_Inc. md/en_US md/scala/2.13.18 m/D,AJ,N,P,e
+01:00:22.593 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 >> x-amz-content-sha256: 092479075bf0481f9196900aa6b2af96f4a63e0385ffd3be56acbeda23378cc4
+01:00:22.593 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 >> X-Amz-Date: 20261128T070022Z
+01:00:22.593 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 >> X-Amz-Target: DynamoDB_20120810.CreateTable
+01:00:22.593 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 >> Content-Length: 314
+01:00:22.593 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 >> Connection: keep-alive
+01:00:22.593 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "POST / HTTP/1.1[\r][\n]"
+01:00:22.593 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "Host: 127.0.0.1:9297[\r][\n]"
+01:00:22.593 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "amz-sdk-invocation-id: 0397a734-4737-8344-ddf4-841685faf1ab[\r][\n]"
+01:00:22.593 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "amz-sdk-request: attempt=1; max=9[\r][\n]"
+01:00:22.593 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "Authorization:[REDACTED]
+01:00:22.593 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "Content-Type: application/x-amz-json-1.0[\r][\n]"
+01:00:22.593 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "User-Agent: aws-sdk-java/2.55.6 md/io#sync md/http#Apache5 ua/2.1 api/DynamoDB#2.55.x os/Mac_OS_X#27.2.1 lang/java#17.0.21.1 md/OpenJDK_64-Bit_Server_VM#17.0.21.1+2-LTS md/vendor#Amazon.com_Inc. md/en_US md/scala/2.13.18 m/D,AJ,N,P,e[\r][\n]"
+01:00:22.593 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "x-amz-content-sha256: 092479075bf0481f9196900aa6b2af96f4a63e0385ffd3be56acbeda23378cc4[\r][\n]"
+01:00:22.593 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "X-Amz-Date: 20261128T070022Z[\r][\n]"
+01:00:22.593 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "X-Amz-Target: DynamoDB_20120810.CreateTable[\r][\n]"
+01:00:22.593 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "Content-Length: 314[\r][\n]"
+01:00:22.593 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "Connection: keep-alive[\r][\n]"
+01:00:22.593 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "[\r][\n]"
+01:00:22.593 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "{"AttributeDefinitions":[{"AttributeName":"pk","AttributeType":"S"},{"AttributeName":"sk","AttributeType":"S"}],"TableName":"sc-bonus-43344968-4ac0-4924-9d09-dcd653f5946c-EvidenceBundle","KeySchema":[{"AttributeName":"pk","KeyType":"HASH"},{"AttributeName":"sk","KeyType":"RANGE"}],"BillingMode":"PAY_PER_REQUEST"}"
+01:00:22.595 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 << "HTTP/1.1 200 OK[\r][\n]"
+01:00:22.595 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 << "content-type: application/x-amz-json-1.0[\r][\n]"
+01:00:22.595 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 << "x-amzn-requestid: L9EV4ASQQECS7R225NQN63BPN58OVD4WCPIE0AG3OU1NXCH1RLZ5[\r][\n]"
+01:00:22.595 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 << "x-amz-crc32: 3110764219[\r][\n]"
+01:00:22.595 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 << "content-length: 1015[\r][\n]"
+01:00:22.595 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 << "date: Sat, 28 Nov 2026 07:00:22 GMT[\r][\n]"
+01:00:22.595 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 << "[\r][\n]"
+01:00:22.595 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 << "{"TableDescription":{"AttributeDefinitions":[{"AttributeName":"pk","AttributeType":"S"},{"AttributeName":"sk","AttributeType":"S"}],"TableName":"sc-bonus-43344968-4ac0-4924-9d09-dcd653f5946c-EvidenceBundle","KeySchema":[{"AttributeName":"pk","KeyType":"HASH"},{"AttributeName":"sk","KeyType":"RANGE"}],"TableStatus":"CREATING","CreationDateTime":1795849222.593,"ProvisionedThroughput":{"NumberOfDecreasesToday":0,"ReadCapacityUnits":0,"WriteCapacityUnits":0},"TableSizeBytes":0,"ItemCount":0,"TableArn":"arn:aws:dynamodb:us-east-1:000000000000:table/sc-bonus-43344968-4ac0-4924-9d09-dcd653f5946c-EvidenceBundle","TableId":"723c5654-d94c-40fd-bde7-666e3fc7ced5","BillingModeSummary":{"BillingMode":"PAY_PER_REQUEST","LastUpdateToPayPerRequestDateTime":1795849222.593},"DeletionProtectionEnabled":false,"TableThroughputModeSummary":{"TableThroughputMode":"PAY_PER_REQUEST","LastUpdateToPayPerRequestDateTime":1795849222.593},"WarmThroughput":{"ReadUnitsPerSecond":12000,"WriteUnitsPerSecond":4000,"Status":"ACTIVE"}}}"
+01:00:22.595 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 << HTTP/1.1 200 OK
+01:00:22.595 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 << content-type: application/x-amz-json-1.0
+01:00:22.595 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 << x-amzn-requestid: L9EV4ASQQECS7R225NQN63BPN58OVD4WCPIE0AG3OU1NXCH1RLZ5
+01:00:22.595 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 << x-amz-crc32: 3110764219
+01:00:22.595 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 << content-length: 1015
+01:00:22.595 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 << date: Sat, 28 Nov 2026 07:00:22 GMT
+01:00:22.596 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.classic.MainClientExec -- ex-0000000005 connection can be kept alive for 60000 MILLISECONDS
+01:00:22.596 [pool-15-thread-8] DEBUG software.amazon.awssdk.requestId -- Received successful response: 200, Request ID: L9EV4ASQQECS7R225NQN63BPN58OVD4WCPIE0AG3OU1NXCH1RLZ5, Extended Request ID: not available
+01:00:22.596 [pool-15-thread-8] DEBUG software.amazon.awssdk.request -- Received successful response: 200, Request ID: L9EV4ASQQECS7R225NQN63BPN58OVD4WCPIE0AG3OU1NXCH1RLZ5, Extended Request ID: not available
+01:00:22.596 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.classic.InternalHttpClient -- ep-0000000005 releasing valid endpoint
+01:00:22.596 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager -- ep-0000000005 releasing endpoint
+01:00:22.596 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager -- ep-0000000005 connection http-outgoing-0 can be kept alive for 60000 MILLISECONDS
+01:00:22.596 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager -- ep-0000000005 connection released [route: {s}->[https://127.0.0.1:9297]][total available: 1; route allocated: 1 of 50; total allocated: 1 of 50]
+01:00:22.596 [pool-15-thread-8] DEBUG software.amazon.awssdk.retries.LegacyRetryStrategy -- Request attempt 1 succeeded (cost: -1, capacity: 500/500)
+01:00:22.596 [pool-15-thread-8] DEBUG software.amazon.awssdk.core.interceptor.ExecutionInterceptorChain -- Creating an interceptor chain that will apply interceptors in the following order: [software.amazon.awssdk.core.internal.interceptor.HttpChecksumValidationInterceptor@5970c02e, software.amazon.awssdk.awscore.interceptor.HelpfulUnknownHostExceptionInterceptor@3abfc5a1, software.amazon.awssdk.awscore.eventstream.EventStreamInitialRequestInterceptor@136df345, software.amazon.awssdk.awscore.interceptor.TraceIdExecutionInterceptor@7445aeec]
+01:00:22.596 [pool-15-thread-8] DEBUG software.amazon.awssdk.retries.LegacyRetryStrategy -- Request attempt 1 token acquired (backoff: 0ms, cost: 0, capacity: 500/500)
+01:00:22.596 [pool-15-thread-8] DEBUG software.amazon.awssdk.request -- Sending Request: DefaultSdkHttpFullRequest(httpMethod=POST, protocol=https, host=127.0.0.1, port=9297, encodedPath=/, headers=[amz-sdk-invocation-id, Content-Length, Content-Type, User-Agent, X-Amz-Target], queryParameters=[])
+01:00:22.596 [pool-15-thread-8] DEBUG software.amazon.awssdk.core.internal.http.pipeline.stages.SigningStage -- Using SelectedAuthScheme: aws.auth#sigv4
+01:00:22.596 [pool-15-thread-8] DEBUG software.amazon.awssdk.utils.io.LengthAwareInputStream -- Specified InputStream length of 309 has been reached. Returning EOF.
+01:00:22.596 [pool-15-thread-8] DEBUG software.amazon.awssdk.http.auth.aws.internal.signer.DefaultV4RequestSigner -- AWS4 Canonical Request: POST
+/
+
+amz-sdk-invocation-id:72d77bd1-59d9-32a9-dfe4-0098a7176b55
+amz-sdk-request:attempt=1; max=9
+content-length:309
+content-type:application/x-amz-json-1.0
+host:127.0.0.1:9297
+x-amz-content-sha256:7bc17e73eac57432d079f578d1629725b70bdc9eefee8132138428bad62b0e6f
+x-amz-date:20261128T070022Z
+x-amz-target:DynamoDB_20120810.CreateTable
+
+amz-sdk-invocation-id;amz-sdk-request;content-length;content-type;host;x-amz-content-sha256;x-amz-date;x-amz-target
+7bc17e73eac57432d079f578d1629725b70bdc9eefee8132138428bad62b0e6f
+01:00:22.596 [pool-15-thread-8] DEBUG software.amazon.awssdk.http.auth.aws.internal.signer.DefaultV4RequestSigner -- AWS4 Canonical Request Hash: c6f801272bd23fbda2d8843f71918ced88d7e95c71f8b4522ff721d3d805a409
+01:00:22.596 [pool-15-thread-8] DEBUG software.amazon.awssdk.http.auth.aws.internal.signer.DefaultV4RequestSigner -- AWS4 String to sign: AWS4-HMAC-SHA256
+20261128T070022Z
+20261128/us-east-1/dynamodb/aws4_request
+c6f801272bd23fbda2d8843f71918ced88d7e95c71f8b4522ff721d3d805a409
+01:00:22.597 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.classic.InternalHttpClient -- ex-0000000006 preparing request execution
+01:00:22.597 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.classic.ProtocolExec -- ex-0000000006 proxy auth state: UNCHALLENGED
+01:00:22.597 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.classic.ConnectExec -- ex-0000000006 acquiring connection with route {s}->[https://127.0.0.1:9297]
+01:00:22.597 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.classic.InternalHttpClient -- ex-0000000006 acquiring endpoint (10000 MILLISECONDS)
+01:00:22.597 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager -- ex-0000000006 endpoint lease request (10000 MILLISECONDS) [route: {s}->[https://127.0.0.1:9297]][total available: 1; route allocated: 1 of 50; total allocated: 1 of 50]
+01:00:22.597 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager -- ex-0000000006 endpoint leased [route: {s}->[https://127.0.0.1:9297]][total available: 0; route allocated: 1 of 50; total allocated: 1 of 50]
+01:00:22.597 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.io.DefaultManagedHttpClientConnection -- http-outgoing-0 set socket timeout to 30000 MILLISECONDS
+01:00:22.597 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager -- ex-0000000006 acquired ep-0000000006
+01:00:22.597 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.classic.InternalHttpClient -- ex-0000000006 acquired endpoint ep-0000000006
+01:00:22.597 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.classic.MainClientExec -- ex-0000000006 executing POST /
+01:00:22.597 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.protocol.RequestAddCookies -- ex-0000000006 Cookie spec selected: strict
+01:00:22.597 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.io.DefaultManagedHttpClientConnection -- http-outgoing-0 set socket timeout to 30000 MILLISECONDS
+01:00:22.597 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.classic.InternalHttpClient -- ep-0000000006 start execution ex-0000000006
+01:00:22.597 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager -- ep-0000000006 executing exchange ex-0000000006 over http-outgoing-0
+01:00:22.597 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 >> POST / HTTP/1.1
+01:00:22.597 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 >> Host: 127.0.0.1:9297
+01:00:22.597 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 >> amz-sdk-invocation-id: 72d77bd1-59d9-32a9-dfe4-0098a7176b55
+01:00:22.597 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 >> amz-sdk-request: attempt=1; max=9
+01:00:22.597 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 >> Authorization:[REDACTED]
+01:00:22.597 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 >> Content-Type: application/x-amz-json-1.0
+01:00:22.597 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 >> User-Agent: aws-sdk-java/2.55.6 md/io#sync md/http#Apache5 ua/2.1 api/DynamoDB#2.55.x os/Mac_OS_X#27.2.1 lang/java#17.0.21.1 md/OpenJDK_64-Bit_Server_VM#17.0.21.1+2-LTS md/vendor#Amazon.com_Inc. md/en_US md/scala/2.13.18 m/D,AJ,N,P,e
+01:00:22.597 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 >> x-amz-content-sha256: 7bc17e73eac57432d079f578d1629725b70bdc9eefee8132138428bad62b0e6f
+01:00:22.597 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 >> X-Amz-Date: 20261128T070022Z
+01:00:22.597 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 >> X-Amz-Target: DynamoDB_20120810.CreateTable
+01:00:22.597 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 >> Content-Length: 309
+01:00:22.597 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 >> Connection: keep-alive
+01:00:22.597 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "POST / HTTP/1.1[\r][\n]"
+01:00:22.597 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "Host: 127.0.0.1:9297[\r][\n]"
+01:00:22.597 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "amz-sdk-invocation-id: 72d77bd1-59d9-32a9-dfe4-0098a7176b55[\r][\n]"
+01:00:22.597 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "amz-sdk-request: attempt=1; max=9[\r][\n]"
+01:00:22.597 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "Authorization:[REDACTED]
+01:00:22.597 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "Content-Type: application/x-amz-json-1.0[\r][\n]"
+01:00:22.597 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "User-Agent: aws-sdk-java/2.55.6 md/io#sync md/http#Apache5 ua/2.1 api/DynamoDB#2.55.x os/Mac_OS_X#27.2.1 lang/java#17.0.21.1 md/OpenJDK_64-Bit_Server_VM#17.0.21.1+2-LTS md/vendor#Amazon.com_Inc. md/en_US md/scala/2.13.18 m/D,AJ,N,P,e[\r][\n]"
+01:00:22.597 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "x-amz-content-sha256: 7bc17e73eac57432d079f578d1629725b70bdc9eefee8132138428bad62b0e6f[\r][\n]"
+01:00:22.597 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "X-Amz-Date: 20261128T070022Z[\r][\n]"
+01:00:22.597 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "X-Amz-Target: DynamoDB_20120810.CreateTable[\r][\n]"
+01:00:22.597 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "Content-Length: 309[\r][\n]"
+01:00:22.597 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "Connection: keep-alive[\r][\n]"
+01:00:22.597 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "[\r][\n]"
+01:00:22.597 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "{"AttributeDefinitions":[{"AttributeName":"pk","AttributeType":"S"},{"AttributeName":"sk","AttributeType":"S"}],"TableName":"sc-bonus-43344968-4ac0-4924-9d09-dcd653f5946c-RunLedger","KeySchema":[{"AttributeName":"pk","KeyType":"HASH"},{"AttributeName":"sk","KeyType":"RANGE"}],"BillingMode":"PAY_PER_REQUEST"}"
+01:00:22.600 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 << "HTTP/1.1 200 OK[\r][\n]"
+01:00:22.600 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 << "content-type: application/x-amz-json-1.0[\r][\n]"
+01:00:22.600 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 << "x-amzn-requestid: C2DE5ZO5UK0RT01N8NVYKOHRGKKUWVOJVXOGWZLEP8K93RSW9SWI[\r][\n]"
+01:00:22.600 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 << "x-amz-crc32: 2365028465[\r][\n]"
+01:00:22.600 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 << "content-length: 1005[\r][\n]"
+01:00:22.600 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 << "date: Sat, 28 Nov 2026 07:00:22 GMT[\r][\n]"
+01:00:22.600 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 << "[\r][\n]"
+01:00:22.600 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 << "{"TableDescription":{"AttributeDefinitions":[{"AttributeName":"pk","AttributeType":"S"},{"AttributeName":"sk","AttributeType":"S"}],"TableName":"sc-bonus-43344968-4ac0-4924-9d09-dcd653f5946c-RunLedger","KeySchema":[{"AttributeName":"pk","KeyType":"HASH"},{"AttributeName":"sk","KeyType":"RANGE"}],"TableStatus":"CREATING","CreationDateTime":1795849222.598,"ProvisionedThroughput":{"NumberOfDecreasesToday":0,"ReadCapacityUnits":0,"WriteCapacityUnits":0},"TableSizeBytes":0,"ItemCount":0,"TableArn":"arn:aws:dynamodb:us-east-1:000000000000:table/sc-bonus-43344968-4ac0-4924-9d09-dcd653f5946c-RunLedger","TableId":"51f0085a-1c10-4e07-ba0e-2e2cefa6be53","BillingModeSummary":{"BillingMode":"PAY_PER_REQUEST","LastUpdateToPayPerRequestDateTime":1795849222.598},"DeletionProtectionEnabled":false,"TableThroughputModeSummary":{"TableThroughputMode":"PAY_PER_REQUEST","LastUpdateToPayPerRequestDateTime":1795849222.598},"WarmThroughput":{"ReadUnitsPerSecond":12000,"WriteUnitsPerSecond":4000,"Status":"ACTIVE"}}}"
+01:00:22.600 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 << HTTP/1.1 200 OK
+01:00:22.600 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 << content-type: application/x-amz-json-1.0
+01:00:22.600 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 << x-amzn-requestid: C2DE5ZO5UK0RT01N8NVYKOHRGKKUWVOJVXOGWZLEP8K93RSW9SWI
+01:00:22.600 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 << x-amz-crc32: 2365028465
+01:00:22.600 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 << content-length: 1005
+01:00:22.600 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 << date: Sat, 28 Nov 2026 07:00:22 GMT
+01:00:22.600 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.classic.MainClientExec -- ex-0000000006 connection can be kept alive for 60000 MILLISECONDS
+01:00:22.600 [pool-15-thread-8] DEBUG software.amazon.awssdk.requestId -- Received successful response: 200, Request ID: C2DE5ZO5UK0RT01N8NVYKOHRGKKUWVOJVXOGWZLEP8K93RSW9SWI, Extended Request ID: not available
+01:00:22.600 [pool-15-thread-8] DEBUG software.amazon.awssdk.request -- Received successful response: 200, Request ID: C2DE5ZO5UK0RT01N8NVYKOHRGKKUWVOJVXOGWZLEP8K93RSW9SWI, Extended Request ID: not available
+01:00:22.600 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.classic.InternalHttpClient -- ep-0000000006 releasing valid endpoint
+01:00:22.600 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager -- ep-0000000006 releasing endpoint
+01:00:22.600 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager -- ep-0000000006 connection http-outgoing-0 can be kept alive for 60000 MILLISECONDS
+01:00:22.600 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager -- ep-0000000006 connection released [route: {s}->[https://127.0.0.1:9297]][total available: 1; route allocated: 1 of 50; total allocated: 1 of 50]
+01:00:22.600 [pool-15-thread-8] DEBUG software.amazon.awssdk.retries.LegacyRetryStrategy -- Request attempt 1 succeeded (cost: -1, capacity: 500/500)
+emulator-app dynamodb-schema-created stateTables=1 operationalTables=5 elapsedMs=289
+01:00:22.609 [pool-15-thread-8] DEBUG software.amazon.awssdk.core.interceptor.ExecutionInterceptorChain -- Creating an interceptor chain that will apply interceptors in the following order: [software.amazon.awssdk.core.internal.interceptor.HttpChecksumValidationInterceptor@5970c02e, software.amazon.awssdk.awscore.interceptor.HelpfulUnknownHostExceptionInterceptor@3abfc5a1, software.amazon.awssdk.awscore.eventstream.EventStreamInitialRequestInterceptor@136df345, software.amazon.awssdk.awscore.interceptor.TraceIdExecutionInterceptor@7445aeec]
+01:00:22.610 [pool-15-thread-8] DEBUG software.amazon.awssdk.retries.LegacyRetryStrategy -- Request attempt 1 token acquired (backoff: 0ms, cost: 0, capacity: 500/500)
+01:00:22.610 [pool-15-thread-8] DEBUG software.amazon.awssdk.request -- Sending Request: DefaultSdkHttpFullRequest(httpMethod=POST, protocol=https, host=127.0.0.1, port=9297, encodedPath=/, headers=[amz-sdk-invocation-id, Content-Length, Content-Type, User-Agent, X-Amz-Target], queryParameters=[])
+01:00:22.610 [pool-15-thread-8] DEBUG software.amazon.awssdk.core.internal.http.pipeline.stages.SigningStage -- Using SelectedAuthScheme: aws.auth#sigv4
+01:00:22.610 [pool-15-thread-8] DEBUG software.amazon.awssdk.utils.io.LengthAwareInputStream -- Specified InputStream length of 67 has been reached. Returning EOF.
+01:00:22.610 [pool-15-thread-8] DEBUG software.amazon.awssdk.http.auth.aws.internal.signer.DefaultV4RequestSigner -- AWS4 Canonical Request: POST
+/
+
+amz-sdk-invocation-id:11232b9d-9f03-1359-c1dd-a5050f8250b7
+amz-sdk-request:attempt=1; max=9
+content-length:67
+content-type:application/x-amz-json-1.0
+host:127.0.0.1:9297
+x-amz-content-sha256:ef9f92a91278019d8024b37cb432be036b61a2d3c729250c3322dd63d26998b4
+x-amz-date:20261128T070022Z
+x-amz-target:DynamoDB_20120810.DescribeTable
+
+amz-sdk-invocation-id;amz-sdk-request;content-length;content-type;host;x-amz-content-sha256;x-amz-date;x-amz-target
+ef9f92a91278019d8024b37cb432be036b61a2d3c729250c3322dd63d26998b4
+01:00:22.610 [pool-15-thread-8] DEBUG software.amazon.awssdk.http.auth.aws.internal.signer.DefaultV4RequestSigner -- AWS4 Canonical Request Hash: d9e45e3bdf7229ca663682d295f3f05cbda345ff13dc39ffe03340775dd9c0f9
+01:00:22.610 [pool-15-thread-8] DEBUG software.amazon.awssdk.http.auth.aws.internal.signer.DefaultV4RequestSigner -- AWS4 String to sign: AWS4-HMAC-SHA256
+20261128T070022Z
+20261128/us-east-1/dynamodb/aws4_request
+d9e45e3bdf7229ca663682d295f3f05cbda345ff13dc39ffe03340775dd9c0f9
+01:00:22.610 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.classic.InternalHttpClient -- ex-0000000007 preparing request execution
+01:00:22.610 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.classic.ProtocolExec -- ex-0000000007 proxy auth state: UNCHALLENGED
+01:00:22.610 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.classic.ConnectExec -- ex-0000000007 acquiring connection with route {s}->[https://127.0.0.1:9297]
+01:00:22.610 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.classic.InternalHttpClient -- ex-0000000007 acquiring endpoint (10000 MILLISECONDS)
+01:00:22.610 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager -- ex-0000000007 endpoint lease request (10000 MILLISECONDS) [route: {s}->[https://127.0.0.1:9297]][total available: 1; route allocated: 1 of 50; total allocated: 1 of 50]
+01:00:22.610 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager -- ex-0000000007 endpoint leased [route: {s}->[https://127.0.0.1:9297]][total available: 0; route allocated: 1 of 50; total allocated: 1 of 50]
+01:00:22.610 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.io.DefaultManagedHttpClientConnection -- http-outgoing-0 set socket timeout to 30000 MILLISECONDS
+01:00:22.610 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager -- ex-0000000007 acquired ep-0000000007
+01:00:22.610 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.classic.InternalHttpClient -- ex-0000000007 acquired endpoint ep-0000000007
+01:00:22.610 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.classic.MainClientExec -- ex-0000000007 executing POST /
+01:00:22.610 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.protocol.RequestAddCookies -- ex-0000000007 Cookie spec selected: strict
+01:00:22.610 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.io.DefaultManagedHttpClientConnection -- http-outgoing-0 set socket timeout to 30000 MILLISECONDS
+01:00:22.610 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.classic.InternalHttpClient -- ep-0000000007 start execution ex-0000000007
+01:00:22.610 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager -- ep-0000000007 executing exchange ex-0000000007 over http-outgoing-0
+01:00:22.610 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 >> POST / HTTP/1.1
+01:00:22.610 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 >> Host: 127.0.0.1:9297
+01:00:22.610 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 >> amz-sdk-invocation-id: 11232b9d-9f03-1359-c1dd-a5050f8250b7
+01:00:22.610 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 >> amz-sdk-request: attempt=1; max=9
+01:00:22.610 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 >> Authorization:[REDACTED]
+01:00:22.610 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 >> Content-Type: application/x-amz-json-1.0
+01:00:22.610 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 >> User-Agent: aws-sdk-java/2.55.6 md/io#sync md/http#Apache5 ua/2.1 api/DynamoDB#2.55.x os/Mac_OS_X#27.2.1 lang/java#17.0.21.1 md/OpenJDK_64-Bit_Server_VM#17.0.21.1+2-LTS md/vendor#Amazon.com_Inc. md/en_US md/scala/2.13.18 m/D,AJ,N,P,e
+01:00:22.610 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 >> x-amz-content-sha256: ef9f92a91278019d8024b37cb432be036b61a2d3c729250c3322dd63d26998b4
+01:00:22.610 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 >> X-Amz-Date: 20261128T070022Z
+01:00:22.611 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 >> X-Amz-Target: DynamoDB_20120810.DescribeTable
+01:00:22.611 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 >> Content-Length: 67
+01:00:22.611 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.headers -- http-outgoing-0 >> Connection: keep-alive
+01:00:22.611 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "POST / HTTP/1.1[\r][\n]"
+01:00:22.611 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "Host: 127.0.0.1:9297[\r][\n]"
+01:00:22.611 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "amz-sdk-invocation-id: 11232b9d-9f03-1359-c1dd-a5050f8250b7[\r][\n]"
+01:00:22.611 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "amz-sdk-request: attempt=1; max=9[\r][\n]"
+01:00:22.611 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "Authorization:[REDACTED]
+01:00:22.611 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "Content-Type: application/x-amz-json-1.0[\r][\n]"
+01:00:22.611 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "User-Agent: aws-sdk-java/2.55.6 md/io#sync md/http#Apache5 ua/2.1 api/DynamoDB#2.55.x os/Mac_OS_X#27.2.1 lang/java#17.0.21.1 md/OpenJDK_64-Bit_Server_VM#17.0.21.1+2-LTS md/vendor#Amazon.com_Inc. md/en_US md/scala/2.13.18 m/D,AJ,N,P,e[\r][\n]"
+01:00:22.611 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "x-amz-content-sha256: ef9f92a91278019d8024b37cb432be036b61a2d3c729250c3322dd63d26998b4[\r][\n]"
+01:00:22.611 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "X-Amz-Date: 20261128T070022Z[\r][\n]"
+01:00:22.611 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "X-Amz-Target: DynamoDB_20120810.DescribeTable[\r][\n]"
+01:00:22.611 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "Content-Length: 67[\r][\n]"
+01:00:22.611 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "Connection: keep-alive[\r][\n]"
+01:00:22.611 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "[\r][\n]"
+01:00:22.611 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 >> "{"TableName":"sc-bonus-43344968-4ac0-4924-9d09-dcd653f5946c-state"}"
+01:00:24.612 [sdk-ScheduledExecutor-0-2] DEBUG org.apache.hc.client5.http.impl.classic.InternalHttpClient -- ep-0000000007 cancel
+01:00:24.613 [sdk-ScheduledExecutor-0-2] DEBUG org.apache.hc.client5.http.impl.io.DefaultManagedHttpClientConnection -- http-outgoing-0 set socket timeout to 1 SECONDS
+01:00:24.613 [sdk-ScheduledExecutor-0-2] DEBUG org.apache.hc.client5.http.impl.io.DefaultManagedHttpClientConnection -- http-outgoing-0 close connection IMMEDIATE
+01:00:24.616 [sdk-ScheduledExecutor-0-2] DEBUG org.apache.hc.client5.http.impl.classic.InternalHttpClient -- ep-0000000007 endpoint closed
+01:00:24.616 [sdk-ScheduledExecutor-0-2] DEBUG org.apache.hc.client5.http.impl.classic.InternalHttpClient -- ep-0000000007 discarding endpoint
+01:00:24.616 [sdk-ScheduledExecutor-0-2] DEBUG org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager -- ep-0000000007 releasing endpoint
+01:00:24.616 [sdk-ScheduledExecutor-0-2] DEBUG org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager -- ep-0000000007 connection is not kept alive
+01:00:24.616 [sdk-ScheduledExecutor-0-2] DEBUG org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager -- ep-0000000007 connection released [route: {s}->[https://127.0.0.1:9297]][total available: 0; route allocated: 0 of 50; total allocated: 0 of 50]
+01:00:24.619 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.wire -- http-outgoing-0 << "[read] I/O error: Socket closed"
+01:00:24.641 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager -- Shutdown connection pool IMMEDIATE
+01:00:24.641 [pool-15-thread-8] DEBUG org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager -- Connection pool shut down
+01:00:24.641 [idle-connection-reaper] DEBUG software.amazon.awssdk.http.apache5.internal.conn.IdleConnectionReaper -- Reaper thread: 
+java.lang.InterruptedException: sleep interrupted
+	at java.base/java.lang.Thread.sleep(Native Method)
+	at software.amazon.awssdk.http.apache5.internal.conn.IdleConnectionReaper$ReaperTask.run(IdleConnectionReaper.java:152)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1136)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:635)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+01:00:24.643 [idle-connection-reaper] DEBUG software.amazon.awssdk.http.apache5.internal.conn.IdleConnectionReaper -- Shutting down reaper thread.
+Test run [36mio.scholarchain.services.ScholarChainEmulatorSuite[0m started
+[91m==> X [0m[91mio.scholarchain.services.ScholarChainEmulatorSuite[0m.[91masynchronous replay, rejection, job execution and evidence persistence through AWS Emulator[0m [90m2.503s[0m munit.FailException: tests/integration/io/scholarchain/services/ScholarChainEmulatorSuite.scala:166 DynamoDB fixture readiness DescribeTable failed fixture=state error=ApiCallTimeoutException elapsedMs=2023 calls=1 state[table=UNOBSERVED,due=UNOBSERVED] ArtifactRegistry[table=UNOBSERVED] EntityLinkCache[table=UNOBSERVED] EvidenceBundle[table=UNOBSERVED] QuerySession[table=UNOBSERVED] RunLedger[table=UNOBSERVED]
+165:    def readinessFailure(reason: String): Nothing =
+[7m166:      fail(s"DynamoDB fixture readiness $reason elapsedMs=$elapsedMs calls=$calls $statuses")[0m
+167:
+[90m    at [0m[90mmunit.Assertions.fail[0m[90m([0m[90mAssertions.scala[0m:[90m297[0m[90m)[0m
+[90m    at [0m[90mmunit.Assertions.fail$[0m[90m([0m[90mAssertions.scala[0m:[90m20[0m[90m)[0m
+[90m    at [0m[90mmunit.FunSuite.fail[0m[90m([0m[90mFunSuite.scala[0m:[90m12[0m[90m)[0m
+[1m    at [0m[1mio.scholarchain.services.ScholarChainEmulatorSuite.readinessFailure$1[0m[1m([0m[1mScholarChainEmulatorSuite.scala[0m:[1m166[0m[1m)[0m
+[1m    at [0m[1mio.scholarchain.services.ScholarChainEmulatorSuite.awaitFixtures$$anonfun$1[0m[1m([0m[1mScholarChainEmulatorSuite.scala[0m:[1m210[0m[1m)[0m
+[90m    at [0m[90mscala.collection.immutable.Vector.foreach[0m[90m([0m[90mVector.scala[0m:[90m2125[0m[90m)[0m
+[1m    at [0m[1mio.scholarchain.services.ScholarChainEmulatorSuite.awaitFixtures[0m[1m([0m[1mScholarChainEmulatorSuite.scala[0m:[1m169[0m[1m)[0m
+[1m    at [0m[1mio.scholarchain.services.ScholarChainEmulatorSuite.$init$$$anonfun$2$$anonfun$2[0m[1m([0m[1mScholarChainEmulatorSuite.scala[0m:[1m307[0m[1m)[0m
+[90m    at [0m[90mscala.util.Using$.resource[0m[90m([0m[90mUsing.scala[0m:[90m296[0m[90m)[0m
+[1m    at [0m[1mio.scholarchain.services.ScholarChainEmulatorSuite.$init$$$anonfun$2[0m[1m([0m[1mScholarChainEmulatorSuite.scala[0m:[1m359[0m[1m)[0m
+[32mio.scholarchain.services.ScholarChainEmulatorSuite[0m: finished [90m2.516s[0m
+Test run [36mio.scholarchain.services.ScholarChainEmulatorSuite[0m finished: [91m1 failed[0m, 0 ignored, 1 total [90m2.527s[0m
+[error] Failed: Total 1, Failed 1, Errors 0, Passed 0
+[error] Failed tests:
+[error] 	io.scholarchain.services.ScholarChainEmulatorSuite
+[error] (tests / Test / testOnly) sbt.TestsFailedException: Tests unsuccessful
+[error] Total time: 4 s, completed Nov 28, 2026, 1:00:24 AM

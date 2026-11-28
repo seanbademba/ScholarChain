@@ -1,0 +1,21 @@
+{
+  "auth": "on",
+  "baseline": "e08b0b30f6f89d19b44422e3d619702605c13841",
+  "container_network": "none",
+  "data": "synthetic only",
+  "endpoint": "https://127.0.0.1:9297",
+  "host_relay_range": [
+    9297,
+    9301
+  ],
+  "idle_timeout_seconds": 600,
+  "image": "scholarchain/aws-emulator:1.0.665-arm64",
+  "image_id": "sha256:0600483cea648f1bb2ec259146c034f78e5ef84f49be178562391a9f7165846c",
+  "memory_limit": "2 GiB, no swap",
+  "mode": "suite",
+  "region": "us-east-1",
+  "run_id": "c09cbca11251",
+  "source_commit": "f9cfc402a13a040ff297ebfa4cd525a88c0ba9ed",
+  "started_utc": "2026-11-28T07:00:16+00:00",
+  "telemetry": "off"
+}
