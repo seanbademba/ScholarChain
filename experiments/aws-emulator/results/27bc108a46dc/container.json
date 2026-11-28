@@ -1,0 +1,13 @@
+{
+  "args": [
+    "--port",
+    "9297",
+    "--auth",
+    "on",
+    "--telemetry",
+    "off",
+    "--idle-timeout",
+    "600"
+  ],
+  "docker_network_internal": true
+}
