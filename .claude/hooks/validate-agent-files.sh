@@ -327,6 +327,27 @@ if [ -f "$G" ]; then
   done
   grep -Fq '[ "${W[1]:-}" = "-n" ] && return 0' "$G" && bad "guard still returns early on 'bash -n' in check_script_segment (round 9, MEDIUM 1)" || ok "guard has no early return for 'bash -n' (round 9, MEDIUM 1)"
 fi
+# Environment configuration gate (human authorization 2026-11-27): exactly the
+# three approved names, explicit --env only, local/emulator isolation.
+if [ -f "$G" ]; then
+  [ "$(grep -c '^APPROVED_ENVS=' "$G")" = "1" ] && grep -Fxq 'APPROVED_ENVS="local emulator course"' "$G" && ok "APPROVED_ENVS is exactly 'local emulator course' (2026-11-27 gate)" || bad "APPROVED_ENVS is not exactly \"local emulator course\" (2026-11-27 gate)"
+  grep -q '^env_arg_of()' "$G" && bad "guard keeps env_arg_of (positional environment fallback; 2026-11-27 gate)" || ok "guard has no env_arg_of positional fallback (2026-11-27 gate)"
+  for must in 'env_arg_parse() {' 'block "environment-argument-ambiguous"' 'check_local_isolation() {' 'block "local-env-real-aws"' 'env_arg_parse "$@"' 'check_local_isolation "scripts/$name"'; do
+    grep -Fq -- "$must" "$G" && ok "guard has (2026-11-27 gate): $must" || bad "guard is missing 2026-11-27 gate rule: $must"
+  done
+  # Repair round (environment-gate review findings 2-6).
+  for must in "*'\$'*|*'\`'*|*'*'*|*'?'*|*'['*|*']'*|*'{'*|*'}'*)" "*'\`'*|*'\$('*|*'<('*|*'>('*)" 'li_re() {' 'block "tokenizer-failure" "local/emulator isolation regex error' 'li_url_ok "$val"' '[ "$sw_c" -eq 1 ] && break' '[ "${#W[@]}" -gt 0 ] || [ "${#W_SH[@]}" -gt 0 ] || continue'; do
+    grep -Fq -- "$must" "$G" && ok "guard has (gate repair): $must" || bad "guard is missing gate repair rule: $must"
+  done
+  # Repair 02 (review-02 items 1 and 2).
+  [ "$(grep -cF "*\$'\\n'*|*\$'\\r'*)" "$G")" -ge 2 ] && ok "guard treats multi-line commands as ambiguous in script_policy and check_local_isolation (repair 02)" || bad "guard lacks the multi-line checks in script_policy and check_local_isolation (repair 02)"
+  grep -Fq 'XARGS_SEEN=1' "$G" && grep -Fq 'if [ "${XARGS_SEEN:-0}" -eq 1 ]; then' "$G" && ok "guard marks xargs-run operator scripts ambiguous (repair 02)" || bad "guard lacks the xargs flag or its script_policy check (repair 02)"
+  grep -Fq 'so it cannot fail open' "$G" && bad "guard keeps the 'cannot fail open' claim (gate repair, finding 5)" || ok "no 'cannot fail open' claim in the guard (gate repair, finding 5)"
+  [ "$(grep -cE '^ *\[ "\$\{#W\[@\]\}" -gt 0 \] \|\| continue$' "$G")" = "0" ] && ok "no per-segment loop skips a segment that has a shell invocation (gate repair, finding 6)" || bad "a per-segment loop still skips segments with an empty W (gate repair, finding 6)"
+  for c in deploy rollback run-pipeline; do
+    grep -Fq 'argument-hint: --env <local|emulator|course>' ".claude/commands/$c.md" && ok "command $c uses the --env contract (gate repair)" || bad "command $c lacks the --env <local|emulator|course> contract (gate repair)"
+  done
+fi
 if [ -f .claude/hooks/enforce-ownership.sh ]; then
   grep -Fq 'deny "ledger-normalize-failure"' .claude/hooks/enforce-ownership.sh && ok "ledger value-only rule fails closed (ledger-normalize-failure, round 9)" || bad "enforce-ownership.sh lacks the fail-closed ledger normalization (round 9, LOW 4)"
   grep -Fq "norm() { printf '%s' \"\$1\" | sed -E" .claude/hooks/enforce-ownership.sh && bad "enforce-ownership.sh keeps the unchecked ledger norm() (round 9, LOW 4)" || ok "no unchecked ledger norm() (round 9, LOW 4)"

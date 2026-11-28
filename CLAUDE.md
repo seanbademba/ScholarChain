@@ -20,7 +20,7 @@ Until a phase delivers it, an artifact or command does not exist. Never claim it
 | Module source roots `modules/*` | Phase 2 skeleton; code from Phases 3-10 | absent |
 | `infra/terraform/**` | Phase 12 (infra-engineer) | absent |
 | `scripts/*.sh` (check, package, plan, deploy, rollback, smoke-test, run-bounded-pipeline, run-experiment, archive-evidence, cleanup) | Phases 12-13 (infra-engineer) | not runnable |
-| Approved deployment environments | Phases 12-14, then a ratified factory amendment to the guard | none approved, so deployment scripts are blocked |
+| Approved deployment environments | Human authorization 2026-11-27 (`docs/agent-runs/phase-12/environment-authorization.md`); factory amendment to the guard, pending ratification | Names approved: `local`, `emulator`, `course` (`persistent` is not approved), given only as `--env <env>`. Approving a name does not authorize deployment, AWS writes, Terraform apply, inference, provisioning or spending. Hooks run from disk, so the on-disk guard enforces the proposed `APPROVED_ENVS="local emulator course"` as soon as the file is saved. Procedurally it is not in force until human ratification and a session restart, and no operator script may be run before then. The Phase 12 scripts do not accept `--env` yet (Phase 13) |
 
 ## Module boundaries
 

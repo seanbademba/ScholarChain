@@ -40,10 +40,20 @@ HOOK_DIR="$(cd "$(dirname "$0")" 2>/dev/null && pwd -P)"
 OWNERSHIP="$HOOK_DIR/enforce-ownership.sh"
 
 # Environments in which deploy-engineer / experiment-engineer may run approved
-# cloud scripts. EMPTY = none ratified yet (fail closed). Environment names are
-# delivered by Phase 12 (Terraform) / Phase 13 (scripts) and must be added here
-# only through a human-ratified factory-engineer amendment.
-APPROVED_ENVS=""
+# cloud scripts. Names approved by the human architect on 2026-11-27
+# (docs/agent-runs/phase-12/environment-authorization.md, Part 1):
+#   local    - local development and testing;
+#   emulator - isolated AWS Emulator testing (extra-credit workstream);
+#   course   - real AWS course infrastructure in us-east-1.
+# The environment is taken ONLY from an explicit --env <env> / --env=<env>
+# argument (env_arg_parse). Approval of a name does NOT authorize deployment,
+# AWS writes, Terraform apply, inference, provisioning or spending: scripts stay
+# in the settings.json "ask" list and every other rule below still applies.
+# 'persistent' (a Phase 12 Terraform state name) is NOT approved. Any change to
+# this list needs a human-ratified factory-engineer amendment. Effective only
+# after human ratification and a session restart.
+APPROVED_ENVS="local emulator course"
+XARGS_SEEN=0 # set by set_words when it unwraps xargs (repair 02)
 
 # lc: ASCII lowercase, then (round 7) fold the code points that the
 # case-insensitive APFS volume folds onto ASCII names, so that a path spelled
@@ -604,7 +614,7 @@ split_unquoted() {
 # met while unwrapping, kept before any -c unwrap, so check_script_segment
 # parses the shell's own options (empty when there is none).
 set_words() {
-  local l sw_toks sw_k
+  local l sw_toks sw_k sw_c=0
   W=()
   W_SH=()
   W_ASSIGN=0
@@ -631,6 +641,11 @@ EOF
     esac
     case "$sw_k" in
       [A-Za-z_]*=*)
+        # Repair (review finding 6): after a -c unwrap, W[0] is the whole command
+        # string ("X=1 rm -rf /" or "env X=1 scripts/cleanup.sh"), not a word.
+        # Dropping it as an assignment emptied W, so the segment skipped every
+        # per-segment check. It is kept; check_shell_payload splits it.
+        [ "$sw_c" -eq 1 ] && break
         W_ASSIGN=1; W=("${W[@]:1}") ;;
       nohup|builtin|then|do|else|"{"|"!")
         W=("${W[@]:1}") ;;
@@ -663,10 +678,14 @@ EOF
       bash|sh|zsh|dash|ksh)
         [ "${#W_SH[@]}" -eq 0 ] && W_SH=("${W[@]}")
         case "${W[1]:-}" in
-          -c|-lc|-ec|-xc|-ic) if [ "${#W[@]}" -gt 2 ]; then W=("${W[@]:2}"); else W=(); fi ;;
+          -c|-lc|-ec|-xc|-ic) sw_c=1; if [ "${#W[@]}" -gt 2 ]; then W=("${W[@]:2}"); else W=(); fi ;;
           *) break ;;
         esac ;;
       xargs)
+        # Repair 02 (review-02 item 2): xargs appends words from stdin that the
+        # guard never sees. The flag is sticky for the whole command, so
+        # script_policy treats an operator script's environment as ambiguous.
+        XARGS_SEEN=1
         W=("${W[@]:1}")
         while [ "${#W[@]}" -gt 0 ]; do
           case "${W[0]}" in
@@ -1548,22 +1567,221 @@ EOF
   fi
 }
 
-# env_arg_of (round 9): the environment argument of a script invocation, taken
-# from the script's own arguments ($@). It is computed before
-# scan_script_content, which overwrites W; until round 8 it read W after the
-# scan. With APPROVED_ENVS empty that value was never used.
-env_arg_of() { # $@ = the script's arguments; prints the environment argument
-  local tok
+# env_arg_parse (environment configuration gate, 2026-11-27; replaces the
+# round 9 env_arg_of). The environment of a script invocation, taken from the
+# script's own arguments ($@), computed before scan_script_content (which
+# overwrites W). Sets:
+#   ENV_ARG      the value of the single explicit --env <env> / --env=<env>
+#                (empty when there is none);
+#   ENV_ERR      non-empty when the environment argument is ambiguous;
+#   ENV_LOCALISH 1 when any environment selector word names local or emulator.
+# Only the exact lowercase forms '--env <env>' and '--env=<env>' are accepted
+# (human authorization: "Use --env <env> as the explicit environment
+# argument"). Removed from the round 9 helper, because each could let a word
+# that is not the environment satisfy APPROVED_ENVS once it is non-empty:
+#   - the fallback to the first non-option word (a plan path, a URL, or a word
+#     equal to 'local' would have been taken as the environment);
+#   - '-e' and '--environment'. They are not the approved convention, and a
+#     script could still honour them, so they are refused (ENV_ERR) rather than
+#     ignored: '-e X', '-eX', '--environment X', and every prefix of
+#     --environment that getopt_long could abbreviate (--e, --en, --envi, ...).
+# ENV_ERR (fail closed) is also set for: more than one --env (even with the same
+# value); --env with no value or an empty value; a value that is not
+# [a-z][a-z0-9-]* (so $X, ${X}, backquotes, globs, braces, quotes left after
+# de-quoting and upper case are refused); an --env spelled in another case
+# (--ENV); an --env after a bare '--'; and another argument word, or the value
+# of an --opt=value word, equal to an environment name (local, emulator,
+# course, persistent) that differs from the --env value.
+# Repair round (review finding 2): ENV_ERR is also set when ANY argument word
+# contains '$', a backquote, '*', '?', '[', ']', '{' or '}'. The words are
+# de-quoted, so the shell may still expand such a word after the guard has
+# looked at it ({--env,persistent} becomes '--env persistent'; $X set earlier in
+# the command; a glob matching a planted file named --env=persistent). Quoted
+# literal forms are refused too (fail closed). When such a word is present and
+# any argument mentions local, emulator or env, ENV_LOCALISH is set as well, so
+# the local/emulator isolation check runs for every caller.
+ENV_NAMES_KNOWN="local emulator course persistent"
+env_err() { ENV_ERR="${ENV_ERR:+$ENV_ERR; }$1"; }
+env_arg_parse() { # $@ = the script's arguments
+  local tok tl key v="" vl nxt cnt=0 ddash=0 posnames="" expw=0 envish=0
+  ENV_ARG=""; ENV_ERR=""; ENV_LOCALISH=0
   while [ "$#" -gt 0 ]; do
-    tok="$1"
+    tok="$1"; shift
     case "$tok" in
-      --env=*|--environment=*) echo "${tok#*=}"; return ;;
-      --env|--environment|-e) echo "${2:-}"; return ;;
-      -*) ;;
-      *) echo "$tok"; return ;;
+      *'$'*|*'`'*|*'*'*|*'?'*|*'['*|*']'*|*'{'*|*'}'*)
+        expw=1
+        env_err "argument word '$tok' contains an expansion, glob or brace character that the shell could turn into other arguments" ;;
     esac
-    shift
+    if [ "$tok" = "--" ]; then ddash=1; continue; fi
+    lcx tl "$tok"
+    case "$tl" in *local*|*emulator*|*env*) envish=1 ;; esac
+    key="${tl%%=*}"
+    case "$key" in
+      --env)
+        cnt=$((cnt+1))
+        [ "$ddash" -eq 1 ] && env_err "--env after '--'"
+        case "$tok" in
+          --env=*) v="${tok#--env=}" ;;
+          --env)
+            if [ "$#" -gt 0 ]; then v="$1"; shift; else v=""; fi ;;
+          *) v="${tok#*=}"; [ "$v" = "$tok" ] && v=""
+             env_err "'$tok' is not spelled exactly --env" ;;
+        esac
+        lcx vl "$v"
+        case " local emulator " in *" $vl "*) ENV_LOCALISH=1 ;; esac ;;
+      --e|--en|--envi|--envir|--enviro|--environ|--environm|--environme|--environmen|--environment|-e|-e?*)
+        env_err "environment selector '$tok' is not the approved form --env <env>"
+        case "$tok" in
+          *=*) nxt="${tl#*=}" ;;
+          -e) nxt="${1:-}"; lcx nxt "$nxt" ;;
+          -e?*) nxt="${tl#-e}" ;;
+          *) nxt="${1:-}"; lcx nxt "$nxt" ;;
+        esac
+        case " local emulator " in *" $nxt "*) ENV_LOCALISH=1 ;; esac ;;
+      *)
+        case "$tl" in
+          -*=*) vl="${tl#*=}" ;;
+          -*) vl="" ;;
+          *) vl="$tl" ;;
+        esac
+        if [ -n "$vl" ]; then
+          case " $ENV_NAMES_KNOWN " in *" $vl "*) posnames="$posnames $vl" ;; esac
+        fi ;;
+    esac
   done
+  if [ "$cnt" -gt 1 ]; then
+    env_err "--env given $cnt times"
+  elif [ "$cnt" -eq 1 ]; then
+    if [ -z "$v" ]; then
+      env_err "--env has an empty value"
+    else
+      # Shell patterns, not [[ =~ ]]: a pattern cannot fail to compile
+      # (review finding 5).
+      case "$v" in
+        [a-z]*) case "$v" in *[!a-z0-9-]*) env_err "--env value '$v' is not a plain lowercase name (expansion, glob, brace, quote or upper case)" ;; esac ;;
+        *) env_err "--env value '$v' is not a plain lowercase name (expansion, glob, brace, quote or upper case)" ;;
+      esac
+    fi
+  fi
+  for vl in $posnames; do
+    [ "$vl" = "$v" ] && [ "$cnt" -eq 1 ] && continue
+    env_err "argument word '$vl' names an environment other than the --env value"
+    case "$vl" in local|emulator) ENV_LOCALISH=1 ;; esac
+  done
+  if [ "$expw" -eq 1 ] && [ "$envish" -eq 1 ]; then ENV_LOCALISH=1; fi
+  if [ "$cnt" -eq 1 ] && [ -z "$ENV_ERR" ]; then ENV_ARG="$v"; fi
+  return 0
+}
+
+# check_local_isolation (environment configuration gate, 2026-11-27; repaired
+# after review findings 3-5): a script invocation whose environment selector
+# names local or emulator must not be able to reach real AWS through anything
+# the same Bash command sets or names. Applies to every caller (main session
+# included). Denied (local-env-real-aws, fail closed):
+#   Text checks, on the lowercased raw text and on the lowercased text with
+#   quotes and backslashes removed (newlines read as spaces):
+#   - any AWS_* variable name other than AWS_REGION, AWS_DEFAULT_REGION and
+#     AWS_ENDPOINT_URL / AWS_ENDPOINT_URL_<SERVICE> (so AWS_PROFILE,
+#     AWS_DEFAULT_PROFILE, AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY,
+#     AWS_SESSION_TOKEN, AWS_SHARED_CREDENTIALS_FILE, AWS_CONFIG_FILE,
+#     AWS_ROLE_ARN, AWS_WEB_IDENTITY_TOKEN_FILE, AWS_CONTAINER_*,
+#     AWS_IGNORE_CONFIGURED_ENDPOINT_URLS, SCHOLARCHAIN_AWS_READONLY_PROFILE,
+#     ... are all refused);
+#   - the substrings 'profile', 'credential', 'role-arn'/'role_arn'/'rolearn',
+#     'sso' as a word or with '_'/'-', and a '.aws' path component, in any
+#     spelling ({--profile,prod}, --pro''file and --pro\file all contain
+#     'profile' once braces are refused and quotes removed; finding 3);
+#   - an aws CLI invocation, also by path (/opt/homebrew/bin/aws; finding 4).
+#   Word checks, on the de-quoted, lowercased words of the whole command
+#   (finding 3):
+#   - a word containing '$', a backquote, '*', '?', '[', ']', '{' or '}',
+#     unless it is exactly a loopback URL (http://[::1]:4566);
+#   - an 'endpoint' word: its value (after '=', or else the next word) must be
+#     exactly http(s)://localhost, 127.d.d.d or [::1], an optional :port and an
+#     optional /path of [a-z0-9._~/-] characters. Whitespace, '@', '?', '#',
+#     another host, a missing value or anything else is refused;
+#   - every other word containing '://' (or its value after '=') must be such
+#     a loopback URL too.
+# Every [[ =~ ]] goes through li_re: a regex that fails to compile returns 2,
+# which denies (tokenizer-failure) instead of counting as "no match"
+# (finding 5). The tokenizer runs through tok_run (fail closed).
+# This is a static, best-effort layer over the command text. It cannot see the
+# session's inherited environment, ~/.aws/config, or what the script itself
+# does. The primary control is in the Phase 13 scripts (docs/agents.md
+# section 11).
+LI_AWSVAR_RE='aws_[a-z0-9_]+'
+LI_SELECTOR_RE='(profile|credential|role[-_]?arn|(^|[^a-z0-9])sso([^a-z0-9]|$)|[_-]sso|sso[_-]|\.aws([^a-z0-9_-]|$))'
+LI_AWSCLI_RE='(^|[;&|(`[:space:]/])aws([[:space:];&|)`]|$)'
+LI_URL_RE='^https?://(localhost|127\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}|\[::1\])(:[0-9]{1,5})?(/[a-z0-9._~/-]*)?$'
+li_re() { # $1 text, $2 regex; 0 = match, 1 = no match; a regex error denies
+  local li_rc
+  [[ "$1" =~ $2 ]]; li_rc=$?
+  if [ "$li_rc" -gt 1 ]; then
+    block "tokenizer-failure" "local/emulator isolation regex error (status $li_rc) by $WHO" "the regex could not be evaluated, so the check cannot decide (fail closed; review finding 5)" "factory-engineer (hook defect)"
+  fi
+  return "$li_rc"
+}
+li_url_ok() { # $1 word (lowercased); 0 = exactly a loopback URL
+  li_re "$1" "$LI_URL_RE"
+}
+check_local_isolation() { # $1 script label
+  local t rest m why="" li_toks w want=0 val pre
+  # Repair 02 (review-02 item 1): words are read line by line, so a newline
+  # could split an endpoint value ('http://localhost:4566<newline>@host') and
+  # hide its second line. A local or emulator command must be one line.
+  case "$CMD" in
+    *$'\n'*|*$'\r'*) why="the command spans more than one line, so a value split across lines cannot be checked" ;;
+  esac
+  for t in "$CMD_LC" "$CMD_DEOB"; do
+    [ -n "$why" ] && break
+    t="${t//$'\n'/ }"
+    rest="$t"
+    while li_re "$rest" "$LI_AWSVAR_RE"; do
+      m="${BASH_REMATCH[0]}"
+      case "$m" in
+        aws_region|aws_default_region|aws_endpoint_url|aws_endpoint_url_*) ;;
+        *) why="it names the AWS variable '$m'"; break 2 ;;
+      esac
+      rest="${rest#*"$m"}"
+    done
+    if li_re "$t" "$LI_SELECTOR_RE"; then why="it names a profile, credential, role or SSO selector ('${BASH_REMATCH[1]}')"; break; fi
+    if li_re "$t" "$LI_AWSCLI_RE"; then why="it also runs the aws CLI, which would use the session's real credentials and endpoint"; break; fi
+  done
+  if [ -z "$why" ]; then
+    tok_run li_toks tokenize "$CMD"
+    lcx li_toks "$li_toks"
+    while IFS= read -r w; do
+      if [ "$want" -eq 1 ]; then
+        want=0
+        if ! li_url_ok "$w"; then why="the endpoint value '$w' is not exactly a loopback URL (http(s)://localhost, 127.x.x.x or [::1], optional :port and /path)"; break; fi
+        continue
+      fi
+      case "$w" in
+        *endpoint*)
+          case "$w" in
+            *=*) val="${w#*=}"
+                 if ! li_url_ok "$val"; then why="the endpoint value '$val' is not exactly a loopback URL (http(s)://localhost, 127.x.x.x or [::1], optional :port and /path)"; break; fi ;;
+            *) want=1 ;;
+          esac
+          continue ;;
+        *://*)
+          pre="${w%%://*}"
+          case "$pre" in *=*) val="${w#*=}" ;; *) val="$w" ;; esac
+          if ! li_url_ok "$val"; then why="the URL '$val' is not a loopback URL"; break; fi
+          continue ;;
+      esac
+      case "$w" in
+        *'$'*|*'`'*|*'*'*|*'?'*|*'['*|*']'*|*'{'*|*'}'*)
+          why="the word '$w' contains an expansion, glob or brace character, so the guard cannot tell what the shell will pass"; break ;;
+      esac
+    done <<EOF
+$li_toks
+EOF
+    if [ -z "$why" ] && [ "$want" -eq 1 ]; then why="an endpoint option has no value"; fi
+  fi
+  if [ -n "$why" ]; then
+    block "local-env-real-aws" "$1 with a local or emulator environment, by $WHO: $why" "local and emulator runs must not be able to target real AWS accounts or services by accident (human authorization 2026-11-27); a real profile, credential, role, non-loopback endpoint or URL, an expandable word, or an aws CLI call in the same command could do that, so it is denied (fail closed)" "Run local/emulator scripts with no AWS profile, credential or endpoint settings in the command (the Phase 13 script forces loopback and dummy credentials); real AWS work uses --env course through the approved gates"
+  fi
 }
 
 # ------------------------------------------------------ shell invocations
@@ -1761,7 +1979,8 @@ check_shell_payload() { # $1 command string run by a shell's -c; checked like a 
     case "$s" in *[![:space:]]*) ;; *) continue ;; esac
     lcx W_RAW "$s"
     set_words "$s"
-    [ "${#W[@]}" -gt 0 ] || continue
+    # Repair (finding 6): a segment with a shell invocation is never skipped.
+    [ "${#W[@]}" -gt 0 ] || [ "${#W_SH[@]}" -gt 0 ] || continue
     check_rm_segment
     check_git_segment "$IS_SUB"
     if [ "$IS_SUB" -eq 1 ]; then check_aws_readonly_segment; fi
@@ -1781,10 +2000,38 @@ EOF
 # $CLAUDE_PROJECT_DIR, and cleanup.sh run with the hook's cwd in scripts/ are
 # recognised. A symlink as the last path component is not followed (limit).
 script_policy() {
-  local script rel rel2="" f abs abs_lc envarg name ok cand
+  local script rel rel2="" f abs abs_lc envarg enverr envlocal name ok cand
   script="$(sh_expand_known "$1")"
   shift
-  envarg="$(env_arg_of "$@")"
+  # Parsed in this shell (not a command substitution), so a failed lowercase
+  # blocks; copied to locals before the script scan runs.
+  env_arg_parse "$@"
+  envarg="$ENV_ARG"; enverr="$ENV_ERR"; envlocal="$ENV_LOCALISH"
+  # Repair (finding 2): segments() splits a command at '`', '$(' and '(', so a
+  # substitution used as a script argument never reaches $@ here. For the
+  # environment policy the whole command is therefore checked: any command or
+  # process substitution makes the environment argument ambiguous.
+  case "$CMD" in
+    *'`'*|*'$('*|*'<('*|*'>('*)
+      enverr="${enverr:+$enverr; }the command contains a command or process substitution, which can add arguments the guard does not see" ;;
+  esac
+  # Repair 02 (review-02 items 1 and 2). The segmenter and the tokenizer work
+  # line by line, so a newline (including a backslash-newline continuation or a
+  # newline inside quotes) can carry script arguments into a line the guard
+  # checks separately; and xargs adds arguments from stdin. Either makes the
+  # environment argument ambiguous. The xargs test uses the flag set by
+  # set_words and, as a backstop, the word in the de-quoted text.
+  case "$CMD" in
+    *$'\n'*|*$'\r'*)
+      enverr="${enverr:+$enverr; }the command spans more than one line (a newline or backslash-newline can join arguments the guard checks separately)" ;;
+  esac
+  if [ "${XARGS_SEEN:-0}" -eq 1 ]; then
+    enverr="${enverr:+$enverr; }the script is run through xargs, which adds arguments from standard input that the guard does not see"
+  else
+    case "$CMD_DEOB" in
+      *xargs*) enverr="${enverr:+$enverr; }the command uses xargs, which adds arguments from standard input that the guard does not see" ;;
+    esac
+  fi
   lcx rel "$script"
   rel="${rel#./}"
   case "$rel" in "$PROJ_LC"/*) rel="${rel#"$PROJ_LC"/}" ;; esac
@@ -1814,13 +2061,23 @@ script_policy() {
     fi
     if [ "$ok" -eq 2 ] && [ "$name" != "check.sh" ]; then
       if [ -z "$APPROVED_ENVS" ]; then
-        block "environment-not-approved" "scripts/$name by $WHO (environment '${envarg:-none}')" "no deployment environment has been ratified yet; APPROVED_ENVS in guard-dangerous.sh is empty until Phases 12-14 name environments" "factory-engineer amendment, ratified by the human architect, after Phase 13"
+        block "environment-not-approved" "scripts/$name by $WHO (environment '${envarg:-none}')" "no deployment environment has been ratified; APPROVED_ENVS in guard-dangerous.sh is empty" "factory-engineer amendment, ratified by the human architect"
+      fi
+      if [ -n "$enverr" ]; then
+        block "environment-argument-ambiguous" "scripts/$name by $WHO: $enverr" "the environment is taken only from one explicit '--env <env>' or '--env=<env>' (human authorization 2026-11-27); anything else could let a word that is not the environment satisfy the approved list, so it is denied (fail closed)" "Pass exactly one --env <env>, with <env> one of: $APPROVED_ENVS"
+      fi
+      if [ -z "$envarg" ]; then
+        block "environment-not-approved" "scripts/$name by $WHO (no --env argument)" "the environment must be given explicitly as --env <env>; approved environments: $APPROVED_ENVS" "Human architect approves environments"
       fi
       case " $APPROVED_ENVS " in
         *" $envarg "*) ;;
-        *) block "environment-not-approved" "scripts/$name in environment '${envarg:-none}' by $WHO" "approved environments: $APPROVED_ENVS" "Human architect approves environments" ;;
+        *) block "environment-not-approved" "scripts/$name in environment '$envarg' by $WHO" "approved environments: $APPROVED_ENVS ('persistent' and every other name are not approved); approving a name does not authorize deployment, AWS writes, infrastructure changes or spending" "Human architect approves environments" ;;
       esac
     fi
+    # Environment configuration gate (2026-11-27): for every caller that may run
+    # the script, a local or emulator selector must not be combined with real
+    # AWS profile, credential or endpoint settings in the same command.
+    if [ "$envlocal" -eq 1 ]; then check_local_isolation "scripts/$name"; fi
   done
 }
 
@@ -1899,8 +2156,8 @@ check_script_segment() { # uses W and W_SH (set_words)
 #                    <reports/releases|deployments/...> --from <absolute path>,
 #                  read-only `aws` (then checked by the subagent AWS policy),
 #                  and approved scripts/ (then checked by the operator and
-#                  environment policy in check_script_segment; APPROVED_ENVS is
-#                  empty, so every deployment script is blocked for now).
+#                  environment policy in check_script_segment: an explicit
+#                  --env local|emulator|course is required, 2026-11-27 gate).
 #                  No terraform (show can print state; fmt/validate/version are
 #                  authoring checks owned by infra-engineer), no python (use
 #                  `jq empty FILE` for JSON), no sbt, no validator.
@@ -2450,7 +2707,8 @@ tok_run MAIN_SEGS segments "$CMD"
 while IFS= read -r SEG; do
   lcx W_RAW "$SEG"
   set_words "$SEG"
-  [ "${#W[@]}" -gt 0 ] || continue
+  # Repair (finding 6): a segment with a shell invocation is never skipped.
+  [ "${#W[@]}" -gt 0 ] || [ "${#W_SH[@]}" -gt 0 ] || continue
   check_rm_segment
   check_git_segment "$IS_SUB"
   if [ "$IS_SUB" -eq 1 ]; then check_aws_readonly_segment; fi
