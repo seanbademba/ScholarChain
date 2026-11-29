@@ -1,0 +1,3 @@
+Phase 14 preparation implementation commit: d1ec69655d6c481ef33db44e00d5feb8ce6f2d09
+Baseline: 6045e5ee3453f04ffb260879c4b1bf9f27b166cb
+Ratified by the human architect 2026-11-29 (see ratification.md). Live AWS deployment is pending a separate human authorization.
