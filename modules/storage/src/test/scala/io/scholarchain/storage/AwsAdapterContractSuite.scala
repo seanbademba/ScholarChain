@@ -3,18 +3,25 @@ package io.scholarchain.storage
 import StorageFixtures.*
 import java.lang.reflect.{InvocationHandler, Method, Proxy}
 import scala.jdk.CollectionConverters.*
+import software.amazon.awssdk.core.ResponseInputStream
 import software.amazon.awssdk.core.document.Document
+import software.amazon.awssdk.http.AbortableInputStream
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient
 import software.amazon.awssdk.services.dynamodb.model.*
 import software.amazon.awssdk.services.neptunedata.NeptunedataClient
 import software.amazon.awssdk.services.neptunedata.model.*
 import software.amazon.awssdk.services.s3.S3Client
 import software.amazon.awssdk.services.s3.model.{
+  GetObjectRequest,
+  GetObjectResponse,
   HeadObjectRequest,
   HeadObjectResponse,
+  ListObjectsV2Request,
+  ListObjectsV2Response,
   PutObjectRequest,
   PutObjectResponse,
-  S3Exception as ObjectStoreException
+  S3Exception as ObjectStoreException,
+  S3Object
 }
 import software.amazon.awssdk.services.s3vectors.S3VectorsClient
 import software.amazon.awssdk.services.s3vectors.model.*
@@ -54,6 +61,65 @@ final class AwsAdapterContractSuite extends munit.FunSuite:
         .kind,
       FailureKind.Conflict
     )
+  }
+
+  test("S3 list-before-get treats only an exact listed key as present") {
+    def probe(listed: Vector[String], getStatus: Option[Int] = None) =
+      var calls = Vector.empty[String]
+      val client = stub(classOf[S3Client]) {
+        case ("listObjectsV2", request: ListObjectsV2Request) =>
+          calls :+= "list"
+          assertEquals(request.bucket(), "configured-fixture-bucket")
+          assertEquals(request.prefix(), textKey.value)
+          assertEquals(request.maxKeys().intValue(), 1)
+          ListObjectsV2Response
+            .builder()
+            .contents(listed.map(key => S3Object.builder().key(key).build())*)
+            .build()
+        case ("getObject", request: GetObjectRequest) =>
+          calls :+= "get"
+          assertEquals(request.key(), textKey.value)
+          getStatus.foreach(code => throw ObjectStoreException.builder().statusCode(code).build())
+          val response = GetObjectResponse
+            .builder()
+            .contentLength(body.length.toLong)
+            .metadata(Map("sha256" -> Storage.sha256(body)).asJava)
+            .build()
+          new ResponseInputStream(
+            response,
+            AbortableInputStream.create(new java.io.ByteArrayInputStream(body))
+          )
+      }
+      val result = new AwsObjectStore(client, "configured-fixture-bucket", listBeforeGet = true)
+        .get(textKey, 1024)
+      (result.map(_.map(_.toVector)), calls)
+
+    assertEquals(probe(Vector.empty), (Right(None), Vector("list")))
+    assertEquals(probe(Vector(textKey.value + ".tmp")), (Right(None), Vector("list")))
+    assertEquals(probe(Vector(textKey.value)), (Right(Some(body.toVector)), Vector("list", "get")))
+    val (denied, deniedCalls) = probe(Vector(textKey.value), Some(403))
+    assertEquals(deniedCalls, Vector("list", "get"))
+    assertEquals(denied.left.toOption.map(_.kind), Some(FailureKind.Rejected))
+    val (vanished, _) = probe(Vector(textKey.value), Some(404))
+    assertEquals(vanished.left.toOption.map(_.kind), Some(FailureKind.Missing))
+  }
+
+  test("S3 list-before-get reports a denied listing as an access failure, never as missing") {
+    val client = stub(classOf[S3Client]) { case ("listObjectsV2", _: ListObjectsV2Request) =>
+      throw ObjectStoreException.builder().statusCode(403).build()
+    }
+    val store = new AwsObjectStore(client, "configured-fixture-bucket", listBeforeGet = true)
+    assertEquals(store.get(textKey, 1024).left.toOption.map(_.kind), Some(FailureKind.Rejected))
+  }
+
+  test("S3 default get keeps 404 as missing and 403 as an access failure, without listing") {
+    def read(code: Int) =
+      val client = stub(classOf[S3Client]) { case ("getObject", _: GetObjectRequest) =>
+        throw ObjectStoreException.builder().statusCode(code).build()
+      }
+      new AwsObjectStore(client, "configured-fixture-bucket").get(textKey, 1024)
+    assertEquals(read(404), Right(None))
+    assertEquals(read(403).left.toOption.map(_.kind), Some(FailureKind.Rejected))
   }
 
   test("DynamoDB issues a conditional composite-key put and strongly consistent conflict read") {

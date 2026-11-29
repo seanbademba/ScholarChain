@@ -18,7 +18,7 @@ import io.scholarchain.storage.*
 import java.nio.charset.StandardCharsets.UTF_8
 import java.nio.file.{Files, Path}
 import java.security.MessageDigest
-import java.util.HexFormat
+import java.util.{HexFormat, Locale}
 import scala.jdk.CollectionConverters.*
 import scala.util.{Try, Using}
 import upickle.default.{ReadWriter, macroRW}
@@ -47,6 +47,11 @@ final case class LicensedAbstract(
     source: ObjectSource
 )
 
+/** Byte and row bounds for one input dataset read from local JSONL parts. Production uses
+  * [[SemanticCorpus.DefaultJsonlBounds]]; tests pass small limits to exercise the boundary.
+  */
+private[rag] final case class JsonlBounds(maxInputBytes: Long, maxRows: Int)
+
 /** Explicit completed JSONL parts from one Spark run. Supply its source snapshot with the run ID.
   */
 final case class SemanticParts(
@@ -60,11 +65,22 @@ final case class SemanticParts(
 
 object SemanticCorpus:
   private val maxPartsPerInput = 100
-  private val maxInputBytes = 32L * 1024 * 1024
-  private val maxRows = 100000
+
+  /** Per-dataset total over its JSONL parts (128 MiB). The approved enriched snapshot has one
+    * graph-edges part of 80,579,889 bytes.
+    */
+  private[rag] val MaxInputBytes: Long = 128L * 1024 * 1024
+
+  /** Per-dataset row count. The approved enriched snapshot has 103,481 graph edges. */
+  private[rag] val MaxRows: Int = 250000
+  private[rag] val DefaultJsonlBounds: JsonlBounds = JsonlBounds(MaxInputBytes, MaxRows)
+
+  /** Total abstract text, kept at its previous 32 MiB value; independent of the JSONL bound. */
+  private[rag] val MaxAbstractChars: Long = 32L * 1024 * 1024
   private val maxLineChars = 256 * 1024
   private val maxManifestBytes = 64 * 1024
-  private val maxDocuments = 10000
+  private[rag] val MaxDocuments: Int = 15000
+  private val maxDocuments = MaxDocuments
   private val maxSourceTextBytes = 256 * 1024
   private val maxAbstractRecords = 10000
   private val maxRelated = 8
@@ -86,8 +102,8 @@ object SemanticCorpus:
     then invalid("invalid semantic export provenance")
     else if abstracts.size > maxAbstractRecords || abstracts.iterator
         .map(a => a.text.length.toLong)
-        .sum > maxInputBytes
-    then invalid("abstract input exceeds the local bound")
+        .sum > MaxAbstractChars
+    then invalid(abstractBoundMessage)
     else
       for
         token <- RunId
@@ -300,7 +316,7 @@ object SemanticCorpus:
       }
       val base = (profiles ++ paperSummaries ++ topicInstitution ++ communityDocuments ++
         pathDocuments).take(maxDocuments + 1).toVector
-      if base.size > maxDocuments then invalid("semantic corpus exceeds 10,000 documents")
+      if base.size > maxDocuments then invalid(documentBoundMessage)
       else
         addAbstracts(base, abstracts, allowedLicenses, nodes).flatMap { result =>
           val ordered = result.sortBy(d => (d.index.indexName, d.documentId))
@@ -334,8 +350,7 @@ object SemanticCorpus:
             else invalid("abstract license was not approved")
           chunks <- chunk(item.text)
           result <-
-            if current.size + chunks.size > maxDocuments then
-              invalid("semantic corpus exceeds 10,000 documents")
+            if current.size + chunks.size > maxDocuments then invalid(documentBoundMessage)
             else
               Right(current ++ chunks.zipWithIndex.map { (text, index) =>
                 document(
@@ -564,15 +579,41 @@ object SemanticCorpus:
       }
     }
 
+  private def grouped(n: Long): String = String.format(Locale.ROOT, "%,d", Long.box(n))
+
+  private[rag] def byteBoundMessage(bounds: JsonlBounds): String =
+    s"JSONL parts exceed the local byte bound of ${grouped(bounds.maxInputBytes)} bytes"
+
+  private[rag] def rowBoundMessage(bounds: JsonlBounds): String =
+    s"JSONL row bound of ${grouped(bounds.maxRows.toLong)} rows exceeded"
+
+  private[rag] val lineBoundMessage: String =
+    s"JSONL line exceeds ${grouped(maxLineChars.toLong)} characters"
+
+  private[rag] val documentBoundMessage: String =
+    s"semantic corpus exceeds ${grouped(MaxDocuments.toLong)} documents"
+
+  private[rag] val abstractBoundMessage: String =
+    s"abstract input exceeds the local bound of ${grouped(maxAbstractRecords.toLong)} records " +
+      s"or ${grouped(MaxAbstractChars)} characters"
+
+  /** Reads raw lines under explicit bounds, so module tests can exercise the JSONL bounds. */
+  private[rag] def readLines(
+      files: Vector[Path],
+      bounds: JsonlBounds
+  ): StorageResult[Vector[String]] =
+    readParts(files, (_, line) => Right(line), bounds)
+
   private def readParts[A](
       files: Vector[Path],
-      parse: (Path, String) => StorageResult[A]
+      parse: (Path, String) => StorageResult[A],
+      bounds: JsonlBounds = DefaultJsonlBounds
   ): StorageResult[Vector[A]] =
     Try(files.map(Files.size(_))).toEither.left
       .map(_ => StorageFailure(FailureKind.Missing, "semantic-corpus", "cannot read JSONL parts"))
       .flatMap { sizes =>
-        if sizes.exists(_ > maxInputBytes) || sizes.sum > maxInputBytes then
-          invalid("JSONL parts exceed the local byte bound")
+        if sizes.exists(_ > bounds.maxInputBytes) || sizes.sum > bounds.maxInputBytes then
+          invalid(byteBoundMessage(bounds))
         else
           files.sortBy(_.toString).foldLeft[StorageResult[Vector[A]]](Right(Vector.empty)) {
             (previous, file) =>
@@ -583,8 +624,8 @@ object SemanticCorpus:
                   while state.isRight && lines.hasNext do
                     val line = lines.next()
                     state = state.flatMap { result =>
-                      if result.size >= maxRows || line.length > maxLineChars then
-                        invalid("JSONL row bound exceeded")
+                      if result.size >= bounds.maxRows then invalid(rowBoundMessage(bounds))
+                      else if line.length > maxLineChars then invalid(lineBoundMessage)
                       else parse(file, line).map(result :+ _)
                     }
                   state

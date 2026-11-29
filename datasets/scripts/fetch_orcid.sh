@@ -30,11 +30,11 @@ if [[ $FORCE == 1 ]]; then rm -rf "$CACHE/orcid"; mkdir -p "$CACHE/orcid"; fi
 
 { jq -r '.orcid // empty' "$OA" | sed 's#https://orcid.org/##';
   jq -r '.author[]? | .ORCID // empty' "$CR" | sed 's#https\?://orcid.org/##'; } \
-  | grep -E '^[0-9]{4}-[0-9]{4}-[0-9]{4}-[0-9]{3}[0-9X]$' | awk '!s[$0]++' | head -n "$MAX_IDS" > "$CACHE/orcid-ids.txt"
-LC_ALL=C sort "$CACHE/orcid-ids.txt" > "$SAMPLES/orcid/orcid-ids.txt"
-log "ORCID iDs selected: $(wc -l < "$CACHE/orcid-ids.txt" | tr -d ' ')"
+  | grep -E '^[0-9]{4}-[0-9]{4}-[0-9]{4}-[0-9]{3}[0-9X]$' | awk -v n="$MAX_IDS" '!s[$0]++ && c < n {print; c++}' > "$WORK/orcid-ids.txt"
+LC_ALL=C sort "$WORK/orcid-ids.txt" > "$SAMPLES/orcid/orcid-ids.txt"
+log "ORCID iDs selected: $(wc -l < "$WORK/orcid-ids.txt" | tr -d ' ')"
 
-: > "$SAMPLES/orcid/fetch-log.tsv"; : > "$CACHE/orcid-records.jsonl.new"
+: > "$SAMPLES/orcid/fetch-log.tsv"; : > "$WORK/orcid-records.jsonl.new"
 while read -r oid; do
   f="$CACHE/orcid/$oid.json"
   if [[ -s "$f" ]]; then st=200; elif [[ -e "$f.err" ]]; then st=$(cat "$f.err"); else
@@ -61,8 +61,8 @@ while read -r oid; do
         title: .["work-summary"][0].title.title.value,
         year: .["work-summary"][0]."publication-date".year.value,
         external_ids: [."external-ids"."external-id"[]? | {type: ."external-id-type", value: ."external-id-value"}]}]
-    }' "$f" >> "$CACHE/orcid-records.jsonl.new"
+    }' "$f" >> "$WORK/orcid-records.jsonl.new"
   fi
-done < "$CACHE/orcid-ids.txt"
-mv "$CACHE/orcid-records.jsonl.new" "$CACHE/orcid-records.jsonl"
-log "orcid records (cache only, not committed): $(wc -l < "$CACHE/orcid-records.jsonl" | tr -d ' ')"
+done < "$WORK/orcid-ids.txt"
+mv "$WORK/orcid-records.jsonl.new" "$WORK/orcid-records.jsonl"
+log "orcid records (cache only, not committed): $(wc -l < "$WORK/orcid-records.jsonl" | tr -d ' ')"

@@ -1,0 +1,21 @@
+{
+ "prefix_sha256": "205be240cdfbb486f52632640e9dbf8396e65ed58b9783808955a856e6594339",
+ "universe_records": 129723,
+ "tier0": 273,
+ "tier1": 1127,
+ "tier2": 2,
+ "records": 1402,
+ "max_team": 72,
+ "max_team_key": "conf/wacv/KieferKPZPABDRQAHZXZTSSZZZAJLZLRVGMHXE23",
+ "seeds": [
+  "Maarten de Rijke",
+  "Jimmy Lin",
+  "Guido Zuccon",
+  "Yiqun Liu 0001",
+  "Min Zhang 0006",
+  "Hamed Zamani",
+  "Xiangnan He 0001"
+ ],
+ "distinct_authors": 3625,
+ "distinct_authors_before_tier2": 3520
+}

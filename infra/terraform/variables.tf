@@ -151,6 +151,26 @@ variable "loader_operator_arn" {
   }
 }
 
+variable "loader_deadline_ms" {
+  type        = number
+  default     = 2700000
+  description = "Overall deadline of one snapshot-loader run (LOAD_DEADLINE_MS). The operator script waits at most this plus 15 minutes. Raise it (for example to 5400000) only from a measured corpus and the account's applied Titan V2 quotas, recorded in the plan review."
+  validation {
+    condition     = var.loader_deadline_ms == floor(var.loader_deadline_ms) && var.loader_deadline_ms >= 60000 && var.loader_deadline_ms <= 7200000
+    error_message = "The loader deadline must be a whole number of milliseconds from 60000 to 7200000."
+  }
+}
+
+variable "loader_max_vectors" {
+  type        = number
+  default     = 10000
+  description = "Snapshot-loader document and vector cap per run (LOAD_MAX_VECTORS); Titan V2 calls default to this plus 10% inside the loader. Values above 10000 need a loader build that accepts them."
+  validation {
+    condition     = var.loader_max_vectors == floor(var.loader_max_vectors) && var.loader_max_vectors >= 1 && var.loader_max_vectors <= 15000
+    error_message = "The loader vector cap must be a whole number from 1 to 15000."
+  }
+}
+
 variable "emr" {
   type = object({
     revision     = string

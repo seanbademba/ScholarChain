@@ -92,7 +92,7 @@ final class EmbeddingBatchQueue(
       documents: Vector[SemanticDocument]
   ): StorageResult[EmbeddingStageReport] =
     if !IdKinds.Run.isValid(runId) || documents.isEmpty || documents.size > maxEntries then
-      Storage.invalid("embedding-stage", "expected a valid run and 1–10,000 documents")
+      Storage.invalid("embedding-stage", s"expected a valid run and 1–$maxEntriesText documents")
     else
       val ledger = new LoadLedger(registry, runId)
       ledger.audited("embedding-stage", runId) {
@@ -447,7 +447,12 @@ final class EmbeddingBatchQueue(
     s"${vectors.bucketName}/${index.indexName}/embedding-batch"
 
 object EmbeddingBatchQueue:
-  private val maxEntries = 10000
+  /** Per-run document cap (staging and manifest replay). Each manifest entry is the metadata object
+    * bounded to 2 KiB by `VectorMetadata.validate`, so 15,000 entries stay below the unchanged 32
+    * MiB manifest bound (about 29.3 MiB worst case).
+    */
+  private[storage] val maxEntries = 15000
+  private val maxEntriesText = "%,d".formatLocal(java.util.Locale.ROOT, maxEntries)
   private val maxManifestBytes = 32 * 1024 * 1024
   private val maxVectorBytes = 128 * 1024
   private val maxProviderInputBytes = 64 * 1024 * 1024

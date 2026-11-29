@@ -132,6 +132,101 @@ final class SemanticSuite extends munit.FunSuite:
     }
   }
 
+  test("accept exactly 15,000 rendered graph documents and refuse 15,001") {
+    val base = withParts(parts => success(SemanticCorpus.render(parts)).size)
+    withParts(
+      parts => assertEquals(success(SemanticCorpus.render(parts)).size, 15000),
+      extraTopics = 15000 - base
+    )
+    withParts(
+      parts =>
+        assertEquals(
+          SemanticCorpus.render(parts).swap.toOption.map(_.detail),
+          Some("semantic corpus exceeds 15,000 documents")
+        ),
+      extraTopics = 15001 - base
+    )
+  }
+
+  test("count licensed abstract chunks against the 15,000 document bound") {
+    val base = withParts(parts => success(SemanticCorpus.render(parts)).size)
+    def licensed(text: String) =
+      LicensedAbstract(workId, text, "CC-BY-4.0", ObjectSource("fixture-abstracts", snapshot, "a"))
+    withParts(
+      { parts =>
+        val oneChunk = Vector(licensed("Permitted text"))
+        val twoChunks = Vector(licensed("a" * 2049))
+        assertEquals(success(SemanticCorpus.chunk("a" * 2049)).size, 2)
+        assertEquals(
+          success(SemanticCorpus.render(parts, oneChunk, Set("CC-BY-4.0"))).size,
+          15000
+        )
+        assertEquals(
+          SemanticCorpus.render(parts, twoChunks, Set("CC-BY-4.0")).swap.toOption.map(_.detail),
+          Some("semantic corpus exceeds 15,000 documents")
+        )
+      },
+      extraTopics = 15000 - base - 1
+    )
+  }
+
+  test("JSONL bounds are 128 MiB and 250,000 rows, and messages derive from the constants") {
+    assertEquals(SemanticCorpus.MaxInputBytes, 134217728L)
+    assertEquals(SemanticCorpus.MaxRows, 250000)
+    assertEquals(SemanticCorpus.MaxDocuments, 15000)
+    assertEquals(SemanticCorpus.MaxAbstractChars, 32L * 1024 * 1024)
+    assertEquals(
+      SemanticCorpus.byteBoundMessage(SemanticCorpus.DefaultJsonlBounds),
+      "JSONL parts exceed the local byte bound of 134,217,728 bytes"
+    )
+    assertEquals(
+      SemanticCorpus.rowBoundMessage(SemanticCorpus.DefaultJsonlBounds),
+      "JSONL row bound of 250,000 rows exceeded"
+    )
+    assertEquals(SemanticCorpus.documentBoundMessage, "semantic corpus exceeds 15,000 documents")
+    assertEquals(
+      SemanticCorpus.byteBoundMessage(JsonlBounds(7L, 1)),
+      "JSONL parts exceed the local byte bound of 7 bytes"
+    )
+  }
+
+  test("JSONL byte bound accepts exactly the limit and refuses limit+1, per part and in total") {
+    withTempLines { write =>
+      val a = write("a.jsonl", "aaa\nbb\n") // 7 bytes
+      val b = write("b.jsonl", "c\n") // 2 bytes
+      val exact = JsonlBounds(7L, 10)
+      assertEquals(SemanticCorpus.readLines(Vector(a), exact), Right(Vector("aaa", "bb")))
+      val tooSmall = JsonlBounds(6L, 10)
+      assertEquals(
+        SemanticCorpus.readLines(Vector(a), tooSmall).swap.toOption.map(_.detail),
+        Some(SemanticCorpus.byteBoundMessage(tooSmall))
+      )
+      assertEquals(
+        SemanticCorpus.readLines(Vector(a, b), JsonlBounds(9L, 10)).map(_.size),
+        Right(3)
+      )
+      val total = JsonlBounds(8L, 10)
+      assertEquals(
+        SemanticCorpus.readLines(Vector(a, b), total).swap.toOption.map(_.detail),
+        Some(SemanticCorpus.byteBoundMessage(total))
+      )
+    }
+  }
+
+  test("JSONL row bound accepts exactly the limit and refuses limit+1 across parts") {
+    withTempLines { write =>
+      val a = write("a.jsonl", "1\n2\n")
+      val b = write("b.jsonl", "3\n")
+      val exact = JsonlBounds(1024L, 3)
+      assertEquals(SemanticCorpus.readLines(Vector(a, b), exact), Right(Vector("1", "2", "3")))
+      val one = JsonlBounds(1024L, 2)
+      assertEquals(
+        SemanticCorpus.readLines(Vector(a, b), one).swap.toOption.map(_.detail),
+        Some(SemanticCorpus.rowBoundMessage(one))
+      )
+    }
+  }
+
   test("Titan adapter sends configured request, reports tokens, and rejects malformed responses") {
     val config = TitanEmbeddingConfig("example.titan-embed-v2:fixture", "reviewed-revision", 256)
     val goodBody = ujson.Obj(
@@ -258,7 +353,11 @@ private object SemanticFixtures:
     case "Venue" => s"venue:fixture:sourced-$i"
     case _ => throw new IllegalArgumentException("unknown fixture kind")
 
-  def withParts[A](f: SemanticParts => A, extraRelated: Boolean = false): A =
+  def withParts[A](
+      f: SemanticParts => A,
+      extraRelated: Boolean = false,
+      extraTopics: Int = 0
+  ): A =
     val dir = Files.createTempDirectory("scholarchain-rag-fixture-")
     val token = RunId.pathToken(run).toOption.get
     def completedDirectory(relative: String): Path =
@@ -330,7 +429,9 @@ private object SemanticFixtures:
         (Vector(
           node(researcherB, NodeClass.Researcher, "Bo Graph"),
           node(institution, NodeClass.Institution, "Fixture University")
-        ) ++ extraNodes).map(Codec.write(_))
+        ) ++ extraNodes ++ (1 to extraTopics).map(i =>
+          node(f"topic:fixture:bulk-$i%05d", NodeClass.Topic, s"Bulk topic $i")
+        )).map(Codec.write(_))
       )
       val edges = part(
         graphEdges,
@@ -391,6 +492,17 @@ private object SemanticFixtures:
           Vector(paths)
         )
       )
+    finally
+      Using.resource(Files.walk(dir)) { paths =>
+        paths.iterator().asScala.toVector.sortBy(-_.getNameCount).foreach { path =>
+          val _ = Files.deleteIfExists(path)
+        }
+      }
+
+  /** Small synthetic JSONL parts for bound tests; `write` returns the created file. */
+  def withTempLines[A](f: ((String, String) => Path) => A): A =
+    val dir = Files.createTempDirectory("scholarchain-rag-bounds-")
+    try f((name, content) => Files.writeString(dir.resolve(name), content, UTF_8))
     finally
       Using.resource(Files.walk(dir)) { paths =>
         paths.iterator().asScala.toVector.sortBy(-_.getNameCount).foreach { path =>

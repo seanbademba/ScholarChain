@@ -165,3 +165,18 @@ final class EmbeddingBatchSuite extends munit.FunSuite:
     assertEquals(provider.batches.size, 1)
     assertEquals(h.vectors.records.valuesIterator.next().metadata.source, source.dataset)
   }
+
+  test("staging and manifest replay accept exactly 15,000 documents and refuse 15,001") {
+    assertEquals(EmbeddingBatchQueue.maxEntries, 15000)
+    val h = new Harness
+    // Identical documents keep the boundary check cheap: the cap counts input before dedup.
+    val refused = h.queue.stageWithReport(runId, model, Vector.fill(15001)(document))
+    assertEquals(refused.swap.toOption.get.kind, FailureKind.Invalid)
+    assert(refused.swap.toOption.get.detail.contains("1–15,000 documents"))
+    assertEquals(h.objects.records.size, 0)
+    val stage = success(h.queue.stageWithReport(runId, model, Vector.fill(15000)(document)))
+    val report = success(h.queue.run(stage.manifestKey, new FixtureEmbedder(model)))
+    assertEquals(report.entries, 1)
+    assertEquals(report.duplicates, 14999)
+    assertEquals(report.uploaded, 1)
+  }

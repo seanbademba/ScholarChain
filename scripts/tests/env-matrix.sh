@@ -21,6 +21,10 @@ for tool in aws terraform docker curl sbt; do
   cat >"$stubs/$tool" <<'EOF'
 #!/usr/bin/env bash
 name=${0##*/}
+# A case may route stub calls to a fixture handler written by this matrix (no network).
+if [[ -n ${STUB_HANDLER-} ]]; then
+  exec bash "$STUB_HANDLER" "$name" "$@"
+fi
 if [[ $name == aws && -n ${STUB_AWS_ACCOUNT-} && " $* " == *" get-caller-identity "* ]]; then
   printf '%s\n' "$STUB_AWS_ACCOUNT"
   exit 0
@@ -34,6 +38,14 @@ exit 97
 EOF
   chmod 700 "$stubs/$tool"
 done
+# sleep: real unless a case sets STUB_SLEEP_SKIP, so the load-stage polling cases run instantly.
+real_sleep=$(command -v sleep)
+cat >"$stubs/sleep" <<EOF
+#!/usr/bin/env bash
+[[ -z \${STUB_SLEEP_SKIP-} ]] || exit 0
+exec "$real_sleep" "\$@"
+EOF
+chmod 700 "$stubs/sleep"
 base_path="$stubs:$PATH"
 
 passed=0 failed=0
@@ -167,6 +179,36 @@ run_case "rollback quiesce forbids target" 64 option-not-applicable rollback.sh 
 run_case "pipeline bad nonce" 64 nonce run-bounded-pipeline.sh --env local --nonce Bad_Nonce --created-at 2026-11-27T00:00:00Z
 run_case "pipeline course without approval" 66 run-not-approved run-bounded-pipeline.sh --env course --nonce n1 --created-at 2026-11-27T00:00:00Z
 run_case "pipeline local refuses approval flag" 64 option-not-applicable run-bounded-pipeline.sh --env local --nonce n1 --created-at 2026-11-27T00:00:00Z --approved-run
+# Snapshot load stage (Phase 14): argument and record refusals reach no stub.
+load_rec=reports/deployments/course/pipeline-m-fixture-20261127T000000Z-000000000000.json
+load_args=(--nonce l1 --created-at 2026-11-28T00:00:00Z)
+run_case "load local refused" 64 stage-unsupported run-bounded-pipeline.sh --env local --stage load "${load_args[@]}"
+run_case "pipeline unknown stage" 64 stage run-bounded-pipeline.sh --env course --stage unload "${load_args[@]}"
+run_case "load without approval" 66 run-not-approved run-bounded-pipeline.sh --env course --stage load "${load_args[@]}" --pipeline-record "$load_rec" --max-run-cost-usd 1
+run_case "load without cost bound" 64 option-required run-bounded-pipeline.sh --env course --stage load "${load_args[@]}" --pipeline-record "$load_rec" --approved-run
+run_case "load without pipeline record" 64 option-required run-bounded-pipeline.sh --env course --stage load "${load_args[@]}" --approved-run --max-run-cost-usd 1
+run_case "load pipeline record traversal" 64 pipeline-record run-bounded-pipeline.sh --env course --stage load "${load_args[@]}" --approved-run --max-run-cost-usd 1 --pipeline-record reports/deployments/course/../../../x/pipeline-a-20261127T000000Z-000000000000.json
+run_case "load pipeline record outside the repository" 64 pipeline-record run-bounded-pipeline.sh --env course --stage load "${load_args[@]}" --approved-run --max-run-cost-usd 1 --pipeline-record /tmp/pipeline-a-20261127T000000Z-000000000000.json
+run_case "load pipeline record of another kind" 64 pipeline-record run-bounded-pipeline.sh --env course --stage load "${load_args[@]}" --approved-run --max-run-cost-usd 1 --pipeline-record reports/deployments/course/load-a-20261127T000000Z-000000000000.json
+run_case "load bad load-steps" 64 load-steps run-bounded-pipeline.sh --env course --stage load "${load_args[@]}" --approved-run --max-run-cost-usd 1 --pipeline-record "$load_rec" --load-steps graph,graph
+run_case "load refuses --out" 64 option-not-applicable run-bounded-pipeline.sh --env course --stage load "${load_args[@]}" --out /tmp/x
+run_case "pipeline stage refuses --pipeline-record" 64 option-not-applicable run-bounded-pipeline.sh --env course "${load_args[@]}" --pipeline-record "$load_rec"
+run_case "pipeline stage refuses --load-steps" 64 option-not-applicable run-bounded-pipeline.sh --env course "${load_args[@]}" --load-steps graph
+run_case "load absent pipeline record" 67 pipeline-record-missing run-bounded-pipeline.sh --env course --stage load "${load_args[@]}" --approved-run --max-run-cost-usd 1 --pipeline-record "$load_rec"
+# Enrichment inputs (Phase 14, Option A): local takes them as optional files under the DBLP
+# bounds; course and load read only the staged keys, so the file options are refused there.
+head -c 10000001 /dev/zero >"$work/oversized.jsonl"
+printf '{}\n' >"$work/with space.jsonl"
+printf '' >"$work/empty.jsonl"
+local_args=(--env local --nonce n1 --created-at 2026-11-27T00:00:00Z)
+run_case "pipeline local enrichment input missing" 64 input-missing run-bounded-pipeline.sh "${local_args[@]}" --out "$work/out-missing" --crossref "$work/absent.jsonl"
+run_case "pipeline local enrichment input oversized" 67 input-bound run-bounded-pipeline.sh "${local_args[@]}" --out "$work/out-big" --openalex-works "$work/oversized.jsonl"
+run_case "pipeline local enrichment input empty" 67 input-bound run-bounded-pipeline.sh "${local_args[@]}" --out "$work/out-empty" --orcid-ids "$work/empty.jsonl"
+run_case "pipeline local enrichment path with whitespace" 64 path-characters run-bounded-pipeline.sh "${local_args[@]}" --out "$work/out-space" --openalex-authors "$work/with space.jsonl"
+[[ ! -e $work/out-missing && ! -e $work/out-big && ! -e $work/out-space ]] &&
+  ok "pipeline local input refusals create no output directory" || not_ok "pipeline local input refusals create no output directory" "an --out directory exists"
+run_case "pipeline course refuses enrichment file options" 64 option-not-applicable run-bounded-pipeline.sh --env course "${load_args[@]}" --crossref datasets/samples/crossref/works.jsonl
+run_case "load refuses enrichment file options" 64 option-not-applicable run-bounded-pipeline.sh --env course --stage load "${load_args[@]}" --orcid-ids datasets/samples/orcid/orcid-ids.txt
 run_case "experiment manifest traversal" 64 manifest-path run-experiment.sh --env local --manifest ../x.json --approved-sha256 0000000000000000000000000000000000000000000000000000000000000000
 run_case "experiment local refuses endpoint" 64 option-not-applicable run-experiment.sh --env local --endpoint-url http://127.0.0.1:4566 --manifest experiments/manifests/x.json --approved-sha256 00
 run_case "experiment missing manifest" 64 manifest-missing run-experiment.sh --env local --manifest experiments/manifests/absent-x.json --approved-sha256 0000000000000000000000000000000000000000000000000000000000000000
@@ -275,6 +317,488 @@ budget nospend 'del(.Budget.CalculatedSpend)'
 lib_case "spend gate refuses missing actual spend" 67 "$gate_snippet" SCHOLARCHAIN_BUDGET_NAME=b STUB_AWS_BUDGET="$work/budget-nospend.json"
 budget over '.Budget.CalculatedSpend.ActualSpend.Amount = "23.00"'
 lib_case "spend gate refuses spend plus bound above the limit" 67 "$gate_snippet" SCHOLARCHAIN_BUDGET_NAME=b STUB_AWS_BUDGET="$work/budget-over.json"
+# Course pipeline provenance after SUCCEEDED (Phase 13 review, open LOW): a missing, partial or
+# unreadable run-manifest listing must still leave a manifests-missing record (exit 70). Runs in a
+# committed scratch copy of scripts/ (clean tree, records land in the scratch copy, never in this
+# repository); every terraform and aws call is answered by a fixture handler, and any call the
+# handler does not know is logged and exits 97, which fails the case.
+cat >"$work/course-handler.sh" <<'EOF'
+name=$1
+shift
+args=" $* "
+run_a=v1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+run_b=v1-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+run_c=v1-cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
+unknown() {
+  printf '%s %s\n' "$name" "$*" >>"$STUB_LOG"
+  exit 97
+}
+listing() { # $1 prefix
+  local kind run
+  case $1 in
+    */hadoop/) kind=hadoop run=$run_a ;;
+    */entity/) kind=entity run=$run_b ;;
+    */graph/) kind=graph run=$run_c ;;
+    *) unknown "list $1" ;;
+  esac
+  case $STUB_LIST:$kind in
+    fail:* | hadoop-fail:hadoop)
+      printf 'An error occurred (AccessDenied) when calling the ListObjectsV2 operation\n' >&2
+      exit 254
+      ;;
+    # 124 is what timeout(1) returns, so sc_bounded takes its own timeout path (FAILED reason=timeout).
+    hadoop-timeout:hadoop) exit 124 ;;
+    garbage:*) printf 'not json\n' ;;
+    all:* | partial:hadoop | partial:entity | hadoop-*:entity | hadoop-*:graph)
+      printf '{"Contents":[{"Key":"%srun-manifests/%s/run=%s/_SUCCESS"}]}\n' "$1" "$kind" "$run"
+      ;;
+    *) printf '{"KeyCount":0}\n' ;;
+  esac
+}
+prefix=""
+prev=""
+for word in "$@"; do
+  [[ $prev != --prefix ]] || prefix=$word
+  prev=$word
+done
+case $name:$args in
+  terraform:*" output -json account_id "*) printf '"111122223333"\n' ;;
+  terraform:*" output -json environment "*) printf '"course"\n' ;;
+  terraform:*" output -json emr_revision "*) printf '"%s"\n' "$STUB_REV" ;;
+  terraform:*" output -json pipeline_arn "*) printf '"arn:aws:states:us-east-1:111122223333:stateMachine:matrix"\n' ;;
+  terraform:*" output -json emr_cluster_id "*) printf '"j-MATRIX"\n' ;;
+  terraform:*" output -json data_bucket "*) printf '"scholarchain-course-111122223333-data"\n' ;;
+  aws:*" sts get-caller-identity "*) printf '111122223333\n' ;;
+  aws:*" emr describe-cluster "*) printf 'WAITING\n' ;;
+  aws:*" stepfunctions list-executions "*) printf '{"executions":[]}\n' ;;
+  aws:*" s3api head-object "*)
+    case ${STUB_HEAD-}:$args in
+      crossref-missing:*" --key raw/bounded/crossref-works.jsonl "*)
+        printf 'An error occurred (404) when calling the HeadObject operation: Not Found\n' >&2
+        exit 254
+        ;;
+      orcid-oversized:*" --key raw/bounded/orcid-ids.txt "*) printf '{"ContentLength":10000001,"ETag":"\\"etag\\""}\n' ;;
+      *) printf '{"ContentLength":1234,"ETag":"\\"etag\\""}\n' ;;
+    esac
+    ;;
+  aws:*" budgets describe-budget "*) cat -- "$STUB_AWS_BUDGET" ;;
+  aws:*" stepfunctions start-execution "*) printf 'arn:aws:states:us-east-1:111122223333:execution:matrix:x\n' ;;
+  aws:*" stepfunctions describe-execution "*) printf 'SUCCEEDED\n' ;;
+  aws:*" s3api list-objects-v2 "*) listing "$prefix" ;;
+  *) unknown "$@" ;;
+esac
+EOF
+course_root="$work/course"
+mkdir -- "$course_root"
+cp -R "$SC_ROOT/scripts" "$course_root/scripts"
+# Versioned sample sets (--sample-set, required for course pipeline runs). The committed scratch
+# root also holds a datasets/ tree: the five inputs of the real enriched-2026-11-29 set with their
+# committed datasets/checksums.sha256 lines, and small fixture sets for the refusals.
+set_root=$course_root
+real_set=enriched-2026-11-29
+set_rels="dblp/dblp-sample.xml crossref/works.jsonl openalex/works.jsonl openalex/authors.jsonl orcid/orcid-ids.txt"
+mkdir -p -- "$set_root/datasets/samples/sets"
+: >"$set_root/datasets/checksums.sha256"
+for rel in $set_rels; do
+  mkdir -p -- "$set_root/datasets/samples/sets/$real_set/${rel%/*}"
+  cat -- "$SC_ROOT/datasets/samples/sets/$real_set/$rel" >"$set_root/datasets/samples/sets/$real_set/$rel"
+  grep -E "^[a-f0-9]{64}  samples/sets/$real_set/$rel\$" "$SC_ROOT/datasets/checksums.sha256" >>"$set_root/datasets/checksums.sha256"
+done
+make_set() { # NAME [REL_TO_SKIP]: five small inputs and their checksum lines
+  local rel dir="$set_root/datasets/samples/sets/$1"
+  for rel in $set_rels; do
+    [[ $rel != "${2-}" ]] || continue
+    mkdir -p -- "$dir/${rel%/*}"
+    printf '%s %s\n' "$1" "$rel" >"$dir/$rel"
+    (cd -- "$set_root/datasets" && shasum -a 256 "samples/sets/$1/$rel") >>"$set_root/datasets/checksums.sha256"
+  done
+}
+make_set matrix-incomplete orcid/orcid-ids.txt
+make_set matrix-tampered
+printf 'changed after checksumming\n' >>"$set_root/datasets/samples/sets/matrix-tampered/crossref/works.jsonl"
+ln -s "$real_set" "$set_root/datasets/samples/sets/matrix-link"
+git -C "$course_root" init -q
+git -C "$course_root" add -A
+git -C "$course_root" -c user.name=matrix -c user.email=matrix@example.invalid -c commit.gpgsign=false \
+  -c core.hooksPath=/dev/null commit -q -m fixture
+course_rev=$(git -C "$course_root" rev-parse HEAD)
+set_rev=$course_rev
+# The committed sums and sizes of the real set in PipelineTool flag order, and the snapshot label
+# derived from them (sha256 over "<flag> <sha256>" lines; prefixed course-bounded- or local-bounded-).
+real_sums=$(for rel in $set_rels; do grep -E "  samples/sets/$real_set/$rel\$" "$set_root/datasets/checksums.sha256" | cut -c1-64; done | jq -Rsc 'split("\n") | map(select(. != ""))')
+real_sizes=$(for rel in $set_rels; do wc -c <"$set_root/datasets/samples/sets/$real_set/$rel" | tr -d ' '; done | jq -sc '.')
+real_label=$(jq -nr --argjson s "$real_sums" '["dblp", "crossref", "openalex-works", "openalex-authors", "orcid-ids"] | to_entries[] | .value + " " + $s[.key]' | shasum -a 256 | cut -c1-16)
+# sbt is answered by this handler, which logs its arguments; aws head-object is answered from the
+# set files (or a fault mode); every other aws and terraform call goes to the course handler.
+cat >"$work/set-handler.sh" <<'EOF'
+name=$1
+shift
+args=" $* "
+hex() { printf '%064d' 0 | tr 0 "$1"; }
+if [[ $name == sbt ]]; then
+  printf '%s\n' "$*" >>"$STUB_SBT_ARGS"
+  case $args in
+    *" hadoop/Test/runMain "*) printf 'run run:v1:%s complete; output x\n' "$(hex a)" ;;
+    *" entityResolution/runMain "*) printf 'run run:v1:%s complete; 1 decisions\n' "$(hex b)" ;;
+    *" sparkAnalytics/Test/runMain "*) printf '  "runId" : "run:v1:%s",\n' "$(hex c)" ;;
+    *) printf '%s %s\n' "$name" "$*" >>"$STUB_LOG"; exit 97 ;;
+  esac
+  exit 0
+fi
+if [[ $name == aws && $args == *" s3api head-object "* ]]; then
+  [[ $args == *" --checksum-mode ENABLED "* ]] || { printf '%s %s\n' "$name" "$*" >>"$STUB_LOG"; exit 97; }
+  case $args in
+    *" --key raw/bounded/dblp.xml "*) rel=dblp/dblp-sample.xml ;;
+    *" --key raw/bounded/crossref-works.jsonl "*) rel=crossref/works.jsonl ;;
+    *" --key raw/bounded/openalex-works.jsonl "*) rel=openalex/works.jsonl ;;
+    *" --key raw/bounded/openalex-authors.jsonl "*) rel=openalex/authors.jsonl ;;
+    *" --key raw/bounded/orcid-ids.txt "*) rel=orcid/orcid-ids.txt ;;
+    *) printf '%s %s\n' "$name" "$*" >>"$STUB_LOG"; exit 97 ;;
+  esac
+  if [[ ${STUB_HEAD-}:$rel == crossref-missing:crossref/works.jsonl ]]; then
+    printf 'An error occurred (404) when calling the HeadObject operation: Not Found\n' >&2
+    exit 254
+  fi
+  file="$STUB_SET_DIR/$rel"
+  bytes=$(wc -c <"$file" | tr -d ' ')
+  [[ ${STUB_HEAD-}:$rel != orcid-oversized:orcid/orcid-ids.txt ]] || bytes=10000001
+  # The S3 form of a SHA-256 checksum: base64 of the 32 digest bytes.
+  b64=$(printf "$(shasum -a 256 "$file" | cut -c1-64 | sed 's/../\\x&/g')" | base64)
+  [[ ${STUB_HEAD-}:$rel != sha-mismatch:crossref/works.jsonl ]] || b64="AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+  jq -cn --argjson b "$bytes" --arg c "$b64" --arg m "${STUB_HEAD-}" '{ContentLength: $b, ETag: "\"etag\"", VersionId: "v-1"} +
+    (if $m == "no-checksum" then {} else {ChecksumSHA256: $c, ChecksumType: "FULL_OBJECT"} end)'
+  exit 0
+fi
+exec bash "$STUB_COURSE_HANDLER" "$name" "$@"
+EOF
+set_env() { # [HEAD_MODE [LIST_MODE]]: handler environment for course and local set cases
+  CASE_ENV=(STUB_HANDLER="$work/set-handler.sh" STUB_COURSE_HANDLER="$work/course-handler.sh" STUB_LIST="${2:-all}"
+    STUB_REV="$set_rev" STUB_SET_DIR="$set_root/datasets/samples/sets/$real_set" STUB_HEAD="${1-}"
+    STUB_SBT_ARGS="$work/set-sbt-args" STUB_AWS_BUDGET="$work/budget-ok.json" SCHOLARCHAIN_BUDGET_NAME=b
+    JAVA_HOME="$work/jdk-17.0.13")
+}
+set_record() { # ENV NONCE: the single record of a set case, or nothing
+  find "$set_root/reports/deployments/$1" -name "pipeline-$2-*.json" -type f 2>/dev/null || true
+}
+# pipeline_case NAME LIST_MODE EXIT RESULT HADOOP ENTITY SPARK UNREADABLE
+#   run IDs as a, b, c or null; UNREADABLE is the expected unreadableListings JSON array
+pipeline_case() {
+  local name=$1 mode=$2 want=$3 result=$4 unreadable=$8 nonce="m-$2" records rec marker
+  local -a ids=()
+  for id in "$5" "$6" "$7"; do
+    case $id in
+      null) ids+=(null) ;;
+      *) ids+=("\"v1-$(printf "%064d" 0 | tr 0 "$id")\"") ;;
+    esac
+  done
+  set_env "" "$mode"
+  CASE_ROOT=$course_root
+  run_case "$name (exit $want)" "$want" "" run-bounded-pipeline.sh --env course --nonce "$nonce" \
+    --created-at 2026-11-27T00:00:00Z --approved-run --max-run-cost-usd 2.50 --sample-set "$real_set"
+  CASE_ROOT=$SC_ROOT
+  marker=present
+  if ((want == 0)); then
+    grep -q "^DONE run-bounded-pipeline.sh status=ok " "$work/out" || marker=missing
+  else
+    # The last FAILED line must be the authoritative reason (inner FAILED lines are downgraded).
+    grep '^FAILED ' "$work/err" | tail -n 1 | grep -q "^FAILED run-bounded-pipeline.sh reason=run-manifests " || marker=missing
+  fi
+  records=$(find "$course_root/reports/deployments/course" -name "pipeline-$nonce-*.json" -type f 2>/dev/null || true)
+  rec=$(printf '%s\n' "$records" | head -n 1)
+  if [[ $marker == missing ]]; then
+    not_ok "$name record" "missing the greppable marker ($(head -c 300 "$work/err"))"
+  elif [[ -z $records || $(printf '%s\n' "$records" | wc -l | tr -d ' ') != 1 ]]; then
+    not_ok "$name record" "expected exactly one record, found: ${records:-none}"
+  elif ! jq -e --arg r "$result" --argjson h "${ids[0]}" --argjson e "${ids[1]}" --argjson s "${ids[2]}" --argjson u "$unreadable" \
+    --argjson sums "$real_sums" --argjson sizes "$real_sizes" --arg set "$real_set" --arg snap "course-bounded-$real_label" '
+      .kind == "bounded-pipeline" and .result == $r and .environment == "course" and
+      (.unreadableListings // []) == $u and
+      .execution == "arn:aws:states:us-east-1:111122223333:execution:matrix:x" and
+      .runIds == {hadoop: $h, entityResolution: $e, spark: $s} and
+      [.dataset.inputs[] | .name] == ["dblp", "crossref", "openalex-works", "openalex-authors", "orcid-ids"] and
+      [.dataset.inputs[] | .uri] == (["dblp.xml", "crossref-works.jsonl", "openalex-works.jsonl", "openalex-authors.jsonl", "orcid-ids.txt"]
+        | map("s3://scholarchain-course-111122223333-data/raw/bounded/" + .)) and
+      [.dataset.inputs[] | .bytes] == $sizes and [.dataset.inputs[] | .sha256] == $sums and
+      all(.dataset.inputs[]; .etag == "\"etag\"" and .versionId == "v-1") and
+      .dataset.sampleSet == $set and .dataset.snapshot == $snap and
+      (if $r == "manifests-missing" then .lastState == "SUCCEEDED" and .emrCluster == "j-MATRIX" and
+        .stateMachine == "arn:aws:states:us-east-1:111122223333:stateMachine:matrix" and .dataset.bytes == $sizes[0]
+       else .emrCluster == "j-MATRIX" and .dataset.bytes == $sizes[0] end)' "$rec" >/dev/null; then
+    not_ok "$name record" "record content mismatch: $(head -c 400 "$rec")"
+  else
+    ok "$name record"
+  fi
+}
+all_unreadable='["entityResolution","spark","hadoop"]'
+pipeline_case "pipeline course all manifests found" all 0 succeeded a b c '[]'
+pipeline_case "pipeline course Hadoop manifest absent (listings read)" hadoop-absent 0 succeeded null b c '[]'
+pipeline_case "pipeline course no manifests after SUCCEEDED" none 70 manifests-missing null null null '[]'
+pipeline_case "pipeline course partial manifests after SUCCEEDED" partial 70 manifests-missing a b null '[]'
+pipeline_case "pipeline course unreadable listing after SUCCEEDED" garbage 70 manifests-missing null null null "$all_unreadable"
+pipeline_case "pipeline course listing AWS error after SUCCEEDED" fail 70 manifests-missing null null null "$all_unreadable"
+# Checked right after the AWS-error case, whose stderr is still in $work/err.
+grep -q "^STEP run-bounded-pipeline.sh run-manifest-listing-failed " "$work/err" &&
+  ok "pipeline course listing AWS error is reported" || not_ok "pipeline course listing AWS error is reported" "no listing-failed marker"
+# Only the Hadoop listing fails (review finding 1): unknown is not absent, so no succeeded record.
+pipeline_case "pipeline course only Hadoop listing AWS error" hadoop-fail 70 manifests-missing null b c '["hadoop"]'
+pipeline_case "pipeline course only Hadoop listing timeout" hadoop-timeout 70 manifests-missing null b c '["hadoop"]'
+# The inner sc_bounded timeout line is downgraded to WARN (review finding 2).
+grep -q "^WARN run-bounded-pipeline.sh reason=timeout " "$work/err" && ! grep -q "^FAILED [^ ]* reason=timeout " "$work/err" &&
+  ok "pipeline course listing timeout downgraded to WARN" || not_ok "pipeline course listing timeout downgraded to WARN" "$(head -c 300 "$work/err")"
+
+# Course enrichment inputs: a missing or oversized staged input is refused before start-execution
+# (no record, no execution).
+for pre in crossref-missing:input-missing orcid-oversized:input-bound; do
+  set_env "${pre%%:*}"
+  CASE_ROOT=$course_root
+  run_case "pipeline course staged input refused: ${pre%%:*}" 67 "${pre#*:}" run-bounded-pipeline.sh --env course --nonce "m-${pre%%:*}" \
+    --created-at 2026-11-27T00:00:00Z --approved-run --max-run-cost-usd 2.50 --sample-set "$real_set"
+  CASE_ROOT=$SC_ROOT
+  if [[ -n $(find "$course_root/reports/deployments/course" -name "pipeline-m-${pre%%:*}-*.json" 2>/dev/null) ]]; then
+    not_ok "pipeline course staged input refused: ${pre%%:*}, no record" "a record exists"
+  else
+    ok "pipeline course staged input refused: ${pre%%:*}, no record"
+  fi
+done
+
+# Versioned sample sets: the cases below run in the committed course scratch root with the set
+# fixtures and the set handler defined above. Records land in that copy only.
+set_args=(--nonce s1 --created-at 2026-11-29T00:00:00Z)
+CASE_ROOT=$set_root
+# Valid set, local: the five set files reach Hadoop in flag order; the record names the set and sums.
+: >"$work/set-sbt-args"
+set_env
+run_case "pipeline local valid sample set (exit 0)" 0 "" run-bounded-pipeline.sh --env local "${set_args[@]}" --out "$work/out-set" --sample-set "$real_set"
+want_hadoop="--dblp datasets/samples/sets/$real_set/dblp/dblp-sample.xml --crossref datasets/samples/sets/$real_set/crossref/works.jsonl"
+want_hadoop="$want_hadoop --openalex-works datasets/samples/sets/$real_set/openalex/works.jsonl --openalex-authors datasets/samples/sets/$real_set/openalex/authors.jsonl"
+want_hadoop="$want_hadoop --orcid-ids datasets/samples/sets/$real_set/orcid/orcid-ids.txt --snapshot "
+rec=$(set_record local s1)
+# The ER sbt JVM, and only that one, carries the bounded 6 GiB heap (review finding 1).
+if grep -q '^-J-Xmx6g -batch -no-colors entityResolution/runMain io.scholarchain.er.Main ' "$work/set-sbt-args" &&
+  [[ $(grep -c -- '-J-Xmx' "$work/set-sbt-args") == 1 ]] &&
+  grep -q '^-batch -no-colors hadoop/Test/runMain ' "$work/set-sbt-args" &&
+  grep -q '^-batch -no-colors sparkAnalytics/Test/runMain ' "$work/set-sbt-args"; then
+  ok "pipeline local ER step carries -J-Xmx6g (only ER)"
+else
+  not_ok "pipeline local ER step carries -J-Xmx6g (only ER)" "sbt arguments: $(head -c 600 "$work/set-sbt-args")"
+fi
+if ! grep -qF "io.scholarchain.hadoop.PipelineTool $want_hadoop" "$work/set-sbt-args"; then
+  not_ok "pipeline local valid sample set inputs" "Hadoop arguments: $(head -c 400 "$work/set-sbt-args")"
+elif [[ -z $rec ]] || ! jq -e --arg set "$real_set" --argjson sums "$real_sums" --arg snap "local-bounded-$real_label" '
+    .result == "succeeded" and .dataset.sampleSet == $set and .dataset.snapshot == $snap and
+    .dataset.path == ("datasets/samples/sets/" + $set + "/dblp/dblp-sample.xml") and .dataset.sha256 == $sums[0] and
+    [.dataset.inputs[] | .name] == ["dblp", "crossref", "openalex-works", "openalex-authors", "orcid-ids"] and
+    [.dataset.inputs[] | .sha256] == $sums and all(.dataset.inputs[]; .bytes > 0 and (.path | startswith("datasets/samples/sets/" + $set + "/")))' "$rec" >/dev/null; then
+  not_ok "pipeline local valid sample set record" "record: $(head -c 400 "${rec:-/dev/null}")"
+else
+  ok "pipeline local valid sample set record"
+fi
+# Valid set, course: staged objects carrying the set files' sizes and SHA-256 checksums.
+set_env
+run_case "pipeline course valid sample set (exit 0)" 0 "" run-bounded-pipeline.sh --env course "${set_args[@]}" --approved-run --max-run-cost-usd 2.50 --sample-set "$real_set"
+rec=$(set_record course s1)
+if [[ -z $rec ]] || ! jq -e --arg set "$real_set" --argjson sums "$real_sums" --arg snap "course-bounded-$real_label" '
+    .result == "succeeded" and .dataset.sampleSet == $set and .dataset.snapshot == $snap and
+    [.dataset.inputs[] | .sha256] == $sums and [.dataset.inputs[] | .versionId] == ["v-1", "v-1", "v-1", "v-1", "v-1"] and
+    all(.dataset.inputs[]; .setPath | startswith("datasets/samples/sets/" + $set + "/"))' "$rec" >/dev/null; then
+  not_ok "pipeline course valid sample set record" "record: $(head -c 400 "${rec:-/dev/null}")"
+else
+  ok "pipeline course valid sample set record"
+fi
+# Refusals: unknown set, path traversal and other non-names, a symlinked set, a missing or
+# tampered file, and conflicting per-file options. None reaches a stub or creates --out.
+local_set=(--env local --nonce s2 --created-at 2026-11-29T00:00:00Z --out "$work/out-set-refused")
+run_case "pipeline local unknown sample set" 64 sample-set-unknown run-bounded-pipeline.sh "${local_set[@]}" --sample-set no-such-set
+for bad in ../$real_set "$real_set/../$real_set" /etc . .. "sets/$real_set" Enriched-2026-11-29 "$real_set-" "a--b" "$(printf 'a%.0s' {1..65})"; do
+  run_case "pipeline local sample set name refused: ${bad:0:30}" 64 sample-set-name run-bounded-pipeline.sh "${local_set[@]}" --sample-set "$bad"
+done
+run_case "pipeline local symlinked sample set refused" 64 sample-set-unknown run-bounded-pipeline.sh "${local_set[@]}" --sample-set matrix-link
+run_case "pipeline local sample set missing file" 67 sample-set-file-missing run-bounded-pipeline.sh "${local_set[@]}" --sample-set matrix-incomplete
+run_case "pipeline local sample set checksum mismatch" 67 sample-set-unverified run-bounded-pipeline.sh "${local_set[@]}" --sample-set matrix-tampered
+run_case "pipeline local sample set with --dblp" 64 sample-set-conflict run-bounded-pipeline.sh "${local_set[@]}" --sample-set "$real_set" --dblp "datasets/samples/sets/$real_set/dblp/dblp-sample.xml"
+run_case "pipeline local sample set with --orcid-ids" 64 sample-set-conflict run-bounded-pipeline.sh "${local_set[@]}" --sample-set "$real_set" --orcid-ids "datasets/samples/sets/$real_set/orcid/orcid-ids.txt"
+[[ ! -e $work/out-set-refused ]] && ok "pipeline local sample set refusals create no output directory" ||
+  not_ok "pipeline local sample set refusals create no output directory" "an --out directory exists"
+course_set=(--env course --created-at 2026-11-29T00:00:00Z --approved-run --max-run-cost-usd 2.50)
+# Review finding 2: a course pipeline run without a versioned set is refused before any AWS call.
+set_env
+run_case "pipeline course without --sample-set refused" 64 sample-set-required run-bounded-pipeline.sh "${course_set[@]}" --nonce s4
+[[ -z $(set_record course s4) ]] && ok "pipeline course without --sample-set refused, no record" ||
+  not_ok "pipeline course without --sample-set refused, no record" "a record exists"
+run_case "pipeline course unknown sample set" 64 sample-set-unknown run-bounded-pipeline.sh "${course_set[@]}" --nonce s3 --sample-set no-such-set
+run_case "pipeline course sample set traversal" 64 sample-set-name run-bounded-pipeline.sh "${course_set[@]}" --nonce s3 --sample-set "../sets/$real_set"
+run_case "pipeline course sample set missing file" 67 sample-set-file-missing run-bounded-pipeline.sh "${course_set[@]}" --nonce s3 --sample-set matrix-incomplete
+run_case "load refuses --sample-set" 64 option-not-applicable run-bounded-pipeline.sh --env course --stage load "${load_args[@]}" --sample-set "$real_set"
+for mode in sha-mismatch:staged-input-mismatch no-checksum:staged-input-unverifiable; do
+  set_env "${mode%%:*}"
+  run_case "pipeline course staged object not the set file: ${mode%%:*}" 67 "${mode#*:}" run-bounded-pipeline.sh "${course_set[@]}" --nonce "s-${mode%%:*}" --sample-set "$real_set"
+  [[ -z $(set_record course "s-${mode%%:*}") ]] && ok "pipeline course staged object not the set file: ${mode%%:*}, no record" ||
+    not_ok "pipeline course staged object not the set file: ${mode%%:*}, no record" "a record exists"
+done
+CASE_ROOT=$SC_ROOT
+
+# Course snapshot load (--stage load) in the same committed scratch copy: every terraform and aws
+# call is answered by a fixture handler (unknown calls log and exit 97), sleep is skipped, and
+# each case checks the exit code, exactly one create-only load record and its content, and that
+# run-task was called at most once with the nonce-derived client token.
+cat >"$work/load-handler.sh" <<'EOF'
+name=$1
+shift
+args=" $* "
+hex() { printf '%064d' 0 | tr 0 "$1"; }
+graph="run:v1:$(hex c)" entity="run:v1:$(hex b)"
+unknown() {
+  printf '%s %s\n' "$name" "$*" >>"$STUB_LOG"
+  exit 97
+}
+loader_output() {
+  jq -cn --arg rev "$STUB_REV" '{task_definition_arn: "arn:aws:ecs:us-east-1:111122223333:task-definition/scholarchain-course-loader:3",
+    family: "scholarchain-course-loader", cluster: "scholarchain-course",
+    subnets: ["subnet-0aaaaaaaaaaaaaaaa", "subnet-0bbbbbbbbbbbbbbbb"], security_group: "sg-0cccccccccccccccc",
+    log_group: "/scholarchain/course/ecs/loader", log_stream_prefix: "loader/loader", container: "loader",
+    image: ("111122223333.dkr.ecr.us-east-1.amazonaws.com/scholarchain/course/jobs:" + $rev),
+    task_role: "arn:aws:iam::111122223333:role/scholarchain-course-ecs-loader",
+    neptune_import_role: "arn:aws:iam::111122223333:role/scholarchain-course-neptune-import",
+    neptune_target: "graph.cluster-x.us-east-1.neptune.amazonaws.com:8182",
+    artifact_registry_table: "scholarchain-course-ArtifactRegistry", vector_bucket: "scholarchain-course-111122223333-vectors",
+    vector_indexes: ["collaboration-community-v1", "collaboration-path-v1", "paper-abstract-v1", "researcher-profile-v1", "topic-institution-summary-v1"]}'
+}
+task_definition() {
+  local g=$graph
+  [[ $STUB_LOAD != run-mismatch ]] || g="run:v1:$(hex d)"
+  jq -cn --arg rev "$STUB_REV" --arg g "$g" --arg e "$entity" '{taskDefinition: {status: "ACTIVE", family: "scholarchain-course-loader",
+    containerDefinitions: [{name: "loader", image: ("111122223333.dkr.ecr.us-east-1.amazonaws.com/scholarchain/course/jobs:" + $rev),
+      command: ["load"], environment: [
+        {name: "SCHOLARCHAIN_SERVICE_PROFILE", value: "configured"}, {name: "SCHOLARCHAIN_SERVICE_CODE_REVISION", value: $rev},
+        {name: "SCHOLARCHAIN_SERVICE_GRAPH_RUN_ID", value: $g}, {name: "SCHOLARCHAIN_SERVICE_ENTITY_RUN_ID", value: $e},
+        {name: "SCHOLARCHAIN_SERVICE_LOAD_DEADLINE_MS", value: "60000"}]}]}}'
+}
+load_line() { # $1 status
+  jq -cn --arg s "$1" --arg g "$graph" --arg e "$entity" --arg n "$STUB_NONCE" --arg rev "$STUB_REV" --arg m "$(hex a)" '
+    {schemaVersion: 1, status: $s, steps: ["graph", "vectors"], graphRunId: $g, entityRunId: $e, nonce: $n, codeRevision: $rev,
+     graph: {manifestKey: ("graph/v1/" + $g + "/neptune-manifests/" + $m + ".json"), loadId: "fixture-load-1", attempt: 1,
+             neptuneStatus: "LOAD_COMPLETED", skipped: false, verticesStaged: 3, edgesStaged: 3, metricsStaged: 2},
+     vectors: (if $s == "succeeded" then {manifestKey: "semantic-context/v1/x.json", modelVersion: "fixture-embedding-v1", documentsRendered: 6,
+               documentsStaged: 6, vectorsWritten: 6, vectorsSkipped: 0, vectorsFailed: 0, embeddingInvocations: 6, reportedInputTokens: 42}
+              else null end),
+     failure: (if $s == "failed" then {step: "vectors", operation: "load-cap", kind: "Rejected", detail: "documents exceed LOAD_MAX_VECTORS"} else null end),
+     elapsedMs: 0} | "LOAD-RESULT " + tojson | {events: [{message: "starting"}, {message: .}]}'
+}
+case $name:$args in
+  terraform:*" output -json account_id "*) printf '"111122223333"\n' ;;
+  terraform:*" output -json environment "*) printf '"course"\n' ;;
+  terraform:*" output -json service_revision "*) printf '"%s"\n' "$STUB_REV" ;;
+  terraform:*" output -json loader "*) loader_output ;;
+  aws:*" sts get-caller-identity "*) printf '111122223333\n' ;;
+  aws:*" budgets describe-budget "*) cat -- "$STUB_AWS_BUDGET" ;;
+  aws:*" ecs describe-task-definition "*) task_definition ;;
+  aws:*" ecs list-tasks "*) printf '{"taskArns":[]}\n' ;;
+  aws:*" ecs run-task "*)
+    printf 'run-task%s\n' "$args" >>"$STUB_CALLS"
+    if [[ $STUB_LOAD == start-failed ]]; then
+      printf '{"tasks":[],"failures":[{"arn":"arn:aws:ecs:us-east-1:111122223333:container-instance/x","reason":"RESOURCE:MEMORY"}]}\n'
+    else
+      printf '{"tasks":[{"taskArn":"arn:aws:ecs:us-east-1:111122223333:task/scholarchain-course/0123456789abcdef0123456789abcdef"}],"failures":[]}\n'
+    fi
+    ;;
+  aws:*" ecs describe-tasks "*)
+    case $STUB_LOAD in
+      timeout) printf '{"tasks":[{"lastStatus":"RUNNING","containers":[{"name":"loader"}]}]}\n' ;;
+      failed) printf '{"tasks":[{"lastStatus":"STOPPED","stopCode":"EssentialContainerExited","stoppedReason":"Essential container in task exited","containers":[{"name":"loader","exitCode":1}]}]}\n' ;;
+      *) printf '{"tasks":[{"lastStatus":"STOPPED","stopCode":"EssentialContainerExited","stoppedReason":"Essential container in task exited","containers":[{"name":"loader","exitCode":0}]}]}\n' ;;
+    esac
+    ;;
+  aws:*" logs filter-log-events "*" --log-stream-names loader/loader/0123456789abcdef0123456789abcdef "*)
+    case $STUB_LOAD in
+      missing) printf '{"events":[{"message":"starting"}]}\n' ;;
+      failed) load_line failed ;;
+      *) load_line succeeded ;;
+    esac
+    ;;
+  aws:*" dynamodb get-item "*)
+    if [[ $STUB_LOAD != no-registry && $args == *'neptune-load-v1/graph.cluster-x.us-east-1.neptune.amazonaws.com:8182'* && $args == *'#complete'* ]]; then
+      printf '{"Item":{"pk":{"S":"p"},"sk":{"S":"s"},"payload":{"S":"{\\"loadId\\":\\"fixture-load-1\\"}"}}}\n'
+    else
+      printf '{}\n'
+    fi
+    ;;
+  aws:*" s3vectors list-vectors "*) printf '{"vectors":[{"key":"k1"}]}\n' ;;
+  *) unknown "$@" ;;
+esac
+EOF
+mkdir -p -- "$course_root/reports/deployments/course"
+jq -n --arg b "v1-$(printf '%064d' 0 | tr 0 b)" --arg c "v1-$(printf '%064d' 0 | tr 0 c)" \
+  '{schemaVersion: 1, kind: "bounded-pipeline", result: "succeeded", environment: "course", runIds: {hadoop: null, entityResolution: $b, spark: $c}}' \
+  >"$course_root/$load_rec"
+failed_rec=reports/deployments/course/pipeline-m-fixfail-20261127T000000Z-000000000000.json
+jq '.result = "failed"' "$course_root/$load_rec" >"$course_root/$failed_rec"
+load_env() { # MODE NONCE
+  CASE_ENV=(STUB_HANDLER="$work/load-handler.sh" STUB_LOAD="$1" STUB_REV="$course_rev" STUB_NONCE="$2" STUB_CALLS="$work/load-calls-$2"
+    STUB_SLEEP_SKIP=1 STUB_AWS_BUDGET="$work/budget-ok.json" SCHOLARCHAIN_BUDGET_NAME=b)
+  CASE_ROOT=$course_root
+}
+load_cli() { # NONCE RECORD
+  printf '%s\n' --env course --stage load --nonce "$1" --created-at 2026-11-28T00:00:00Z --pipeline-record "$2" --approved-run --max-run-cost-usd 1.00
+}
+# load_case NAME MODE EXIT RESULT FAILURE_REASON_JSON LAST_FAILED_REASON
+load_case() {
+  local name=$1 mode=$2 want=$3 result=$4 freason=$5 last=$6 nonce="l-$2" records rec calls
+  local -a cli
+  load_env "$mode" "$nonce"
+  while IFS= read -r line; do cli+=("$line"); done < <(load_cli "$nonce" "$load_rec")
+  run_case "$name (exit $want)" "$want" "" run-bounded-pipeline.sh "${cli[@]}"
+  CASE_ROOT=$SC_ROOT
+  records=$(find "$course_root/reports/deployments/course" -name "load-$nonce-*.json" -type f 2>/dev/null || true)
+  rec=$(printf '%s\n' "$records" | head -n 1)
+  calls=$(cat -- "$work/load-calls-$nonce" 2>/dev/null || true)
+  if [[ -z $records || $(printf '%s\n' "$records" | wc -l | tr -d ' ') != 1 ]]; then
+    not_ok "$name record" "expected exactly one load record, found: ${records:-none} ($(head -c 300 "$work/err"))"
+  elif [[ $(printf '%s\n' "$calls" | grep -c '^run-task ') != 1 || $calls != *" --client-token scholarchain-load-$nonce "* ||
+    $calls != *"assignPublicIp=DISABLED"* || $calls != *"SCHOLARCHAIN_SERVICE_LOAD_NONCE"* ]]; then
+    not_ok "$name record" "expected one run-task call with the nonce client token, private networking and the nonce override: ${calls:-none}"
+  elif ((want != 0)) && ! grep '^FAILED ' "$work/err" | tail -n 1 | grep -q "^FAILED run-bounded-pipeline.sh reason=$last "; then
+    not_ok "$name record" "the last FAILED line is not reason=$last ($(grep '^FAILED ' "$work/err" | tail -n 1))"
+  elif ! jq -e --arg r "$result" --argjson fr "$freason" --arg n "$nonce" --arg p "$load_rec" \
+    --arg g "run:v1:$(printf '%064d' 0 | tr 0 c)" --arg e "run:v1:$(printf '%064d' 0 | tr 0 b)" '
+      .kind == "snapshot-load" and .stage == "load" and .result == $r and .environment == "course" and .nonce == $n and
+      .failureReason == $fr and .runIds == {graph: $g, entityResolution: $e} and .clientToken == ("scholarchain-load-" + $n) and
+      .pipelineRecord.path == $p and (.pipelineRecord.sha256 | test("^[a-f0-9]{64}$")) and .loadSteps == ["graph", "vectors"] and
+      .configuration == {deadlineMs: 60000, maxPolls: 32, pollSeconds: 30} and .spend.runBoundUsd == "1.00" and
+      (if $r == "start-failed" then .task.arn == null and .task.lastStatus == "not-started"
+       else .task.arn == "arn:aws:ecs:us-east-1:111122223333:task/scholarchain-course/0123456789abcdef0123456789abcdef" and
+         .logs.stream == "loader/loader/0123456789abcdef0123456789abcdef" end) and
+      (if $r == "succeeded" then .task.exitCode == 0 and .loadResult.status == "succeeded" and .logs.loadResultLines == 1 and
+         .verification == {taskExitCode: 0, graphCompletionRecord: "verified", vectorIndexSample: "verified"}
+       elif $r == "timed-out" then .task.lastStatus == "RUNNING" and .loadResult == null
+       elif $fr == "load-failed" then .task.exitCode == 1 and .loadResult.status == "failed" and .loadResult.failure.step == "vectors"
+       elif $fr == "load-result-missing" then .task.exitCode == 0 and .loadResult == null and .logs.loadResultLines == 0
+       elif $fr == "verification-failed" then .verification.graphCompletionRecord == "absent" and .loadResult.status == "succeeded"
+       else true end)' "$rec" >/dev/null; then
+    not_ok "$name record" "record content mismatch: $(head -c 600 "$rec")"
+  else
+    ok "$name record"
+  fi
+}
+load_case "load course succeeded" ok 0 succeeded null ""
+load_case "load course failed LOAD-RESULT" failed 70 failed '"load-failed"' load
+load_case "load course timeout" timeout 75 timed-out '"polling-deadline"' polling-deadline
+load_case "load course missing LOAD-RESULT" missing 70 failed '"load-result-missing"' load
+load_case "load course start failure" start-failed 70 start-failed '"run-task-failures:RESOURCE:MEMORY"' run-task
+load_case "load course Neptune completion record absent" no-registry 70 failed '"verification-failed"' load
+# Preconditions after the AWS reads: refused before run-task, so no record and no run-task call.
+for pre in run-mismatch:run-id-mismatch:"$load_rec" not-succeeded:pipeline-not-succeeded:"$failed_rec"; do
+  mode=${pre%%:*} rest=${pre#*:} reason=${rest%%:*} rec_path=${rest#*:} nonce="l-$mode" cli=()
+  load_env "$mode" "$nonce"
+  while IFS= read -r line; do cli+=("$line"); done < <(load_cli "$nonce" "$rec_path")
+  run_case "load course refused: $reason" 67 "$reason" run-bounded-pipeline.sh "${cli[@]}"
+  CASE_ROOT=$SC_ROOT
+  if [[ -n $(find "$course_root/reports/deployments/course" -name "load-$nonce-*.json" 2>/dev/null) || -s $work/load-calls-$nonce ]]; then
+    not_ok "load course refused: $reason, no record and no run-task" "a record or run-task call exists"
+  else
+    ok "load course refused: $reason, no record and no run-task"
+  fi
+done
+
 # cleanup.sh contract through the shared parser (cleanup.sh itself is human-only).
 cleanup_spec='sc_parse_args "course" "mode plan plan-sha256 confirm acknowledge-data-loss" "cost-explorer"'
 lib_case "cleanup contract: persistent refused" 64 "$cleanup_spec --env persistent --mode inventory"

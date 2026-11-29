@@ -37,7 +37,7 @@ resource "aws_iam_role_policy" "ecs_execution" {
       {
         Sid      = "WriteContainerLogs", Effect = "Allow",
         Action   = ["logs:CreateLogStream", "logs:PutLogEvents"],
-        Resource = [for group in aws_cloudwatch_log_group.service : "${group.arn}:log-stream:*"]
+        Resource = [for group in concat(values(aws_cloudwatch_log_group.service), aws_cloudwatch_log_group.loader) : "${group.arn}:log-stream:*"]
       }
       ], length(local.secret_arns) == 0 ? [] : [{
         Sid      = "InjectExactlyTwoRecords", Effect = "Allow", Action = ["secretsmanager:GetSecretValue"],

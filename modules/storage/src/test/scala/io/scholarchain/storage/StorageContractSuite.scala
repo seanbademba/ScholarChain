@@ -166,19 +166,24 @@ final class StorageContractSuite extends munit.FunSuite:
   }
 
   test("graph CSV bounds UTF-8 bytes during rendering across classes") {
-    val objects = new MemoryObjects
-    val loader = graphLoader(objects)
-    val property = SortedMap("testText" -> ("漢" * 65536))
-    val researchers = (1 to 175)
+    // Small explicit bound instead of the 256 MiB production bound: the text fits the bound when
+    // counted in characters and each class fits alone, but the UTF-8 bytes of both classes do not.
+    val property = SortedMap("testText" -> ("漢" * 1000))
+    val researchers = (1 to 4)
       .map(i => graph.nodes.head.copy(nodeId = f"researcher:sc:v1:$i%064x", properties = property))
       .toVector
-    val works = (1 to 175)
+    val works = (1 to 4)
       .map(i => graph.nodes.last.copy(nodeId = s"work:dblp:test-$i", properties = property))
       .toVector
-    val failed =
-      loader.stage(runId, GraphLoadInput(researchers ++ works, Vector.empty, Vector.empty))
-    assert(failed.left.toOption.get.detail.contains("CSV output exceeds"))
-    assertEquals(objects.records.size, 0)
+    val input = GraphLoadInput(researchers ++ works, Vector.empty, Vector.empty)
+    val bound = 20000
+    val perClass = success(GraphCsv.render(input, Int.MaxValue)).values.map(_.length)
+    assert(perClass.forall(_ < bound) && perClass.sum > bound)
+    val chars = success(GraphCsv.render(input, Int.MaxValue)).values
+      .map(bytes => String(bytes, java.nio.charset.StandardCharsets.UTF_8).length)
+    assert(chars.sum < bound)
+    val failed = GraphCsv.render(input, bound)
+    assert(failed.left.toOption.get.detail.contains("CSV output exceeds the 20000 bytes"))
   }
 
   test("vector metadata round-trips and rejects missing, malformed or unexpected fields") {
@@ -231,6 +236,21 @@ final class StorageContractSuite extends munit.FunSuite:
     val retries = events.filter(_("operation").str == "vector-put").map(_("attempt").num.toInt)
     assertEquals(retries.sorted, Vector(1, 2, 3))
     assertEquals(events.count(_("operation").str == "vector-reject"), 1)
+  }
+
+  test("vector loader accepts exactly 15,000 vectors per run and refuses 15,001") {
+    assertEquals(VectorLoader.maxRunVectors, 15000)
+    val (loader, vectors, _) = vectorLoader()
+    // Identical entries keep the boundary check cheap: the cap counts input before dedup.
+    val refused = loader.load(profile, Vector.fill(15001)(embedding))
+    assertEquals(refused.swap.toOption.get.kind, FailureKind.Invalid)
+    assert(refused.swap.toOption.get.detail.contains("run exceeds 15,000 local vectors"))
+    assertEquals(vectors.records.size, 0)
+    assertEquals(
+      success(loader.load(profile, Vector.fill(15000)(embedding))),
+      VectorLoadReport(1, Vector.empty)
+    )
+    assertEquals(vectors.records.size, 1)
   }
 
   private def graphLoader(objects: MemoryObjects): GraphLoader =

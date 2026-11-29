@@ -22,6 +22,11 @@ private[storage] object Storage:
 
   def sha256(text: String): String = sha256(bytes(text))
 
+  /** A byte bound for messages: whole MiB when exact, otherwise bytes. */
+  def byteBound(bytes: Int): String =
+    if bytes > 0 && bytes % (1024 * 1024) == 0 then s"${bytes / (1024 * 1024)} MiB"
+    else s"$bytes bytes"
+
   def invalid[A](operation: String, detail: String): StorageResult[A] =
     Left(StorageFailure(FailureKind.Invalid, operation, detail))
 

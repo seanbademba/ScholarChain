@@ -68,8 +68,9 @@ resource "aws_efs_file_system_policy" "snapshot" {
         Condition = { Bool = { "aws:SecureTransport" = "false" } }
       },
       {
+        # The one-off snapshot loader role (loader.tf) mounts read-only too: ClientMount only.
         Effect    = "Allow",
-        Principal = { AWS = [aws_iam_role.ecs["query"].arn, aws_iam_role.ecs["jobs"].arn] },
+        Principal = { AWS = concat([aws_iam_role.ecs["query"].arn, aws_iam_role.ecs["jobs"].arn], aws_iam_role.ecs_loader[*].arn) },
         Action    = "elasticfilesystem:ClientMount", Resource = aws_efs_file_system.snapshot.arn,
         Condition = { StringEquals = { "elasticfilesystem:AccessPointArn" = aws_efs_access_point.snapshot.arn } }
       },

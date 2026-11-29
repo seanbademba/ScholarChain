@@ -2,6 +2,12 @@
 # Prints cross-dataset linkage statistics for the committed samples. Read-only.
 set -euo pipefail
 S="$(cd "$(dirname "${BASH_SOURCE[0]}")/../samples" && pwd)"
+# With SCHOLARCHAIN_SAMPLE_SET=<name>: statistics of datasets/samples/sets/<name>/ (default: the original sample).
+SET_SUB=""
+if [[ -n "${SCHOLARCHAIN_SAMPLE_SET:-}" ]]; then
+  [[ "$SCHOLARCHAIN_SAMPLE_SET" =~ ^[a-z0-9][a-z0-9.-]{0,63}$ ]] || { echo "bad SCHOLARCHAIN_SAMPLE_SET" >&2; exit 64; }
+  S="$S/sets/$SCHOLARCHAIN_SAMPLE_SET"; SET_SUB="/sets/$SCHOLARCHAIN_SAMPLE_SET"
+fi
 X="$S/dblp/dblp-sample.xml"
 tmp="${TMPDIR:-/tmp}/scholarchain-linkage.$$"; mkdir -p "$tmp"; trap 'rm -rf "$tmp"' EXIT
 
@@ -31,7 +37,7 @@ echo "orcid_ids_union             $(sort -u "$tmp/oa.orcid" "$tmp/cr.orcid" | wc
 echo "orcid_in_both_oa_and_crossref $(comm -12 "$tmp/oa.orcid" "$tmp/cr.orcid" | wc -l | tr -d ' ')"
 # ORCID records are NOT committed (privacy). Committed: samples/orcid/orcid-ids.txt. Records are in the local cache.
 LC_ALL=C sort -u "$S/orcid/orcid-ids.txt" > "$tmp/orcid.ids"
-ORCID_CACHE="${SCHOLARCHAIN_DATASET_CACHE:-${TMPDIR:-/tmp}/scholarchain-dataset-cache}/orcid-records.jsonl"
+ORCID_CACHE="${SCHOLARCHAIN_DATASET_CACHE:-${TMPDIR:-/tmp}/scholarchain-dataset-cache}$SET_SUB/orcid-records.jsonl"
 grep -o '<author orcid="[^"]*"' "$X" | sed 's/.*orcid="//; s/"//' | sort -u > "$tmp/dblp.orcid"
 echo "dblp.distinct_orcids        $(wc -l < "$tmp/dblp.orcid" | tr -d ' ')"
 echo "dblp_orcids_also_in_openalex_authors $(comm -12 "$tmp/dblp.orcid" "$tmp/oa.orcid" | wc -l | tr -d ' ')"

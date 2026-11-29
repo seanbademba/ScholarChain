@@ -177,7 +177,8 @@ final class VectorLoader(
     pause: FiniteDuration => Unit = delay => Thread.sleep(delay.toMillis)
 ):
   def load(config: VectorIndexConfig, entries: Vector[Embedding]): StorageResult[VectorLoadReport] =
-    if entries.size > 10000 then Storage.invalid("vector-load", "run exceeds 10,000 local vectors")
+    if entries.size > VectorLoader.maxRunVectors then
+      Storage.invalid("vector-load", s"run exceeds ${VectorLoader.maxRunVectorsText} local vectors")
     else
       val grouped = entries.groupBy(_.key).toVector.sortBy(_._1)
       grouped
@@ -258,6 +259,14 @@ final class VectorLoader(
                 }
                 .map(_ => Left(error))
           }
+
+object VectorLoader:
+  /** Per-run vector cap, counted before deduplication. Well within the documented S3 Vectors limits
+    * (vectors per index and PutVectors batch size); writes stay at `VectorLoadPolicy` batches of at
+    * most 100.
+    */
+  private[storage] val maxRunVectors = 15000
+  private val maxRunVectorsText = "%,d".formatLocal(java.util.Locale.ROOT, maxRunVectors)
 
 private[storage] object VectorBounds:
   def values(config: VectorIndexConfig, values: Vector[Float]): StorageResult[Unit] =

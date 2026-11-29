@@ -63,6 +63,73 @@ while IFS=$'\t' read -r id path sha bytes; do
 done < <(printf '%s' "$J" | jq -r '.datasets[] | .id as $id | (.samples // [])[] | [$id, .path, .sha256, (.bytes|tostring)] | @tsv')
 if (( total <= MAX_TOTAL )); then pass "total sample bytes $total <= $MAX_TOTAL"; else fail "total sample bytes $total > $MAX_TOTAL"; fi
 
+# Versioned sample sets (Phase 14): datasets/samples/sets/<id>/, each with its own limits. Their files
+# count only against the set's limits (not the original limits above) but join every later check
+# (unlisted files, checksums.sha256, JSON lines).
+DS_IDS=$(printf '%s' "$J" | jq -c '[.datasets[].id]')
+while IFS= read -r sj; do
+  sid=$(printf '%s' "$sj" | jq -r '.id // ""'); ssnap=$(printf '%s' "$sj" | jq -r '.snapshot_id // ""')
+  sroot=$(printf '%s' "$sj" | jq -r '.root // ""')
+  smf=$(printf '%s' "$sj" | jq -r '.limits.max_file_bytes // 0'); smt=$(printf '%s' "$sj" | jq -r '.limits.max_total_bytes // 0')
+  smr=$(printf '%s' "$sj" | jq -r '.limits.max_input_records // 0'); smrb=$(printf '%s' "$sj" | jq -r '.limits.max_record_bytes // 0')
+  if [[ ! "$sid" =~ ^[a-z0-9][a-z0-9.-]{0,63}$ || "$sroot" != "datasets/samples/sets/$sid" ]]; then fail "sample set '$sid': id or root invalid (root must be datasets/samples/sets/<id>)"; continue; fi
+  if [[ "$ssnap" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then pass "set $sid: concrete snapshot $ssnap"; else fail "set $sid: snapshot_id must be YYYY-MM-DD"; fi
+  if (( smf > 0 && smt > 0 && smr > 0 && smrb > 0 )); then pass "set $sid: limits recorded (file $smf, total $smt, input records $smr, record bytes $smrb)"; else fail "set $sid: limits.max_file_bytes/max_total_bytes/max_input_records/max_record_bytes missing"; fi
+  for k in license_status provenance; do
+    if printf '%s' "$sj" | jq -e --arg k "$k" '.[$k] != null and .[$k] != "" and .[$k] != {}' >/dev/null; then :; else fail "set $sid: $k missing"; fi
+  done
+  stotal=0; sinrec=0; declare -a SLIST=()
+  while IFS=$'\t' read -r dsid path sha bytes recs pin; do
+    f="$DS/${path#datasets/}"; LISTED+=("$f"); SLIST+=("$f")
+    case "$path" in "$sroot"/*) ;; *) fail "set $sid: $path is outside $sroot";; esac
+    if ! printf '%s' "$DS_IDS" | jq -e --arg d "$dsid" 'index($d) != null' >/dev/null; then fail "set $sid: $path names unknown dataset '$dsid'"; fi
+    if [[ ! -f "$f" ]]; then fail "set $sid: file missing: $path"; continue; fi
+    actual=$(shasum -a 256 "$f" | awk '{print $1}'); asz=$(wc -c < "$f" | tr -d ' ')
+    if [[ "$actual" == "$sha" && "$asz" == "$bytes" ]]; then pass "set $sid: sha256 and size match $path ($asz bytes)"; else fail "set $sid: sha256/size mismatch $path (manifest $sha/$bytes, actual $actual/$asz)"; fi
+    if (( asz > smf )); then fail "set $sid: $path exceeds max_file_bytes ($asz > $smf)"; fi
+    stotal=$((stotal + asz))
+    if [[ "$recs" != null ]]; then
+      case "$f" in
+        *.xml) n=$(grep -c '^<article\|^<inproceedings' "$f" || true)
+               lr=$(awk '/^<(article|inproceedings) /{b=0} {b+=length($0)+1} /^<\/(article|inproceedings)>/{if(b>m)m=b} END{print m+0}' "$f");;
+        *) n=$(wc -l < "$f" | tr -d ' '); lr=$(awk '{if(length($0)+1>m)m=length($0)+1} END{print m+0}' "$f");;
+      esac
+      if [[ "$n" == "$recs" ]]; then pass "set $sid: $path holds $n records (manifest $recs)"; else fail "set $sid: $path holds $n records, manifest says $recs"; fi
+      if (( lr <= smrb )); then pass "set $sid: largest record in $path is $lr bytes (<= $smrb)"; else fail "set $sid: a record in $path is $lr bytes (> $smrb)"; fi
+      if [[ "$pin" == true ]]; then sinrec=$((sinrec + n)); fi
+    fi
+  done < <(printf '%s' "$sj" | jq -r '.files[] | [.dataset, .path, .sha256, (.bytes|tostring), (.records|tostring), ((.pipeline_input // false)|tostring)] | @tsv')
+  if (( stotal <= smt )); then pass "set $sid: total bytes $stotal <= $smt"; else fail "set $sid: total bytes $stotal > $smt"; fi
+  if (( sinrec <= smr )); then pass "set $sid: pipeline input records $sinrec <= $smr"; else fail "set $sid: pipeline input records $sinrec > $smr"; fi
+  while IFS= read -r f; do
+    found=0; for l in "${SLIST[@]}"; do [[ "$l" == "$f" ]] && found=1; done
+    if (( found == 0 )); then fail "set $sid: unlisted file ${f#$DS/}"; fi
+  done < <(find "$DS/${sroot#datasets/}" -type f ! -name '.DS_Store' 2>/dev/null | sort)
+  SX="$DS/${sroot#datasets/}/dblp/dblp-sample.xml"
+  if [[ -s "$SX" ]] && command -v xmllint >/dev/null 2>&1; then
+    if (cd "$(dirname "$SX")" && xmllint --noout --loaddtd dblp-sample.xml >/dev/null 2>&1); then pass "set $sid: dblp-sample.xml is well-formed"; else fail "set $sid: dblp-sample.xml is not well-formed"; fi
+  fi
+  SO="$DS/${sroot#datasets/}/orcid/orcid-ids.txt"
+  if [[ -s "$SO" ]]; then
+    bad=$(LC_ALL=C grep -Evc '^[0-9]{4}-[0-9]{4}-[0-9]{4}-[0-9]{3}[0-9X]$' "$SO" || true)
+    if [[ "$bad" == 0 ]] && LC_ALL=C sort -cu "$SO" 2>/dev/null; then pass "set $sid: orcid-ids.txt well-formed, sorted, unique"; else fail "set $sid: orcid-ids.txt malformed, unsorted or duplicated"; fi
+  fi
+  SD="$DS/${sroot#datasets/}"
+  if [[ -s "$SD/crossref/works.jsonl" && -s "$SD/dblp/dblp-sample.xml" ]]; then
+    ndup=$(jq -r '.DOI | ascii_downcase' "$SD/crossref/works.jsonl" | sort | uniq -d | wc -l | tr -d ' ')
+    if [[ "$ndup" == 0 ]]; then pass "set $sid: Crossref DOIs unique"; else fail "set $sid: $ndup duplicated Crossref DOIs"; fi
+  fi
+  if [[ -s "$SD/openalex/works.jsonl" ]]; then
+    ndup=$( { jq -r '.id' "$SD/openalex/works.jsonl"; jq -r '.id' "$SD/openalex/authors.jsonl" 2>/dev/null; } | sort | uniq -d | wc -l | tr -d ' ')
+    if [[ "$ndup" == 0 ]]; then pass "set $sid: OpenAlex work and author ids unique"; else fail "set $sid: $ndup duplicated OpenAlex ids"; fi
+  fi
+  if [[ -s "$SX" ]]; then
+    ndup=$(grep -o '^<[a-z]* [^>]*key="[^"]*"' "$SX" | sed 's/.*key="//' | sort | uniq -d | wc -l | tr -d ' ')
+    if [[ "$ndup" == 0 ]]; then pass "set $sid: DBLP keys unique"; else fail "set $sid: $ndup duplicated DBLP keys"; fi
+  fi
+  unset SLIST
+done < <(printf '%s' "$J" | jq -c '(.sample_sets // [])[]')
+
 # No unlisted files under samples/
 while IFS= read -r f; do
   found=0; for l in "${LISTED[@]}"; do [[ "$l" == "$f" ]] && found=1; done

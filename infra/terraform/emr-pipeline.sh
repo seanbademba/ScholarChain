@@ -6,7 +6,6 @@ trap 'printf "FAILED bounded-emr line=%s\n" "$LINENO" >&2' ERR
   $2 =~ ^[a-f0-9]{40}$ && $3 =~ ^[a-z0-9-]{1,36}$ &&
   $4 =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]]
 bucket=$1 revision=$2 nonce=$3 created_at=$4
-snapshot="phase12-bounded"
 release="s3://$bucket/artifacts/$revision/emr"
 output="curated/phase12/$nonce/hadoop"
 shared=/mnt/scholarchain
@@ -19,22 +18,60 @@ cd "$work"
 for mod in hadoop entity spark; do
   aws s3 cp --only-show-errors "$release/$mod.jar" "$mod.jar"
 done
-bytes=$(aws s3api head-object --bucket "$bucket" --key "raw/bounded/dblp.xml" --query ContentLength --output text)
-if [[ ! $bytes =~ ^[0-9]{1,8}$ ]] || (( bytes == 0 || bytes > 10000000 )); then
-  printf 'FAILED bounded corpus must be between 1 and 10000000 bytes\n' >&2
-  exit 1
-fi
+# Every staged input is required (DBLP plus the Crossref, OpenAlex and ORCID enrichment), at fixed
+# keys under raw/bounded/, and each must be 1 byte to 10 MB and carry a full-object SHA-256
+# checksum (staged with aws s3 cp --checksum-algorithm SHA256). A missing, oversized or
+# unchecksummed input stops the run before any job starts. The snapshot label is derived from
+# those checksums: course-bounded-<first 16 hex of sha256 over "<flag> <sha256 hex>" lines in
+# this order>. scripts/run-bounded-pipeline.sh (course_key and the course snapshot label) uses the
+# same keys, flags, order and derivation, and records the same label.
+inputs=(
+  "dblp raw/bounded/dblp.xml"
+  "crossref raw/bounded/crossref-works.jsonl"
+  "openalex-works raw/bounded/openalex-works.jsonl"
+  "openalex-authors raw/bounded/openalex-authors.jsonl"
+  "orcid-ids raw/bounded/orcid-ids.txt"
+)
+input_args=()
+label_lines=""
+for entry in "${inputs[@]}"; do
+  flag=${entry%% *} key=${entry#* }
+  head=$(aws s3api head-object --bucket "$bucket" --key "$key" --checksum-mode ENABLED \
+    --query '[ContentLength, ChecksumSHA256, ChecksumType]' --output text)
+  read -r bytes sum ctype <<<"$head"
+  if [[ ! $bytes =~ ^[0-9]{1,8}$ ]] || (( bytes == 0 || bytes > 10000000 )); then
+    printf 'FAILED bounded input %s must be between 1 and 10000000 bytes\n' "$key" >&2
+    exit 1
+  fi
+  if [[ ! $sum =~ ^[A-Za-z0-9+/]{43}=$ || ! $ctype =~ ^(FULL_OBJECT|None)$ ]]; then
+    printf 'FAILED bounded input %s has no full-object SHA-256 checksum\n' "$key" >&2
+    exit 1
+  fi
+  hex=$(printf '%s' "$sum" | base64 --decode | od -An -v -tx1 | tr -d ' \n')
+  [[ $hex =~ ^[a-f0-9]{64}$ ]]
+  label_lines+="$flag $hex"$'\n'
+  input_args+=("--$flag" "s3a://$bucket/$key")
+done
+snapshot="course-bounded-$(printf '%s' "$label_lines" | sha256sum | cut -c1-16)"
+[[ $snapshot =~ ^course-bounded-[a-f0-9]{16}$ ]]
 export SCHOLARCHAIN_PIPELINE__MAX_INPUT_RECORDS=10000
-printf 'STEP hadoop-distributed\n'
+printf 'STEP hadoop-distributed inputs=%s snapshot=%s\n' "${#inputs[@]}" "$snapshot"
 hadoop jar hadoop.jar io.scholarchain.hadoop.PipelineTool \
-  --dblp "s3a://$bucket/raw/bounded/dblp.xml" --snapshot "$snapshot" \
+  "${input_args[@]}" --snapshot "$snapshot" \
   --nonce "$nonce" --created-at "$created_at" --output-root "s3a://$bucket/$output" \
   --reducers 2 --max-record-bytes 262144 | tee hadoop.log
 hadoop_run=$(sed -nE 's/^run run:(v1):([a-f0-9]{64}) complete;.*$/\1-\2/p' hadoop.log)
 [[ $hadoop_run =~ ^v1-[a-f0-9]{64}$ ]]
 aws s3 sync --only-show-errors "s3://$bucket/$output/" "$work/hadoop/"
 printf 'STEP entity-resolution-bounded\n'
-java -Xmx1g -cp entity.jar io.scholarchain.er.Main --input-root "$work/hadoop" \
+# ER runs as a local JVM on the primary node (m5.xlarge, 16 GiB), after the Hadoop client has
+# exited and before spark-submit starts, so only the primary daemons run beside it. Measured
+# 2026-11-29 on the enriched-2026-11-29 set (5,106 input records, 591,954 decisions) with this
+# assembly: -Xmx3g and -Xmx4g ran out of heap, -Xmx5g passed under heavy GC, and -Xmx6g passed
+# with 5.9 GB peak RSS. 6g keeps a margin over the 4-5g threshold and fits beside the documented
+# primary daemon heaps for m5.xlarge (RM, proxy and JobHistory 2416 MiB each, NameNode 1843 MiB).
+# An OutOfMemoryError ends the JVM at once instead of leaving the step to the 70-minute timeout.
+java -Xmx6g -XX:+ExitOnOutOfMemoryError -cp entity.jar io.scholarchain.er.Main --input-root "$work/hadoop" \
   --input-run "$hadoop_run" --output-root "$shared/entity" --nonce "$nonce" \
   --created-at "$created_at" | tee entity.log
 entity_run=$(sed -nE 's/^run run:(v1):([a-f0-9]{64}) complete;.*$/\1-\2/p' entity.log)

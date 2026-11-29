@@ -31,6 +31,7 @@ import software.amazon.awssdk.services.s3.S3Client
 import software.amazon.awssdk.services.s3.model.{
   GetObjectRequest,
   HeadObjectRequest,
+  ListObjectsV2Request,
   PutObjectRequest,
   S3Exception
 }
@@ -71,7 +72,15 @@ private[storage] object AwsCall:
   def malformed[A](operation: String): StorageResult[A] =
     Left(StorageFailure(FailureKind.Rejected, operation, "malformed service response"))
 
-final class AwsObjectStore(client: S3Client, bucket: String) extends ObjectStore:
+/** With `listBeforeGet`, `get` first lists `prefix = key, maxKeys = 1` and matches the exact key,
+  * so absence never depends on GetObject's 404-versus-403 choice (which follows s3:ListBucket). A
+  * listed key is then read; any GetObject error, including 403 and 404, is a failure. General
+  * purpose buckets list keys in lexicographic order, so an existing key is the first result. The
+  * caller needs s3:ListBucket for an `s3:prefix` that matches the full key. Without the flag, the
+  * historical behaviour is kept: GetObject 404 reads as missing.
+  */
+final class AwsObjectStore(client: S3Client, bucket: String, listBeforeGet: Boolean = false)
+    extends ObjectStore:
   def put(
       key: ObjectKey,
       payload: Array[Byte],
@@ -114,32 +123,51 @@ final class AwsObjectStore(client: S3Client, bucket: String) extends ObjectStore
   def get(key: ObjectKey, maxBytes: Int): StorageResult[Option[Array[Byte]]] =
     if maxBytes < 1 || maxBytes > 64 * 1024 * 1024 then
       Storage.invalid("s3-get", "maxBytes must be in 1–64 MiB")
+    else if listBeforeGet then
+      listed(key).flatMap { present =>
+        if present then AwsCall("s3-get")(read(key, maxBytes)) else Right(None)
+      }
     else
       AwsCall("s3-get") {
-        try
-          val stream = client.getObject(
-            GetObjectRequest
-              .builder()
-              .bucket(bucket)
-              .key(key.value)
-              .build()
-          )
-          try
-            if stream.response().contentLength() > maxBytes.toLong then
-              stream.abort()
-              Storage.invalid("s3-get", "object exceeds requested byte bound")
-            else
-              val bytes = stream.readNBytes(maxBytes + 1)
-              if bytes.length > maxBytes then
-                stream.abort()
-                Storage.invalid("s3-get", "object exceeds requested byte bound")
-              else if !Option(stream.response().metadata().get("sha256"))
-                  .contains(Storage.sha256(bytes))
-              then AwsCall.malformed("s3-get")
-              else Right(Some(bytes))
-          finally stream.close()
+        try read(key, maxBytes)
         catch case e: S3Exception if e.statusCode() == 404 => Right(None)
       }
+
+  private def listed(key: ObjectKey): StorageResult[Boolean] =
+    AwsCall("s3-list") {
+      val response = client.listObjectsV2(
+        ListObjectsV2Request
+          .builder()
+          .bucket(bucket)
+          .prefix(key.value)
+          .maxKeys(1)
+          .build()
+      )
+      Right(Option(response.contents()).exists(_.asScala.exists(_.key() == key.value)))
+    }
+
+  private def read(key: ObjectKey, maxBytes: Int): StorageResult[Option[Array[Byte]]] =
+    val stream = client.getObject(
+      GetObjectRequest
+        .builder()
+        .bucket(bucket)
+        .key(key.value)
+        .build()
+    )
+    try
+      if stream.response().contentLength() > maxBytes.toLong then
+        stream.abort()
+        Storage.invalid("s3-get", "object exceeds requested byte bound")
+      else
+        val bytes = stream.readNBytes(maxBytes + 1)
+        if bytes.length > maxBytes then
+          stream.abort()
+          Storage.invalid("s3-get", "object exceeds requested byte bound")
+        else if !Option(stream.response().metadata().get("sha256"))
+            .contains(Storage.sha256(bytes))
+        then AwsCall.malformed("s3-get")
+        else Right(Some(bytes))
+    finally stream.close()
 
 final class AwsOperationalStore(
     client: DynamoDbClient,

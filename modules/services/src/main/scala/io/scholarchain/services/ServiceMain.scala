@@ -73,6 +73,8 @@ private[services] final class RunningRole(
 /** The same packaged binary starts one explicitly selected independently deployable process. */
 object ServiceMain:
   def main(args: Array[String]): Unit =
+    // The one-off loader task is a batch command, not a role: it never opens a listener.
+    if SnapshotLoad.selected(args) then sys.exit(SnapshotLoad.main(sys.env))
     try
       require(args.length == 1, "select query, jobs, or read")
       val role = Role.values.find(_.wire == args(0)).getOrElse(throw IllegalArgumentException())
@@ -250,7 +252,7 @@ object ServiceMain:
       workflow: CollaborationRequest => StorageResult[CollaborationResult]
   )
 
-  private final class Configuration(env: Map[String, String]):
+  private[services] final class Configuration(env: Map[String, String]):
     def optional(key: String): Option[String] =
       env.get("SCHOLARCHAIN_SERVICE_" + key).filter(v => v.nonEmpty && v.length <= 16384)
     def required(key: String): String =

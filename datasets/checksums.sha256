@@ -10,3 +10,16 @@ d36186e2fec9f960965dc319d8d9491c482357695be7d8bcfa34fdd2d1634c24  samples/openal
 0bdac9aba1f39fb9134052f049a263618320383413a5761c9e8dd428befc865d  samples/openalex/works.jsonl
 c2caaed4de476b10f363b35aae48383b14e5d78448a1df37d06fec186ce244c6  samples/orcid/fetch-log.tsv
 98cf9e2c910991c2194881760ac81b45da5333131e350d428699462de21ddfb2  samples/orcid/orcid-ids.txt
+6c06bba16f46da161fba2e081331537ec2f4572f9a42b587cdb92a47b5b3702f  samples/sets/enriched-2026-11-29/crossref/fetch-log.tsv
+964c43b4136df884947d4867dfd8b669717b2916f4a083fc8efd6c0f5e9dbb04  samples/sets/enriched-2026-11-29/crossref/works.jsonl
+bf17f352528cb88cac62251ec3effbad5a0174e1874d044fbd1b0e80ad83d53b  samples/sets/enriched-2026-11-29/dblp/dblp-sample.xml
+2d864498f9eef9298662df11e3874171ff24cd4a21ab5974f1369c90acdb1ef6  samples/sets/enriched-2026-11-29/dblp/dblp.dtd
+8402a345d87170b636842ffc452236466e6749990180e9cc3c469b415acd9985  samples/sets/enriched-2026-11-29/dblp/dblp.remote-info.txt
+a5a9fdc31d35c0519ef888d27a6730aebee54d2a36b2e0e9c0974c69880ee4d7  samples/sets/enriched-2026-11-29/dblp/dblp.xml.gz.md5
+18eeb2429f878228fcc15f51ccaac0c02bf0ac0fecd53fcb9729ab1b5db207ae  samples/sets/enriched-2026-11-29/dblp/selection-report.json
+de37f3fe35c220a890f6807377bcd83a97b5406b5d2920fe16ea6c37fd996b26  samples/sets/enriched-2026-11-29/openalex/authors-fetch-log.tsv
+25d582c73579b56aa89eec5721909a1bd2792b6acda318553d7c936120f4e975  samples/sets/enriched-2026-11-29/openalex/authors.jsonl
+6c06bba16f46da161fba2e081331537ec2f4572f9a42b587cdb92a47b5b3702f  samples/sets/enriched-2026-11-29/openalex/fetch-log.tsv
+9e7117d4d339b0c40cc139bf4f2ce7975588d1bad84ea5482d18383730f6c93e  samples/sets/enriched-2026-11-29/openalex/works.jsonl
+a60e22bb315410d61163c3f1ed238d4e455bd312acd3cf5e3fc6ddfea085cfc3  samples/sets/enriched-2026-11-29/orcid/fetch-log.tsv
+ea6e3dddfd840a5bba1e7b3f2c9d79ba885ead06788fdb5f04ddf94781860a8e  samples/sets/enriched-2026-11-29/orcid/orcid-ids.txt

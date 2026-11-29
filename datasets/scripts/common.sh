@@ -6,7 +6,17 @@ DS_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SAMPLES="$DS_ROOT/samples"
 CACHE="${SCHOLARCHAIN_DATASET_CACHE:-${TMPDIR:-/tmp}/scholarchain-dataset-cache}"
 FORCE=0
-mkdir -p "$SAMPLES" "$CACHE"
+# Optional versioned sample set (Phase 14). Unset (default) = the original fixed layout
+# datasets/samples/<dataset>/ and the original cache list files. Set SCHOLARCHAIN_SAMPLE_SET=<name>
+# to write datasets/samples/sets/<name>/<dataset>/ and keep the set's list files in $CACHE/sets/<name>.
+# Per-id raw API responses stay shared in $CACHE (they are identical for the same request).
+SAMPLE_SET="${SCHOLARCHAIN_SAMPLE_SET:-}"
+WORK="$CACHE"
+if [[ -n "$SAMPLE_SET" ]]; then
+  if [[ ! "$SAMPLE_SET" =~ ^[a-z0-9][a-z0-9.-]{0,63}$ ]]; then echo "SCHOLARCHAIN_SAMPLE_SET must match [a-z0-9][a-z0-9.-]{0,63}" >&2; exit 64; fi
+  SAMPLES="$DS_ROOT/samples/sets/$SAMPLE_SET"; WORK="$CACHE/sets/$SAMPLE_SET"
+fi
+mkdir -p "$SAMPLES" "$CACHE" "$WORK"
 
 log() { printf '[%s] %s\n' "$(date -u +%H:%M:%S)" "$*" >&2; }
 

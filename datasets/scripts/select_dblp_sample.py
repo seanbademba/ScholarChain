@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """Deterministic DBLP sample selection from a byte-range prefix of dblp.xml.gz.
 
-Run with:  python3 -I select_dblp_sample.py PREFIX_GZ OUT_DIR [--cap N]
+Run with:  python3 -I select_dblp_sample.py PREFIX_GZ OUT_DIR [--cap N] [--extra-seeds K]
 
 Selection rule (also recorded in dataset-manifest.yaml):
   universe  = <article>/<inproceedings> records in the prefix with year in [YEAR_MIN, YEAR_MAX]
               and at least one <ee> DOI link (doi.org/10.*)
-  seeds     = SEEDS (exact DBLP author strings, including homonym suffix)
+  seeds     = SEEDS (exact DBLP author strings, including homonym suffix); with --extra-seeds K
+              (default 0, the original behaviour) the K most prolific universe authors of
+              VENUE_PREFIX records (record count descending, then author string) are appended
   tier 0    = universe records having a seed author
   tier 1    = universe records having an author who coauthored a tier-0 record, ordered by
               (key prefix VENUE_PREFIX first, then DBLP key), added until CAP - ARTICLE_RESERVE
@@ -25,6 +27,8 @@ VENUE_PREFIX = "conf/sigir/"
 MIN_BIG, BIG_N = 20, 2
 CAP = 400
 ARTICLE_RESERVE = 60
+MAX_CAP = 2000          # hard bound on --cap
+MAX_EXTRA_SEEDS = 50    # hard bound on --extra-seeds
 
 REC = re.compile(r'<(article|inproceedings)\b[^>]*>.*?</\1>', re.S)
 
@@ -54,8 +58,13 @@ def info(rec):
 def main():
     args = sys.argv[1:]
     cap = CAP
+    extra = 0
     if '--cap' in args:
         i = args.index('--cap'); cap = int(args[i + 1]); del args[i:i + 2]
+    if '--extra-seeds' in args:
+        i = args.index('--extra-seeds'); extra = int(args[i + 1]); del args[i:i + 2]
+    if not (1 <= cap <= MAX_CAP) or not (0 <= extra <= MAX_EXTRA_SEEDS):
+        sys.exit('bounds: 1 <= --cap <= %d, 0 <= --extra-seeds <= %d' % (MAX_CAP, MAX_EXTRA_SEEDS))
     prefix, outdir = args
     txt = read_prefix(prefix)
     universe = []
@@ -67,9 +76,15 @@ def main():
         if YEAR_MIN <= year <= YEAR_MAX and authors:
             universe.append((key, year, authors, rec))
     universe.sort(key=lambda x: x[0])
+    seeds = list(SEEDS)
+    if extra:
+        prolific = collections.Counter(a for key, _, authors, _ in universe
+                                       if key.startswith(VENUE_PREFIX) for a in authors)
+        ranked = sorted((a for a in prolific if a not in seeds), key=lambda a: (-prolific[a], a))
+        seeds += ranked[:extra]
     chosen = {}
     for key, year, authors, rec in universe:
-        if any(a in SEEDS for a in authors):
+        if any(a in seeds for a in authors):
             chosen[key] = (year, authors, rec)
     tier0 = len(chosen)
     co = {a for _, (_, authors, _) in chosen.items() for a in authors}
@@ -110,7 +125,7 @@ def main():
         'prefix_sha256': hashlib.sha256(open(prefix, 'rb').read()).hexdigest(),
         'universe_records': len(universe), 'tier0': tier0, 'tier1': tier1, 'tier2': tier2,
         'records': len(keys), 'max_team': max(teams),
-        'max_team_key': keys[teams.index(max(teams))], 'seeds': SEEDS,
+        'max_team_key': keys[teams.index(max(teams))], 'seeds': seeds,
         'distinct_authors': len(people_final),
         'distinct_authors_before_tier2': len(people),
     }

@@ -393,6 +393,127 @@ datasets:
     validation_commands:
       - "true"
 
+# Versioned sample sets (Phase 14, Option A "enriched EMR", human-approved). A set lives in
+# datasets/samples/sets/<id>/ and never replaces the original sample above (tests and Phase 3-13 evidence
+# depend on it). Set files are checked against the set's own limits (validate-manifest.sh) and are sealed
+# in datasets/checksums.sha256 with the other sample files.
+sample_sets:
+  - id: enriched-2026-11-29
+    snapshot_id: "2026-11-29"
+    root: datasets/samples/sets/enriched-2026-11-29
+    purpose: "Bounded enriched corpus for the course EMR path (Hadoop with all five inputs); target about 11,000-12,000 unique semantic documents"
+    limits:
+      max_file_bytes: 10000000          # EMR staged-input bound per file
+      max_total_bytes: 30000000         # whole set, including logs and provenance files
+      max_input_records: 10000          # Hadoop pipeline.max-input-records on EMR (counts all inputs)
+      max_record_bytes: 262144          # Hadoop --max-record-bytes
+    rebuild:
+      env: "SCHOLARCHAIN_SAMPLE_SET=enriched-2026-11-29"
+      commands:
+        - bash datasets/scripts/fetch_dblp.sh
+        - bash datasets/scripts/make_dblp_sample.sh --force --cap 1400 --extra-seeds 4
+        - bash datasets/scripts/fetch_crossref_openalex.sh --lean --max-dois 1402 --max-authors 600
+        - bash datasets/scripts/fetch_orcid.sh --max-ids 300
+        - bash datasets/scripts/seal-checksums.sh
+      reproducibility_note: >
+        DBLP is reproducible only from the same live-file bytes (prefix sha256 below); dblp.xml.gz is overwritten
+        by dblp. API records (Crossref, OpenAlex, ORCID) change over time, so a later rebuild gives different
+        bytes; the committed files and their sha256 are the reference.
+    provenance:
+      dblp:
+        source_url: https://dblp.org/xml/dblp.xml.gz
+        retrieved_on: "2026-11-29"
+        remote_last_modified: "Sat, 28 Nov 2026 23:42:04 GMT"
+        remote_content_length_bytes: 1126207894
+        remote_md5: ceac33fd204af8cbd9e03fa766a58883
+        prefix_bytes: 67108864            # HTTP Range 0-67108863 (64 MiB), fetch_dblp.sh range checks passed
+        prefix_sha256: 205be240cdfbb486f52632640e9dbf8396e65ed58b9783808955a856e6594339
+        dtd_sha256: 2d864498f9eef9298662df11e3874171ff24cd4a21ab5974f1369c90acdb1ef6   # identical to the 2026-11-24 dtd
+        subset_rule: >
+          select_dblp_sample.py --cap 1400 --extra-seeds 4 over the prefix. Universe = article/inproceedings with year
+          2019-2024 and a DOI ee link (129,723 records). Seeds = the original three plus the 4 most prolific conf/sigir/
+          universe authors (record count, then name): Yiqun Liu 0001, Min Zhang 0006, Hamed Zamani, Xiangnan He 0001.
+          Tier 0 = 273, tier 1 = 1,127 (coauthor records, conf/sigir/ first, then DBLP key), tier 2 = 2 largest teams
+          (72 authors max, conf/wacv/KieferKPZPABDRQAHZXZTSSZZZAJLZLRVGMHXE23). Records copied byte-for-byte; 1,402
+          unique keys and 1,402 unique DOIs. Continuity: the same selector with the original settings (--cap 400,
+          no extra seeds) on this prefix reproduces the committed 2026-11-24 dblp-sample.xml byte-for-byte; 400 of its
+          402 records are in this set (the two ISSCC tier-2 records were displaced by larger teams).
+      crossref:
+        source_url: https://api.crossref.org/works/{doi}
+        retrieved_on: "2026-11-29"
+        rule: "All 1,402 DBLP DOIs, GET /works/{doi}, public pool at about 1 request/second (documented public limit: 5/s single-record, concurrency 1); 1,402 HTTP 200. 'reference' dropped (as in the original sample)."
+      openalex:
+        source_url: https://api.openalex.org/
+        retrieved_on: "2026-11-29"
+        rule: >
+          Works: all 1,402 DOIs, GET /works/doi:{doi}, 1,402 HTTP 200. Authors: the first 600 distinct
+          authorships[].author.id in work order (3,632 distinct ids available), GET /authors/{id}, 600 HTTP 200.
+          Keyless, no mailto, at most 5 requests/second (documented keyless limit 10/s; singleton lookups cost 0 credits).
+        size_method: >
+          fetch_crossref_openalex.sh --lean: deterministic field projection (datasets/scripts/lean-openalex-work.jq,
+          lean-openalex-author.jq) keeping every field the Hadoop OpenAlex normalizer reads plus identifying metadata;
+          values are copied unchanged, nothing is synthesized. The original trimming gave a works file of 11,132,355
+          bytes (over the 10,000,000-byte bound); the projection gives 5,660,232 bytes.
+        author_cap_method: >
+          The author cap is a bounded prefix of the work-order author list and was set by local measurement: with
+          2,000 authors (8,504,240 bytes) the pipeline produced 5,298 institutions and an expected 14,348 semantic
+          documents; 600 authors give 2,782 institutions and 11,832, inside the 11,000-12,000 target.
+      orcid:
+        source_url: https://pub.orcid.org/v3.0/{orcid}/record
+        retrieved_on: "2026-11-29"
+        rule: "First 300 iDs (existing cap) of OpenAlex authors[].orcid then Crossref author[].ORCID, de-duplicated (1,276 available); anonymous GET at about 1/s; 300 HTTP 200. Records written only to the local cache ($SCHOLARCHAIN_DATASET_CACHE/sets/enriched-2026-11-29/orcid-records.jsonl), never committed; iD list and status log committed."
+    license_status: >
+      Same sources and terms as the datasets[] entries (verified again 2026-11-29): DBLP CC0 1.0 with ODC-BY 1.0
+      secondary (https://dblp.org/xml/README.txt); OpenAlex CC0; Crossref "almost none of the metadata is subject to
+      copyright, and you may use it for any purpose" (no SPDX id); ORCID: only iDs and HTTP statuses committed,
+      API records cache-only under the Public APIs Terms of Service (anonymous-read fit UNVERIFIED, as before).
+    files:
+      - {dataset: dblp, path: datasets/samples/sets/enriched-2026-11-29/dblp/dblp-sample.xml, bytes: 858417, sha256: bf17f352528cb88cac62251ec3effbad5a0174e1874d044fbd1b0e80ad83d53b, records: 1402, pipeline_input: true}
+      - {dataset: dblp, path: datasets/samples/sets/enriched-2026-11-29/dblp/dblp.dtd, bytes: 13134, sha256: 2d864498f9eef9298662df11e3874171ff24cd4a21ab5974f1369c90acdb1ef6}
+      - {dataset: dblp, path: datasets/samples/sets/enriched-2026-11-29/dblp/selection-report.json, bytes: 485, sha256: 18eeb2429f878228fcc15f51ccaac0c02bf0ac0fecd53fcb9729ab1b5db207ae}
+      - {dataset: dblp, path: datasets/samples/sets/enriched-2026-11-29/dblp/dblp.remote-info.txt, bytes: 41, sha256: 8402a345d87170b636842ffc452236466e6749990180e9cc3c469b415acd9985}
+      - {dataset: dblp, path: datasets/samples/sets/enriched-2026-11-29/dblp/dblp.xml.gz.md5, bytes: 46, sha256: a5a9fdc31d35c0519ef888d27a6730aebee54d2a36b2e0e9c0974c69880ee4d7}
+      - {dataset: crossref, path: datasets/samples/sets/enriched-2026-11-29/crossref/works.jsonl, bytes: 5299076, sha256: 964c43b4136df884947d4867dfd8b669717b2916f4a083fc8efd6c0f5e9dbb04, records: 1402, pipeline_input: true}
+      - {dataset: crossref, path: datasets/samples/sets/enriched-2026-11-29/crossref/fetch-log.tsv, bytes: 72154, sha256: 6c06bba16f46da161fba2e081331537ec2f4572f9a42b587cdb92a47b5b3702f}
+      - {dataset: openalex, path: datasets/samples/sets/enriched-2026-11-29/openalex/works.jsonl, bytes: 5660232, sha256: 9e7117d4d339b0c40cc139bf4f2ce7975588d1bad84ea5482d18383730f6c93e, records: 1402, pipeline_input: true}
+      - {dataset: openalex, path: datasets/samples/sets/enriched-2026-11-29/openalex/authors.jsonl, bytes: 2094496, sha256: 25d582c73579b56aa89eec5721909a1bd2792b6acda318553d7c936120f4e975, records: 600, pipeline_input: true}
+      - {dataset: openalex, path: datasets/samples/sets/enriched-2026-11-29/openalex/fetch-log.tsv, bytes: 72154, sha256: 6c06bba16f46da161fba2e081331537ec2f4572f9a42b587cdb92a47b5b3702f}
+      - {dataset: openalex, path: datasets/samples/sets/enriched-2026-11-29/openalex/authors-fetch-log.tsv, bytes: 9600, sha256: de37f3fe35c220a890f6807377bcd83a97b5406b5d2920fe16ea6c37fd996b26}
+      - {dataset: orcid, path: datasets/samples/sets/enriched-2026-11-29/orcid/orcid-ids.txt, bytes: 6000, sha256: ea6e3dddfd840a5bba1e7b3f2c9d79ba885ead06788fdb5f04ddf94781860a8e, records: 300, pipeline_input: true}
+      - {dataset: orcid, path: datasets/samples/sets/enriched-2026-11-29/orcid/fetch-log.tsv, bytes: 7200, sha256: a60e22bb315410d61163c3f1ed238d4e455bd312acd3cf5e3fc6ddfea085cfc3}
+    bounds_2026_11_29:
+      pipeline_input_records_total: 5106     # 1402 + 1402 + 1402 + 600 + 300, limit 10000
+      largest_record_bytes: {dblp: 3144, crossref: 14179, openalex_works: 34960, openalex_authors: 61257, orcid: 20}   # limit 262144
+    statistics_2026_11_29:
+      dblp_records: 1402
+      dblp_distinct_author_strings: 3625
+      dblp_distinct_orcids_in_author_attributes: 1334
+      dblp_venue_prefixes: 54
+      dblp_venue_counts_top: {conf/sigir: 800, conf/aaai: 385, conf/chi: 50, conf/igarss: 22, conf/ijcnn: 15}
+      dblp_journal_articles: 0
+      dois_present_in_dblp_crossref_and_openalex: 1402
+      openalex_authors_with_orcid: 514
+      crossref_distinct_orcids: 961
+      orcid_ids_union_openalex_crossref: 1276
+      orcid_work_dois_in_dblp_sample: 128   # from the local ORCID cache
+    local_measurement_2026_11_29:
+      note: "Outputs are outside the repository (session scratch); JDK 17 (Corretto 17.0.21.1); SCHOLARCHAIN_PIPELINE__MAX_INPUT_RECORDS=10000; nonce phase14-enriched; createdAt 2026-11-29T00:00:00Z"
+      hadoop_run: run:v1:31ce068e2fa31de0328133d129f3a610a5c0c8b91bdb3e1f3611f9d0e4e276b0
+      entity_resolution_run: run:v1:886c935f058112720546d261f3287881832d474414e55ba072d43c16f99db259
+      spark_run: run:v1:b76c2925db8650ffe11bdaac53b383c392dc6fd2b637aea780047170e201be3c
+      works: 4206
+      researchers_2019_2024: 4013
+      coauthor_edges_2019_2024: 19709
+      communities: 412
+      topics: 414
+      institutions: 2782
+      paths: 5
+      expected_semantic_documents: 11832   # 4013 researchers + 4206 works + 414 topics + 2782 institutions + 412 communities + 5 paths; to be confirmed by the loader count
+    limitations:
+      - "Venue concentration: 800 of 1,402 records (57.06%) are conf/sigir, 385 AAAI; no journal articles (prefix-derived)."
+      - "OpenAlex authors are a bounded 600 of 3,632 authorship ids; authors only contribute institutions to the pipeline."
+      - "Entity resolution produced 591,954 decisions (old sample 64,039) and needed an 8 GiB sbt heap locally (the default heap ran out of memory)."
+
 # Synthetic fixtures: NOT real data. Excluded from every real-dataset statistic, from datasets[], from
 # limits.max_total_sample_bytes, from datasets/checksums.sha256 and from linked_sample.
 fixtures:

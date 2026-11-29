@@ -23,24 +23,49 @@ final case class GraphLoadInput(
 )
 
 object GraphLoadInput:
-  val maxRecordsPerDataset = 100000
-  private val maxInputBytesPerDataset = 32 * 1024 * 1024
+  val maxRecordsPerDataset = 250000
+  val maxInputBytesPerDataset: Int = 128 * 1024 * 1024
 
   def fromJsonLines(
       nodes: String,
       relationships: String,
       researcherMetrics: String = ""
   ): StorageResult[GraphLoadInput] =
+    fromJsonLines(
+      nodes,
+      relationships,
+      researcherMetrics,
+      maxInputBytesPerDataset,
+      maxRecordsPerDataset
+    )
+
+  /** The same decode with explicit bounds, so tests can probe the boundary on small inputs. */
+  private[storage] def fromJsonLines(
+      nodes: String,
+      relationships: String,
+      researcherMetrics: String,
+      maxBytes: Int,
+      maxRecords: Int
+  ): StorageResult[GraphLoadInput] =
     for
-      ns <- decode[GraphNode](nodes, "graph nodes")
-      es <- decode[GraphEdge](relationships, "graph edges")
-      ms <- decode[ResearcherMetrics](researcherMetrics, "researcher metrics")
+      ns <- decode[GraphNode](nodes, "graph nodes", maxBytes, maxRecords)
+      es <- decode[GraphEdge](relationships, "graph edges", maxBytes, maxRecords)
+      ms <- decode[ResearcherMetrics](researcherMetrics, "researcher metrics", maxBytes, maxRecords)
     yield GraphLoadInput(ns, es, ms)
 
-  private def decode[A: RecordContract](json: String, name: String): StorageResult[Vector[A]] =
-    if Storage.bytes(json).length > maxInputBytesPerDataset ||
-      json.linesIterator.take(maxRecordsPerDataset + 1).size > maxRecordsPerDataset
-    then Storage.invalid("neptune-decode", s"$name exceeds the local loader bound")
+  private def decode[A: RecordContract](
+      json: String,
+      name: String,
+      maxBytes: Int,
+      maxRecords: Int
+  ): StorageResult[Vector[A]] =
+    if Storage.bytes(json).length > maxBytes ||
+      json.linesIterator.take(maxRecords + 1).size > maxRecords
+    then
+      Storage.invalid(
+        "neptune-decode",
+        s"$name exceeds the local loader bound of ${Storage.byteBound(maxBytes)} or $maxRecords records"
+      )
     else
       Codec
         .parseLines[A](json)
@@ -151,13 +176,21 @@ private object GraphCsv:
   private val propertyName = "[A-Za-z][A-Za-z0-9_]{0,63}".r
   private val maxPropertyColumns = 64
   private val maxCellChars = 1024 * 1024
-  private val csvByteBound = 64 * 1024 * 1024
+  val csvByteBound: Int = 256 * 1024 * 1024
+  private final case class Budget(remaining: Int, bound: Int)
   private val workIdsJson = "representativeWorkIdsJson"
 
   def validate(runId: String, input: GraphLoadInput): StorageResult[Unit] =
+    validate(runId, input, GraphLoadInput.maxRecordsPerDataset)
+
+  private[storage] def validate(
+      runId: String,
+      input: GraphLoadInput,
+      maxRecords: Int
+  ): StorageResult[Unit] =
     val sizes = Seq(input.nodes.size, input.relationships.size, input.researcherMetrics.size)
-    if input.nodes.isEmpty || sizes.exists(_ > GraphLoadInput.maxRecordsPerDataset) then
-      fail("expected a nonempty bounded graph")
+    if input.nodes.isEmpty || sizes.exists(_ > maxRecords) then
+      fail(s"expected a nonempty graph with at most $maxRecords records per dataset")
     else
       val nodes = input.nodes.iterator.map(n => n.nodeId -> n).toMap
       val edges = input.relationships.map(_.edgeId)
@@ -277,17 +310,24 @@ private object GraphCsv:
       case None => edge.properties.get("representativeWorkIds").map(_.split("\\|", -1).toVector)
 
   def render(input: GraphLoadInput): StorageResult[SortedMap[String, Array[Byte]]] =
+    render(input, csvByteBound)
+
+  /** Renders with an explicit total byte bound across all files (tests probe the boundary). */
+  private[storage] def render(
+      input: GraphLoadInput,
+      bound: Int
+  ): StorageResult[SortedMap[String, Array[Byte]]] =
     val metrics = input.researcherMetrics.groupBy(_.researcherId)
     val nodeGroups = input.nodes.groupBy(_.nodeType).toVector.sortBy(_._1.wire)
     val edgeGroups = input.relationships.groupBy(_.edgeType).toVector.sortBy(_._1.wire)
     val nodeFiles = nodeGroups.map { (klass, rows) =>
-      s"nodes-${klass.wire}.csv" -> ((budget: Int) => nodes(rows, metrics, budget))
+      s"nodes-${klass.wire}.csv" -> ((budget: Int) => nodes(rows, metrics, Budget(budget, bound)))
     }
     val edgeFiles = edgeGroups.map { (klass, rows) =>
-      s"edges-${klass.wire}.csv" -> ((budget: Int) => edges(rows, budget))
+      s"edges-${klass.wire}.csv" -> ((budget: Int) => edges(rows, Budget(budget, bound)))
     }
     Storage
-      .fold(nodeFiles ++ edgeFiles, (SortedMap.empty[String, Array[Byte]], csvByteBound)) {
+      .fold(nodeFiles ++ edgeFiles, (SortedMap.empty[String, Array[Byte]], bound)) {
         case ((files, budget), (name, renderFile)) =>
           renderFile(budget).map(bytes => (files.updated(name, bytes), budget - bytes.length))
       }
@@ -302,7 +342,7 @@ private object GraphCsv:
   private def nodes(
       values: Vector[GraphNode],
       metrics: Map[String, Vector[ResearcherMetrics]],
-      budget: Int
+      budget: Budget
   ): StorageResult[Array[Byte]] =
     propertyColumns(values.iterator.flatMap(_.properties.keysIterator)).flatMap { props =>
       val isResearcher = values.head.nodeType == NodeClass.Researcher
@@ -339,7 +379,7 @@ private object GraphCsv:
       "lastCollaborationYear" -> "Int"
     )
 
-  private def edges(values: Vector[GraphEdge], budget: Int): StorageResult[Array[Byte]] =
+  private def edges(values: Vector[GraphEdge], budget: Budget): StorageResult[Array[Byte]] =
     val isCoauthor = values.head.edgeType == EdgeClass.CoauthoredWith
     val keys = values.iterator.flatMap(_.properties.keysIterator)
     propertyColumns(keys).flatMap { allProps =>
@@ -386,12 +426,12 @@ private object GraphCsv:
   private def csv(
       header: Vector[String],
       rows: Iterator[StorageResult[Vector[String]]],
-      budget: Int
+      budget: Budget
   ): StorageResult[Array[Byte]] =
     val writer = new java.io.ByteArrayOutputStream
     def write(bytes: Array[Byte]): StorageResult[Unit] =
-      if bytes.length > budget - writer.size() then
-        fail("CSV output exceeds the 64 MiB local bound")
+      if bytes.length > budget.remaining - writer.size() then
+        fail(s"CSV output exceeds the ${Storage.byteBound(budget.bound)} local bound")
       else Right(writer.write(bytes))
 
     val comma = Storage.bytes(",")

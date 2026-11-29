@@ -34,6 +34,9 @@ c_floating()    { awk '!d && /^      id: "2026-11-24"/ {sub(/2026-11-24/, "lates
 c_unmodified()  { :; }
 c_fixture()     { sed -i.bak 's/Synthetic Author A05/Synthetic Author Z99/' fixtures/synthetic/dblp-articles.xml && rm -f fixtures/synthetic/dblp-articles.xml.bak; }
 c_orcidrecords() { echo '{"orcid":"0000-0000-0000-0000"}' > samples/orcid/records.jsonl; }
+# sample-set cases (Phase 14): one appended byte in a set file; an unlisted file inside a set
+c_setappend()   { printf 'x' >> samples/sets/enriched-2026-11-29/crossref/works.jsonl; }
+c_setextra()    { echo extra > samples/sets/enriched-2026-11-29/openalex/unlisted.txt; }
 
 run_case "a: malformed checksum line"        1 c_malformed
 run_case "b: well-formed wrong hash"         1 c_wronghash
@@ -44,6 +47,8 @@ run_case "f: floating snapshot (latest)"     1 c_floating
 run_case "g: unmodified copy"                0 c_unmodified
 run_case "h: fixture altered (stale hash)"   1 c_fixture
 run_case "i: named ORCID records reappear"   1 c_orcidrecords
+run_case "j: sample-set file appended byte"  1 c_setappend
+run_case "k: unlisted file in a sample set"  1 c_setextra
 
 echo
-if (( FAILS == 0 )); then echo "SELF-TEST RESULT: PASS ($CASES/9 cases)"; exit 0; else echo "SELF-TEST RESULT: FAIL ($FAILS failing of $CASES)"; exit 1; fi
+if (( FAILS == 0 )); then echo "SELF-TEST RESULT: PASS ($CASES/11 cases)"; exit 0; else echo "SELF-TEST RESULT: FAIL ($FAILS failing of $CASES)"; exit 1; fi

@@ -1,0 +1,13 @@
+<!-- Selected only by the one-off loader command (SnapshotLoad.main). Service roles do not read it.
+     stdout is reserved for the single LOAD-RESULT line; warnings go to stderr without payloads. -->
+<configuration>
+  <appender name="STDERR" class="ch.qos.logback.core.ConsoleAppender">
+    <target>System.err</target>
+    <encoder>
+      <pattern>%d{yyyy-MM-dd'T'HH:mm:ss.SSSX} %-5level %logger{36} - %msg%n</pattern>
+    </encoder>
+  </appender>
+  <root level="WARN">
+    <appender-ref ref="STDERR" />
+  </root>
+</configuration>

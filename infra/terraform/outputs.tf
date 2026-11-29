@@ -95,3 +95,24 @@ output "pipeline_dead_letter_queue_url" {
 output "pipeline_operator_role" {
   value = try(aws_iam_role.pipeline_operator[0].arn, null)
 }
+
+output "loader" {
+  description = "Run-task inputs for the one-off snapshot loader (scripts/run-bounded-pipeline.sh --stage load), or null when it is not enabled."
+  value = length(aws_ecs_task_definition.loader) == 0 ? null : {
+    task_definition_arn     = aws_ecs_task_definition.loader[0].arn
+    family                  = aws_ecs_task_definition.loader[0].family
+    cluster                 = aws_ecs_cluster.services.name
+    subnets                 = local.app_subnets
+    security_group          = aws_security_group.role["jobs"].id
+    log_group               = aws_cloudwatch_log_group.loader[0].name
+    log_stream_prefix       = "${local.loader_stream_prefix}/${local.loader_container}"
+    container               = local.loader_container
+    image                   = "${aws_ecr_repository.role["jobs"].repository_url}:${var.artifact_revision}"
+    task_role               = aws_iam_role.ecs_loader[0].arn
+    neptune_import_role     = aws_iam_role.neptune_import.arn
+    neptune_target          = "${aws_neptune_cluster.graph[0].endpoint}:8182"
+    artifact_registry_table = aws_dynamodb_table.operational["ArtifactRegistry"].name
+    vector_bucket           = aws_s3vectors_vector_bucket.semantic.vector_bucket_name
+    vector_indexes          = sort(keys(aws_s3vectors_index.semantic))
+  }
+}
