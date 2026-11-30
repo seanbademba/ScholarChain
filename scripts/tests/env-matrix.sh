@@ -811,6 +811,20 @@ lib_case "cleanup contract: repeated env refused" 64 "$cleanup_spec --env course
 lib_case "cleanup contract: flag with value refused" 64 "$cleanup_spec --env course --mode inventory --cost-explorer=yes"
 lib_case "cleanup contract: valid" 0 "$cleanup_spec --env course --mode inventory --cost-explorer; [[ \$(sc_opt mode) == inventory ]] && sc_has cost-explorer"
 
+# Static: the EMR step runs `hadoop jar <jar>` on an assembly whose manifest sets Main-Class, so
+# RunJar would hand any class name after the jar to PipelineTool as its first argument (live
+# failure "unknown or incomplete argument: io.scholarchain.hadoop.PipelineTool"). Continuation
+# lines are joined first; at least one `hadoop jar` call must exist and none may name a class.
+emr_step="$SC_ROOT/infra/terraform/emr-pipeline.sh"
+emr_joined=$(awk '{ if (sub(/\\$/, "")) { buf = buf $0 " " } else { print buf $0; buf = "" } } END { if (buf != "") print buf; print "#END" }' "$emr_step")
+if [[ $(tail -n 1 <<<"$emr_joined") != "#END" ]] || ! grep -Eq '(^|[[:space:]])hadoop[[:space:]]+jar[[:space:]]' <<<"$emr_joined"; then
+  not_ok "emr-pipeline.sh hadoop jar passes no class name" "no hadoop jar call found or join failed"
+elif grep -Eq '(^|[[:space:]])hadoop[[:space:]]+jar[[:space:]]+[^[:space:]]+[[:space:]]+[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_$]*)+([[:space:]]|$)' <<<"$emr_joined"; then
+  not_ok "emr-pipeline.sh hadoop jar passes no class name" "a class name follows hadoop jar <jar>"
+else
+  ok "emr-pipeline.sh hadoop jar passes no class name"
+fi
+
 printf '%s passed, %s failed\n' "$passed" "$failed"
 if ((failed > 0)); then
   printf 'FAILED env-matrix\n'

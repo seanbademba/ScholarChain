@@ -56,7 +56,7 @@ snapshot="course-bounded-$(printf '%s' "$label_lines" | sha256sum | cut -c1-16)"
 [[ $snapshot =~ ^course-bounded-[a-f0-9]{16}$ ]]
 export SCHOLARCHAIN_PIPELINE__MAX_INPUT_RECORDS=10000
 printf 'STEP hadoop-distributed inputs=%s snapshot=%s\n' "${#inputs[@]}" "$snapshot"
-hadoop jar hadoop.jar io.scholarchain.hadoop.PipelineTool \
+hadoop jar hadoop.jar \
   "${input_args[@]}" --snapshot "$snapshot" \
   --nonce "$nonce" --created-at "$created_at" --output-root "s3a://$bucket/$output" \
   --reducers 2 --max-record-bytes 262144 | tee hadoop.log
