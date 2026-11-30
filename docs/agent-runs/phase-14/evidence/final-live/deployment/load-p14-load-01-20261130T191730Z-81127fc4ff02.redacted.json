@@ -1,0 +1,94 @@
+{
+  "schemaVersion": 1,
+  "kind": "snapshot-load",
+  "result": "failed",
+  "environment": "course",
+  "codeVersion": "314d06450d6901efe6e79e4a7a51b5b9da0d1236",
+  "nonce": "p14-load-01",
+  "createdAt": "2026-11-30T19:12:49Z",
+  "recordedAt": "2026-11-30T19:17:30Z",
+  "stage": "load",
+  "pipelineRecord": {
+    "path": "reports/deployments/course/pipeline-p14-enriched-05-20261130T162313Z-75d0a9b549e0.json",
+    "sha256": "967a69b3ed4582c9cbdce9b11d7b08dcb22e40af5df02ddf2051555e7b3adc76"
+  },
+  "runIds": {
+    "graph": "run:v1:371912091f3f280bebefdd0225b234cb206aca196aefc38e01df0e1ff750fdf1",
+    "entityResolution": "run:v1:32667f12829f4dc808814e1caace1b59096b10b9ac98786e90c11b12364903a9"
+  },
+  "loadSteps": [
+    "graph",
+    "vectors"
+  ],
+  "clientToken": "scholarchain-load-p14-load-01",
+  "task": {
+    "arn": "arn:aws:ecs:us-east-1:<ACCOUNT_ID>:task/scholarchain-course/25e796cd03094f5bbe42c31ec7cc4390",
+    "definition": "arn:aws:ecs:us-east-1:<ACCOUNT_ID>:task-definition/scholarchain-course-loader:1",
+    "cluster": "scholarchain-course",
+    "lastStatus": "STOPPED",
+    "exitCode": 1,
+    "stopCode": "EssentialContainerExited",
+    "stoppedReason": "Essential container in task exited"
+  },
+  "logs": {
+    "group": "/scholarchain/course/ecs/loader",
+    "stream": "loader/loader/25e796cd03094f5bbe42c31ec7cc4390",
+    "loadResultLines": 1
+  },
+  "loadResult": {
+    "schemaVersion": 1,
+    "status": "failed",
+    "steps": [
+      "graph",
+      "vectors"
+    ],
+    "graphRunId": "run:v1:371912091f3f280bebefdd0225b234cb206aca196aefc38e01df0e1ff750fdf1",
+    "entityRunId": "run:v1:32667f12829f4dc808814e1caace1b59096b10b9ac98786e90c11b12364903a9",
+    "nonce": "p14-load-01",
+    "codeRevision": "314d06450d6901efe6e79e4a7a51b5b9da0d1236",
+    "graph": {
+      "manifestKey": "graph/v1/run:v1:371912091f3f280bebefdd0225b234cb206aca196aefc38e01df0e1ff750fdf1/neptune-manifests/d673f36ad4ca7d7abba2b40519395273c1fad05985b810ff8d2dca3604d68529.json",
+      "loadId": "a687afa1-9ff7-47f5-9b8f-d96660098564",
+      "attempt": 1,
+      "neptuneStatus": "LOAD_CANCELLED_DUE_TO_ERRORS",
+      "skipped": false,
+      "verticesStaged": 34348,
+      "edgesStaged": 103481,
+      "metricsStaged": 4013
+    },
+    "vectors": {
+      "manifestKey": null,
+      "modelVersion": null,
+      "documentsRendered": null,
+      "documentsStaged": null,
+      "vectorsWritten": null,
+      "vectorsSkipped": null,
+      "vectorsFailed": null,
+      "embeddingInvocations": null,
+      "reportedInputTokens": null
+    },
+    "failure": {
+      "step": "graph",
+      "operation": "neptune-load",
+      "kind": "Rejected",
+      "detail": "Neptune load did not complete cleanly"
+    },
+    "elapsedMs": 177998
+  },
+  "verification": {},
+  "failureReason": "load-failed",
+  "configuration": {
+    "deadlineMs": 5400000,
+    "maxPolls": 210,
+    "pollSeconds": 30
+  },
+  "spend": {
+    "actualUsdBeforeRun": "0.16",
+    "runBoundUsd": "1.00"
+  },
+  "redaction": {
+    "originalFile": "load-p14-load-01-20261130T191730Z-81127fc4ff02.json",
+    "originalSha256": "b71b52562458ea286f783606db7147b98a732f033c77fc984ac8bc4c4a1685d7",
+    "scope": "AWS account and IP values redacted"
+  }
+}

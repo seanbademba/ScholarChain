@@ -1,0 +1,97 @@
+{
+  "schemaVersion": 1,
+  "kind": "bounded-pipeline",
+  "result": "succeeded",
+  "environment": "course",
+  "codeVersion": "314d06450d6901efe6e79e4a7a51b5b9da0d1236",
+  "nonce": "p14-enriched-05",
+  "createdAt": "2026-11-30T16:08:05Z",
+  "recordedAt": "2026-11-30T16:23:13Z",
+  "dataset": {
+    "uri": "s3://scholarchain-course-<ACCOUNT_ID>-data/raw/bounded/dblp.xml",
+    "bytes": 858417,
+    "etag": "\"f79fdf26c5facc5e608865d4e3bd6b4c\"",
+    "versionId": "4TsVIYwAnrNCgYIupb8aoxe7SfdQ3fwH",
+    "snapshot": "course-bounded-af76fbf96e04bcd8",
+    "sampleSet": "enriched-2026-11-29",
+    "inputs": [
+      {
+        "name": "dblp",
+        "uri": "s3://scholarchain-course-<ACCOUNT_ID>-data/raw/bounded/dblp.xml",
+        "bytes": 858417,
+        "etag": "\"f79fdf26c5facc5e608865d4e3bd6b4c\"",
+        "versionId": "4TsVIYwAnrNCgYIupb8aoxe7SfdQ3fwH",
+        "sha256": "bf17f352528cb88cac62251ec3effbad5a0174e1874d044fbd1b0e80ad83d53b",
+        "setPath": "datasets/samples/sets/enriched-2026-11-29/dblp/dblp-sample.xml"
+      },
+      {
+        "name": "crossref",
+        "uri": "s3://scholarchain-course-<ACCOUNT_ID>-data/raw/bounded/crossref-works.jsonl",
+        "bytes": 5299076,
+        "etag": "\"fcd4817ddcba9f123aef6e1509946629\"",
+        "versionId": "qqDLwisDA50ILz3rhseqsEmD0hNCUMHY",
+        "sha256": "964c43b4136df884947d4867dfd8b669717b2916f4a083fc8efd6c0f5e9dbb04",
+        "setPath": "datasets/samples/sets/enriched-2026-11-29/crossref/works.jsonl"
+      },
+      {
+        "name": "openalex-works",
+        "uri": "s3://scholarchain-course-<ACCOUNT_ID>-data/raw/bounded/openalex-works.jsonl",
+        "bytes": 5660232,
+        "etag": "\"e4c4e6f4af5c05a3816767170544dd8c\"",
+        "versionId": "E46JSnoNJqhuikg223E6kOwSlIk.urJ4",
+        "sha256": "9e7117d4d339b0c40cc139bf4f2ce7975588d1bad84ea5482d18383730f6c93e",
+        "setPath": "datasets/samples/sets/enriched-2026-11-29/openalex/works.jsonl"
+      },
+      {
+        "name": "openalex-authors",
+        "uri": "s3://scholarchain-course-<ACCOUNT_ID>-data/raw/bounded/openalex-authors.jsonl",
+        "bytes": 2094496,
+        "etag": "\"de58711fcec7ab4333532e4cfd5f6a89\"",
+        "versionId": "KSixObU_Z9bOmJAS5HQx.O.2ddpJm4WX",
+        "sha256": "25d582c73579b56aa89eec5721909a1bd2792b6acda318553d7c936120f4e975",
+        "setPath": "datasets/samples/sets/enriched-2026-11-29/openalex/authors.jsonl"
+      },
+      {
+        "name": "orcid-ids",
+        "uri": "s3://scholarchain-course-<ACCOUNT_ID>-data/raw/bounded/orcid-ids.txt",
+        "bytes": 6000,
+        "etag": "\"41ac68144fbfaf6f0ea60013c053b109\"",
+        "versionId": "efVC8ZXOaijytUBkH585HQjbGFQ8gPT3",
+        "sha256": "ea6e3dddfd840a5bba1e7b3f2c9d79ba885ead06788fdb5f04ddf94781860a8e",
+        "setPath": "datasets/samples/sets/enriched-2026-11-29/orcid/orcid-ids.txt"
+      }
+    ]
+  },
+  "runIds": {
+    "hadoop": "v1-f8b72ad454942739cf2952ac1df08ac886647ca565c5d3f38137d2dd2e8e54f2",
+    "entityResolution": "v1-32667f12829f4dc808814e1caace1b59096b10b9ac98786e90c11b12364903a9",
+    "spark": "v1-371912091f3f280bebefdd0225b234cb206aca196aefc38e01df0e1ff750fdf1"
+  },
+  "execution": "arn:aws:states:us-east-1:<ACCOUNT_ID>:execution:scholarchain-course-bounded-pipeline:p14-enriched-05",
+  "emrCluster": "j-020237010PZMXP9ODLEX",
+  "resume": {
+    "hadoopRun": "v1-f8b72ad454942739cf2952ac1df08ac886647ca565c5d3f38137d2dd2e8e54f2",
+    "erRun": "v1-32667f12829f4dc808814e1caace1b59096b10b9ac98786e90c11b12364903a9",
+    "snapshot": "course-bounded-af76fbf96e04bcd8",
+    "hadoopManifestSha256": "77c0eb01890c4cfe8e90a5a8b02b0fa4fcec0c4b5064597f593e506b97f30a56",
+    "upstreamNonce": "p14-enriched-04"
+  },
+  "configuration": {
+    "mode": "spark-resume",
+    "reducers": 2,
+    "maxRecordBytes": 262144,
+    "maxInputRecords": 10000,
+    "stepTimeout": "70m",
+    "stateMachineTimeoutSeconds": 4800
+  },
+  "outputs": {
+    "hadoop": "s3://scholarchain-course-<ACCOUNT_ID>-data/curated/phase12/p14-enriched-04/hadoop/",
+    "entityResolution": "s3://scholarchain-course-<ACCOUNT_ID>-data/graph/phase12/p14-enriched-05/entity/",
+    "graph": "s3://scholarchain-course-<ACCOUNT_ID>-data/graph/phase12/p14-enriched-05/graph/"
+  },
+  "redaction": {
+    "originalFile": "pipeline-p14-enriched-05-20261130T162313Z-75d0a9b549e0.json",
+    "originalSha256": "967a69b3ed4582c9cbdce9b11d7b08dcb22e40af5df02ddf2051555e7b3adc76",
+    "scope": "AWS account and IP values redacted"
+  }
+}

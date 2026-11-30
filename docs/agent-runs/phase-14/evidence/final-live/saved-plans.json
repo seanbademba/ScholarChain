@@ -1,0 +1,297 @@
+{
+  "staging-D": {
+    "sourceRevision": "314d06450d6901efe6e79e4a7a51b5b9da0d1236",
+    "planRevisionVariable": "314d06450d6901efe6e79e4a7a51b5b9da0d1236",
+    "planSha256": "bdfdd9751beec6337b9aefb5553c27500a15786721c1f01390edb74c013122f6",
+    "add": 77,
+    "change": 3,
+    "remove": 34,
+    "replacements": [],
+    "stateful": [
+      {
+        "address": "aws_cloudwatch_log_group.loader[0]",
+        "actions": [
+          "create"
+        ]
+      },
+      {
+        "address": "aws_cloudwatch_log_group.vector_audit[0]",
+        "actions": [
+          "create"
+        ]
+      },
+      {
+        "address": "aws_cloudwatch_log_group.workflow[0]",
+        "actions": [
+          "delete"
+        ]
+      }
+    ],
+    "iam": [
+      {
+        "address": "aws_iam_role.ecs_loader[0]",
+        "actions": [
+          "create"
+        ]
+      },
+      {
+        "address": "aws_iam_role.ecs_loader_execution[0]",
+        "actions": [
+          "create"
+        ]
+      },
+      {
+        "address": "aws_iam_role.step_functions[0]",
+        "actions": [
+          "delete"
+        ]
+      },
+      {
+        "address": "aws_iam_role.vector_audit[0]",
+        "actions": [
+          "create"
+        ]
+      },
+      {
+        "address": "aws_iam_role_policy.ecs_loader[0]",
+        "actions": [
+          "create"
+        ]
+      },
+      {
+        "address": "aws_iam_role_policy.ecs_loader_execution[0]",
+        "actions": [
+          "create"
+        ]
+      },
+      {
+        "address": "aws_iam_role_policy.ecs_runtime[\"jobs\"]",
+        "actions": [
+          "create"
+        ]
+      },
+      {
+        "address": "aws_iam_role_policy.ecs_runtime[\"query\"]",
+        "actions": [
+          "create"
+        ]
+      },
+      {
+        "address": "aws_iam_role_policy.ecs_runtime[\"read\"]",
+        "actions": [
+          "create"
+        ]
+      },
+      {
+        "address": "aws_iam_role_policy.emr_node[0]",
+        "actions": [
+          "delete"
+        ]
+      },
+      {
+        "address": "aws_iam_role_policy.emr_volume_key[0]",
+        "actions": [
+          "delete"
+        ]
+      },
+      {
+        "address": "aws_iam_role_policy.step_functions[0]",
+        "actions": [
+          "delete"
+        ]
+      },
+      {
+        "address": "aws_iam_role_policy.vector_audit[0]",
+        "actions": [
+          "create"
+        ]
+      }
+    ],
+    "serviceDesiredCounts": {
+      "jobs": 0,
+      "query": 0,
+      "read": 0
+    },
+    "savedPlanOnly": true
+  },
+  "recovery-R": {
+    "sourceRevision": "68c2b00adb3f17c3e5d51eff88891a8835b93431",
+    "planRevisionVariable": "314d06450d6901efe6e79e4a7a51b5b9da0d1236",
+    "planSha256": "72bd1c23e2ee0acc8cb2fa36b2fd962e3ad813a0d9137caf8ee3a6ef8132c4c4",
+    "add": 9,
+    "change": 3,
+    "remove": 9,
+    "replacements": [
+      "aws_api_gateway_rest_api.api[0]",
+      "aws_ecs_task_definition.loader[0]",
+      "aws_ecs_task_definition.role[\"jobs\"]",
+      "aws_ecs_task_definition.role[\"query\"]",
+      "aws_ecs_task_definition.role[\"read\"]"
+    ],
+    "stateful": [],
+    "iam": [],
+    "serviceDesiredCounts": {
+      "jobs": 0,
+      "query": 0,
+      "read": 0
+    },
+    "savedPlanOnly": true
+  },
+  "recovery-R2": {
+    "sourceRevision": "770d91a32a328a11911372eec954d4ced366981e",
+    "planRevisionVariable": "314d06450d6901efe6e79e4a7a51b5b9da0d1236",
+    "planSha256": "0163d33a8224b2a54eb5275fa7c066ed32aa60178f8bd040ccce21a9b5b2bead",
+    "add": 9,
+    "change": 3,
+    "remove": 11,
+    "replacements": [
+      "aws_api_gateway_rest_api.api[0]",
+      "aws_ecs_task_definition.loader[0]",
+      "aws_ecs_task_definition.neptune_diag[0]",
+      "aws_ecs_task_definition.role[\"jobs\"]",
+      "aws_ecs_task_definition.role[\"query\"]",
+      "aws_ecs_task_definition.role[\"read\"]"
+    ],
+    "stateful": [],
+    "iam": [],
+    "serviceDesiredCounts": {
+      "jobs": 0,
+      "query": 0,
+      "read": 0
+    },
+    "savedPlanOnly": true,
+    "reportedApply": {
+      "add": 9,
+      "change": 3,
+      "remove": 10
+    }
+  },
+  "activation-A3": {
+    "sourceRevision": "fa83c58d36691b30b16a3eb296fed8f0e5958fb6",
+    "planRevisionVariable": "314d06450d6901efe6e79e4a7a51b5b9da0d1236",
+    "planSha256": "baf0c9edcb1a2a4ddcf6d3751e5eb23b623638904bc3da455d853df2e5f31a49",
+    "add": 0,
+    "change": 3,
+    "remove": 0,
+    "replacements": [],
+    "stateful": [],
+    "iam": [],
+    "serviceDesiredCounts": {
+      "jobs": 1,
+      "query": 1,
+      "read": 1
+    },
+    "savedPlanOnly": true
+  },
+  "presenter-IP-recovery": {
+    "sourceRevision": "fa83c58d36691b30b16a3eb296fed8f0e5958fb6",
+    "planRevisionVariable": "314d06450d6901efe6e79e4a7a51b5b9da0d1236",
+    "planSha256": "c8a9f4013d13abb0422fc244e9fd3efe73cafe8e4e9f7ee1d1e9c5d567dfea1b",
+    "add": 1,
+    "change": 2,
+    "remove": 1,
+    "replacements": [
+      "aws_api_gateway_deployment.api[0]"
+    ],
+    "stateful": [],
+    "iam": [],
+    "serviceDesiredCounts": {
+      "jobs": 1,
+      "query": 1,
+      "read": 1
+    },
+    "savedPlanOnly": true
+  },
+  "quiesce-Q-final": {
+    "sourceRevision": "fa83c58d36691b30b16a3eb296fed8f0e5958fb6",
+    "planRevisionVariable": "314d06450d6901efe6e79e4a7a51b5b9da0d1236",
+    "planSha256": "d36d63286d8a1b2fde870e4ba3cd04bb3a73bd39c9d378415ab417d9c07794c9",
+    "add": 0,
+    "change": 3,
+    "remove": 79,
+    "replacements": [],
+    "stateful": [
+      {
+        "address": "aws_cloudwatch_log_group.loader[0]",
+        "actions": [
+          "delete"
+        ]
+      },
+      {
+        "address": "aws_cloudwatch_log_group.vector_audit[0]",
+        "actions": [
+          "delete"
+        ]
+      },
+      {
+        "address": "aws_neptune_cluster_instance.graph[0]",
+        "actions": [
+          "delete"
+        ]
+      }
+    ],
+    "iam": [
+      {
+        "address": "aws_iam_role.ecs_loader[0]",
+        "actions": [
+          "delete"
+        ]
+      },
+      {
+        "address": "aws_iam_role.ecs_loader_execution[0]",
+        "actions": [
+          "delete"
+        ]
+      },
+      {
+        "address": "aws_iam_role.vector_audit[0]",
+        "actions": [
+          "delete"
+        ]
+      },
+      {
+        "address": "aws_iam_role_policy.ecs_loader[0]",
+        "actions": [
+          "delete"
+        ]
+      },
+      {
+        "address": "aws_iam_role_policy.ecs_loader_execution[0]",
+        "actions": [
+          "delete"
+        ]
+      },
+      {
+        "address": "aws_iam_role_policy.ecs_runtime[\"jobs\"]",
+        "actions": [
+          "delete"
+        ]
+      },
+      {
+        "address": "aws_iam_role_policy.ecs_runtime[\"query\"]",
+        "actions": [
+          "delete"
+        ]
+      },
+      {
+        "address": "aws_iam_role_policy.ecs_runtime[\"read\"]",
+        "actions": [
+          "delete"
+        ]
+      },
+      {
+        "address": "aws_iam_role_policy.vector_audit[0]",
+        "actions": [
+          "delete"
+        ]
+      }
+    ],
+    "serviceDesiredCounts": {
+      "jobs": 0,
+      "query": 0,
+      "read": 0
+    },
+    "savedPlanOnly": true,
+    "disposition": "Independent APPROVE for quiesce; human apply pending at time archived."
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "beforeQuiesce": {
+    "localTime": "2026-11-30 about 16:26 CST",
+    "source": "AWS Budgets ScholarChain-Gross-Budget",
+    "reportedActualUSD": 0.16,
+    "limitUSD": 25,
+    "includeCredits": false,
+    "includeRefunds": false,
+    "note": "AWS billing can lag. This is the reported budget actual, not a final invoice.",
+    "inventory": {
+      "runningEcsTasks": 3,
+      "activeEmrClusters": 0,
+      "neptuneWriterInstances": 1,
+      "interfaceEndpoints": 7,
+      "internalAlbs": 1
+    }
+  },
+  "externalCharges": "See provider-usage.json for live token counters and estimated list-price amounts. Vendor charges and credits unverified.",
+  "cleanupState": "Independent review approved saved quiesce plan. Human apply and post-inventory pending at archive creation."
+}

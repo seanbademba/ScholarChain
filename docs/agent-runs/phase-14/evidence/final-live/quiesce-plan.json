@@ -1,0 +1,1443 @@
+{
+  "planSha256": "d36d63286d8a1b2fde870e4ba3cd04bb3a73bd39c9d378415ab417d9c07794c9",
+  "sourceRevision": "fa83c58d36691b30b16a3eb296fed8f0e5958fb6",
+  "artifactRevision": "314d06450d6901efe6e79e4a7a51b5b9da0d1236",
+  "flags": {
+    "runtime": false,
+    "emr": false,
+    "neptune": true,
+    "writer": false,
+    "proxy": true,
+    "desiredCounts": {
+      "jobs": 0,
+      "query": 0,
+      "read": 0
+    }
+  },
+  "resources": [
+    {
+      "address": "aws_api_gateway_deployment.api[0]",
+      "type": "aws_api_gateway_deployment",
+      "actions": [
+        "delete"
+      ]
+    },
+    {
+      "address": "aws_api_gateway_method_settings.api[0]",
+      "type": "aws_api_gateway_method_settings",
+      "actions": [
+        "delete"
+      ]
+    },
+    {
+      "address": "aws_api_gateway_rest_api.api[0]",
+      "type": "aws_api_gateway_rest_api",
+      "actions": [
+        "delete"
+      ]
+    },
+    {
+      "address": "aws_api_gateway_stage.api[0]",
+      "type": "aws_api_gateway_stage",
+      "actions": [
+        "delete"
+      ]
+    },
+    {
+      "address": "aws_apigatewayv2_vpc_link.rest[0]",
+      "type": "aws_apigatewayv2_vpc_link",
+      "actions": [
+        "delete"
+      ]
+    },
+    {
+      "address": "aws_cloudtrail.vectors[0]",
+      "type": "aws_cloudtrail",
+      "actions": [
+        "delete"
+      ]
+    },
+    {
+      "address": "aws_cloudwatch_dashboard.operations",
+      "type": "aws_cloudwatch_dashboard",
+      "actions": [
+        "update"
+      ]
+    },
+    {
+      "address": "aws_cloudwatch_log_group.loader[0]",
+      "type": "aws_cloudwatch_log_group",
+      "actions": [
+        "delete"
+      ]
+    },
+    {
+      "address": "aws_cloudwatch_log_group.model_proxy[\"embed\"]",
+      "type": "aws_cloudwatch_log_group",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_cloudwatch_log_group.model_proxy[\"synthesize\"]",
+      "type": "aws_cloudwatch_log_group",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_cloudwatch_log_group.neptune[0]",
+      "type": "aws_cloudwatch_log_group",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_cloudwatch_log_group.service[\"jobs\"]",
+      "type": "aws_cloudwatch_log_group",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_cloudwatch_log_group.service[\"query\"]",
+      "type": "aws_cloudwatch_log_group",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_cloudwatch_log_group.service[\"read\"]",
+      "type": "aws_cloudwatch_log_group",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_cloudwatch_log_group.vector_audit[0]",
+      "type": "aws_cloudwatch_log_group",
+      "actions": [
+        "delete"
+      ]
+    },
+    {
+      "address": "aws_cloudwatch_log_group.vpc_rejections",
+      "type": "aws_cloudwatch_log_group",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_cloudwatch_log_metric_filter.vector[\"VectorApiErrors\"]",
+      "type": "aws_cloudwatch_log_metric_filter",
+      "actions": [
+        "delete"
+      ]
+    },
+    {
+      "address": "aws_cloudwatch_log_metric_filter.vector[\"VectorQueries\"]",
+      "type": "aws_cloudwatch_log_metric_filter",
+      "actions": [
+        "delete"
+      ]
+    },
+    {
+      "address": "aws_cloudwatch_metric_alarm.service[\"api-errors\"]",
+      "type": "aws_cloudwatch_metric_alarm",
+      "actions": [
+        "delete"
+      ]
+    },
+    {
+      "address": "aws_cloudwatch_metric_alarm.service[\"operational-throttles\"]",
+      "type": "aws_cloudwatch_metric_alarm",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_cloudwatch_metric_alarm.service[\"queue-dead-letter\"]",
+      "type": "aws_cloudwatch_metric_alarm",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_cloudwatch_metric_alarm.service[\"vector-client-errors\"]",
+      "type": "aws_cloudwatch_metric_alarm",
+      "actions": [
+        "delete"
+      ]
+    },
+    {
+      "address": "aws_dynamodb_table.operational[\"ArtifactRegistry\"]",
+      "type": "aws_dynamodb_table",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_dynamodb_table.operational[\"EntityLinkCache\"]",
+      "type": "aws_dynamodb_table",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_dynamodb_table.operational[\"EvidenceBundle\"]",
+      "type": "aws_dynamodb_table",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_dynamodb_table.operational[\"QuerySession\"]",
+      "type": "aws_dynamodb_table",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_dynamodb_table.operational[\"RunLedger\"]",
+      "type": "aws_dynamodb_table",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_dynamodb_table.service_state",
+      "type": "aws_dynamodb_table",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_ecr_repository.role[\"jobs\"]",
+      "type": "aws_ecr_repository",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_ecr_repository.role[\"query\"]",
+      "type": "aws_ecr_repository",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_ecr_repository.role[\"read\"]",
+      "type": "aws_ecr_repository",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_ecs_cluster.services",
+      "type": "aws_ecs_cluster",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_ecs_service.role[\"jobs\"]",
+      "type": "aws_ecs_service",
+      "actions": [
+        "delete"
+      ]
+    },
+    {
+      "address": "aws_ecs_service.role[\"query\"]",
+      "type": "aws_ecs_service",
+      "actions": [
+        "delete"
+      ]
+    },
+    {
+      "address": "aws_ecs_service.role[\"read\"]",
+      "type": "aws_ecs_service",
+      "actions": [
+        "delete"
+      ]
+    },
+    {
+      "address": "aws_ecs_task_definition.loader[0]",
+      "type": "aws_ecs_task_definition",
+      "actions": [
+        "delete"
+      ]
+    },
+    {
+      "address": "aws_ecs_task_definition.neptune_diag[0]",
+      "type": "aws_ecs_task_definition",
+      "actions": [
+        "delete"
+      ]
+    },
+    {
+      "address": "aws_ecs_task_definition.role[\"jobs\"]",
+      "type": "aws_ecs_task_definition",
+      "actions": [
+        "delete"
+      ]
+    },
+    {
+      "address": "aws_ecs_task_definition.role[\"query\"]",
+      "type": "aws_ecs_task_definition",
+      "actions": [
+        "delete"
+      ]
+    },
+    {
+      "address": "aws_ecs_task_definition.role[\"read\"]",
+      "type": "aws_ecs_task_definition",
+      "actions": [
+        "delete"
+      ]
+    },
+    {
+      "address": "aws_efs_access_point.snapshot",
+      "type": "aws_efs_access_point",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_efs_file_system.snapshot",
+      "type": "aws_efs_file_system",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_efs_file_system_policy.snapshot",
+      "type": "aws_efs_file_system_policy",
+      "actions": [
+        "update"
+      ]
+    },
+    {
+      "address": "aws_efs_mount_target.snapshot[\"data-0\"]",
+      "type": "aws_efs_mount_target",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_efs_mount_target.snapshot[\"data-1\"]",
+      "type": "aws_efs_mount_target",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_flow_log.rejections",
+      "type": "aws_flow_log",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_iam_instance_profile.emr",
+      "type": "aws_iam_instance_profile",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_iam_role.ecs[\"execution\"]",
+      "type": "aws_iam_role",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_iam_role.ecs[\"jobs\"]",
+      "type": "aws_iam_role",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_iam_role.ecs[\"query\"]",
+      "type": "aws_iam_role",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_iam_role.ecs[\"read\"]",
+      "type": "aws_iam_role",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_iam_role.ecs_loader[0]",
+      "type": "aws_iam_role",
+      "actions": [
+        "delete"
+      ]
+    },
+    {
+      "address": "aws_iam_role.ecs_loader_execution[0]",
+      "type": "aws_iam_role",
+      "actions": [
+        "delete"
+      ]
+    },
+    {
+      "address": "aws_iam_role.emr_node",
+      "type": "aws_iam_role",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_iam_role.emr_service",
+      "type": "aws_iam_role",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_iam_role.model_proxy[\"embed\"]",
+      "type": "aws_iam_role",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_iam_role.model_proxy[\"synthesize\"]",
+      "type": "aws_iam_role",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_iam_role.neptune_import",
+      "type": "aws_iam_role",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_iam_role.vector_audit[0]",
+      "type": "aws_iam_role",
+      "actions": [
+        "delete"
+      ]
+    },
+    {
+      "address": "aws_iam_role.vpc_rejections",
+      "type": "aws_iam_role",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_iam_role_policy.ecs_execution",
+      "type": "aws_iam_role_policy",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_iam_role_policy.ecs_loader[0]",
+      "type": "aws_iam_role_policy",
+      "actions": [
+        "delete"
+      ]
+    },
+    {
+      "address": "aws_iam_role_policy.ecs_loader_execution[0]",
+      "type": "aws_iam_role_policy",
+      "actions": [
+        "delete"
+      ]
+    },
+    {
+      "address": "aws_iam_role_policy.ecs_runtime[\"jobs\"]",
+      "type": "aws_iam_role_policy",
+      "actions": [
+        "delete"
+      ]
+    },
+    {
+      "address": "aws_iam_role_policy.ecs_runtime[\"query\"]",
+      "type": "aws_iam_role_policy",
+      "actions": [
+        "delete"
+      ]
+    },
+    {
+      "address": "aws_iam_role_policy.ecs_runtime[\"read\"]",
+      "type": "aws_iam_role_policy",
+      "actions": [
+        "delete"
+      ]
+    },
+    {
+      "address": "aws_iam_role_policy.emr_pass_node",
+      "type": "aws_iam_role_policy",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_iam_role_policy.model_proxy[\"embed\"]",
+      "type": "aws_iam_role_policy",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_iam_role_policy.model_proxy[\"synthesize\"]",
+      "type": "aws_iam_role_policy",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_iam_role_policy.neptune_import",
+      "type": "aws_iam_role_policy",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_iam_role_policy.vector_audit[0]",
+      "type": "aws_iam_role_policy",
+      "actions": [
+        "delete"
+      ]
+    },
+    {
+      "address": "aws_iam_role_policy.vpc_rejections",
+      "type": "aws_iam_role_policy",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_iam_role_policy_attachment.emr_service",
+      "type": "aws_iam_role_policy_attachment",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_kms_key.pipeline",
+      "type": "aws_kms_key",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_kms_key.vector_audit",
+      "type": "aws_kms_key",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_lambda_function.model_proxy[\"embed\"]",
+      "type": "aws_lambda_function",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_lambda_function.model_proxy[\"synthesize\"]",
+      "type": "aws_lambda_function",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_lb.ingress[0]",
+      "type": "aws_lb",
+      "actions": [
+        "delete"
+      ]
+    },
+    {
+      "address": "aws_lb_listener.private_http[0]",
+      "type": "aws_lb_listener",
+      "actions": [
+        "delete"
+      ]
+    },
+    {
+      "address": "aws_lb_listener_rule.api[\"evidence\"]",
+      "type": "aws_lb_listener_rule",
+      "actions": [
+        "delete"
+      ]
+    },
+    {
+      "address": "aws_lb_listener_rule.api[\"explain\"]",
+      "type": "aws_lb_listener_rule",
+      "actions": [
+        "delete"
+      ]
+    },
+    {
+      "address": "aws_lb_listener_rule.api[\"health\"]",
+      "type": "aws_lb_listener_rule",
+      "actions": [
+        "delete"
+      ]
+    },
+    {
+      "address": "aws_lb_listener_rule.api[\"job\"]",
+      "type": "aws_lb_listener_rule",
+      "actions": [
+        "delete"
+      ]
+    },
+    {
+      "address": "aws_lb_listener_rule.api[\"metrics\"]",
+      "type": "aws_lb_listener_rule",
+      "actions": [
+        "delete"
+      ]
+    },
+    {
+      "address": "aws_lb_listener_rule.api[\"neighbors\"]",
+      "type": "aws_lb_listener_rule",
+      "actions": [
+        "delete"
+      ]
+    },
+    {
+      "address": "aws_lb_listener_rule.api[\"node\"]",
+      "type": "aws_lb_listener_rule",
+      "actions": [
+        "delete"
+      ]
+    },
+    {
+      "address": "aws_lb_listener_rule.api[\"query\"]",
+      "type": "aws_lb_listener_rule",
+      "actions": [
+        "delete"
+      ]
+    },
+    {
+      "address": "aws_lb_listener_rule.api[\"ready\"]",
+      "type": "aws_lb_listener_rule",
+      "actions": [
+        "delete"
+      ]
+    },
+    {
+      "address": "aws_lb_listener_rule.api[\"result\"]",
+      "type": "aws_lb_listener_rule",
+      "actions": [
+        "delete"
+      ]
+    },
+    {
+      "address": "aws_lb_target_group.role[\"jobs\"]",
+      "type": "aws_lb_target_group",
+      "actions": [
+        "delete"
+      ]
+    },
+    {
+      "address": "aws_lb_target_group.role[\"query\"]",
+      "type": "aws_lb_target_group",
+      "actions": [
+        "delete"
+      ]
+    },
+    {
+      "address": "aws_lb_target_group.role[\"read\"]",
+      "type": "aws_lb_target_group",
+      "actions": [
+        "delete"
+      ]
+    },
+    {
+      "address": "aws_neptune_cluster.graph[0]",
+      "type": "aws_neptune_cluster",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_neptune_cluster_instance.graph[0]",
+      "type": "aws_neptune_cluster_instance",
+      "actions": [
+        "delete"
+      ]
+    },
+    {
+      "address": "aws_neptune_cluster_parameter_group.graph",
+      "type": "aws_neptune_cluster_parameter_group",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_neptune_parameter_group.graph",
+      "type": "aws_neptune_parameter_group",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_neptune_subnet_group.graph",
+      "type": "aws_neptune_subnet_group",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_route_table.tier[\"app\"]",
+      "type": "aws_route_table",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_route_table.tier[\"data\"]",
+      "type": "aws_route_table",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_route_table_association.tier[\"app-0\"]",
+      "type": "aws_route_table_association",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_route_table_association.tier[\"app-1\"]",
+      "type": "aws_route_table_association",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_route_table_association.tier[\"data-0\"]",
+      "type": "aws_route_table_association",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_route_table_association.tier[\"data-1\"]",
+      "type": "aws_route_table_association",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_s3_bucket.lake",
+      "type": "aws_s3_bucket",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_s3_bucket_lifecycle_configuration.lake",
+      "type": "aws_s3_bucket_lifecycle_configuration",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_s3_bucket_ownership_controls.lake",
+      "type": "aws_s3_bucket_ownership_controls",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_s3_bucket_policy.lake",
+      "type": "aws_s3_bucket_policy",
+      "actions": [
+        "update"
+      ]
+    },
+    {
+      "address": "aws_s3_bucket_public_access_block.lake",
+      "type": "aws_s3_bucket_public_access_block",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_s3_bucket_server_side_encryption_configuration.lake",
+      "type": "aws_s3_bucket_server_side_encryption_configuration",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_s3_bucket_versioning.lake",
+      "type": "aws_s3_bucket_versioning",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_s3vectors_index.semantic[\"collaboration-community-v1\"]",
+      "type": "aws_s3vectors_index",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_s3vectors_index.semantic[\"collaboration-path-v1\"]",
+      "type": "aws_s3vectors_index",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_s3vectors_index.semantic[\"paper-abstract-v1\"]",
+      "type": "aws_s3vectors_index",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_s3vectors_index.semantic[\"researcher-profile-v1\"]",
+      "type": "aws_s3vectors_index",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_s3vectors_index.semantic[\"topic-institution-summary-v1\"]",
+      "type": "aws_s3vectors_index",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_s3vectors_vector_bucket.semantic",
+      "type": "aws_s3vectors_vector_bucket",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_s3vectors_vector_bucket_policy.semantic",
+      "type": "aws_s3vectors_vector_bucket_policy",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_secretsmanager_secret.model[\"embed\"]",
+      "type": "aws_secretsmanager_secret",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_secretsmanager_secret.model[\"synthesize\"]",
+      "type": "aws_secretsmanager_secret",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_secretsmanager_secret.runtime[\"cursor-key\"]",
+      "type": "aws_secretsmanager_secret",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_secretsmanager_secret.runtime[\"principals\"]",
+      "type": "aws_secretsmanager_secret",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_security_group.role[\"emr-core\"]",
+      "type": "aws_security_group",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_security_group.role[\"emr-primary\"]",
+      "type": "aws_security_group",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_security_group.role[\"emr-service\"]",
+      "type": "aws_security_group",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_security_group.role[\"endpoint-kms\"]",
+      "type": "aws_security_group",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_security_group.role[\"endpoint-lambda\"]",
+      "type": "aws_security_group",
+      "actions": [
+        "delete"
+      ]
+    },
+    {
+      "address": "aws_security_group.role[\"endpoint-models\"]",
+      "type": "aws_security_group",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_security_group.role[\"endpoint-runtime\"]",
+      "type": "aws_security_group",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_security_group.role[\"gateway-link\"]",
+      "type": "aws_security_group",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_security_group.role[\"ingress\"]",
+      "type": "aws_security_group",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_security_group.role[\"jobs\"]",
+      "type": "aws_security_group",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_security_group.role[\"neptune\"]",
+      "type": "aws_security_group",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_security_group.role[\"query\"]",
+      "type": "aws_security_group",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_security_group.role[\"read\"]",
+      "type": "aws_security_group",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_security_group.role[\"snapshot\"]",
+      "type": "aws_security_group",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_service_discovery_private_dns_namespace.runtime[0]",
+      "type": "aws_service_discovery_private_dns_namespace",
+      "actions": [
+        "delete"
+      ]
+    },
+    {
+      "address": "aws_service_discovery_service.role[\"jobs\"]",
+      "type": "aws_service_discovery_service",
+      "actions": [
+        "delete"
+      ]
+    },
+    {
+      "address": "aws_service_discovery_service.role[\"query\"]",
+      "type": "aws_service_discovery_service",
+      "actions": [
+        "delete"
+      ]
+    },
+    {
+      "address": "aws_service_discovery_service.role[\"read\"]",
+      "type": "aws_service_discovery_service",
+      "actions": [
+        "delete"
+      ]
+    },
+    {
+      "address": "aws_sqs_queue.dead_letter",
+      "type": "aws_sqs_queue",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_sqs_queue.pipeline_events",
+      "type": "aws_sqs_queue",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_sqs_queue_redrive_allow_policy.dead_letter",
+      "type": "aws_sqs_queue_redrive_allow_policy",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_subnet.main[\"app-0\"]",
+      "type": "aws_subnet",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_subnet.main[\"app-1\"]",
+      "type": "aws_subnet",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_subnet.main[\"data-0\"]",
+      "type": "aws_subnet",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_subnet.main[\"data-1\"]",
+      "type": "aws_subnet",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_vpc.main",
+      "type": "aws_vpc",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_vpc_endpoint.gateway[\"dynamodb\"]",
+      "type": "aws_vpc_endpoint",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_vpc_endpoint.gateway[\"s3\"]",
+      "type": "aws_vpc_endpoint",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_vpc_endpoint.interface[\"bedrock-runtime\"]",
+      "type": "aws_vpc_endpoint",
+      "actions": [
+        "delete"
+      ]
+    },
+    {
+      "address": "aws_vpc_endpoint.interface[\"ecr.api\"]",
+      "type": "aws_vpc_endpoint",
+      "actions": [
+        "delete"
+      ]
+    },
+    {
+      "address": "aws_vpc_endpoint.interface[\"ecr.dkr\"]",
+      "type": "aws_vpc_endpoint",
+      "actions": [
+        "delete"
+      ]
+    },
+    {
+      "address": "aws_vpc_endpoint.interface[\"lambda\"]",
+      "type": "aws_vpc_endpoint",
+      "actions": [
+        "delete"
+      ]
+    },
+    {
+      "address": "aws_vpc_endpoint.interface[\"logs\"]",
+      "type": "aws_vpc_endpoint",
+      "actions": [
+        "delete"
+      ]
+    },
+    {
+      "address": "aws_vpc_endpoint.interface[\"s3vectors\"]",
+      "type": "aws_vpc_endpoint",
+      "actions": [
+        "delete"
+      ]
+    },
+    {
+      "address": "aws_vpc_endpoint.interface[\"secretsmanager\"]",
+      "type": "aws_vpc_endpoint",
+      "actions": [
+        "delete"
+      ]
+    },
+    {
+      "address": "aws_vpc_security_group_egress_rule.gateway[\"jobs-dynamodb\"]",
+      "type": "aws_vpc_security_group_egress_rule",
+      "actions": [
+        "delete"
+      ]
+    },
+    {
+      "address": "aws_vpc_security_group_egress_rule.gateway[\"jobs-s3\"]",
+      "type": "aws_vpc_security_group_egress_rule",
+      "actions": [
+        "delete"
+      ]
+    },
+    {
+      "address": "aws_vpc_security_group_egress_rule.gateway[\"neptune-s3\"]",
+      "type": "aws_vpc_security_group_egress_rule",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_vpc_security_group_egress_rule.gateway[\"query-dynamodb\"]",
+      "type": "aws_vpc_security_group_egress_rule",
+      "actions": [
+        "delete"
+      ]
+    },
+    {
+      "address": "aws_vpc_security_group_egress_rule.gateway[\"query-s3\"]",
+      "type": "aws_vpc_security_group_egress_rule",
+      "actions": [
+        "delete"
+      ]
+    },
+    {
+      "address": "aws_vpc_security_group_egress_rule.gateway[\"read-dynamodb\"]",
+      "type": "aws_vpc_security_group_egress_rule",
+      "actions": [
+        "delete"
+      ]
+    },
+    {
+      "address": "aws_vpc_security_group_egress_rule.gateway[\"read-s3\"]",
+      "type": "aws_vpc_security_group_egress_rule",
+      "actions": [
+        "delete"
+      ]
+    },
+    {
+      "address": "aws_vpc_security_group_egress_rule.role[\"emr-core-snapshot\"]",
+      "type": "aws_vpc_security_group_egress_rule",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_vpc_security_group_egress_rule.role[\"emr-loader-neptune\"]",
+      "type": "aws_vpc_security_group_egress_rule",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_vpc_security_group_egress_rule.role[\"emr-primary-snapshot\"]",
+      "type": "aws_vpc_security_group_egress_rule",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_vpc_security_group_egress_rule.role[\"gateway-link-ingress\"]",
+      "type": "aws_vpc_security_group_egress_rule",
+      "actions": [
+        "delete"
+      ]
+    },
+    {
+      "address": "aws_vpc_security_group_egress_rule.role[\"ingress-jobs\"]",
+      "type": "aws_vpc_security_group_egress_rule",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_vpc_security_group_egress_rule.role[\"ingress-query\"]",
+      "type": "aws_vpc_security_group_egress_rule",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_vpc_security_group_egress_rule.role[\"ingress-read\"]",
+      "type": "aws_vpc_security_group_egress_rule",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_vpc_security_group_egress_rule.role[\"jobs-lambda-endpoint\"]",
+      "type": "aws_vpc_security_group_egress_rule",
+      "actions": [
+        "delete"
+      ]
+    },
+    {
+      "address": "aws_vpc_security_group_egress_rule.role[\"jobs-model-endpoints\"]",
+      "type": "aws_vpc_security_group_egress_rule",
+      "actions": [
+        "delete"
+      ]
+    },
+    {
+      "address": "aws_vpc_security_group_egress_rule.role[\"jobs-neptune\"]",
+      "type": "aws_vpc_security_group_egress_rule",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_vpc_security_group_egress_rule.role[\"jobs-runtime-endpoints\"]",
+      "type": "aws_vpc_security_group_egress_rule",
+      "actions": [
+        "delete"
+      ]
+    },
+    {
+      "address": "aws_vpc_security_group_egress_rule.role[\"jobs-snapshot\"]",
+      "type": "aws_vpc_security_group_egress_rule",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_vpc_security_group_egress_rule.role[\"query-lambda-endpoint\"]",
+      "type": "aws_vpc_security_group_egress_rule",
+      "actions": [
+        "delete"
+      ]
+    },
+    {
+      "address": "aws_vpc_security_group_egress_rule.role[\"query-model-endpoints\"]",
+      "type": "aws_vpc_security_group_egress_rule",
+      "actions": [
+        "delete"
+      ]
+    },
+    {
+      "address": "aws_vpc_security_group_egress_rule.role[\"query-neptune\"]",
+      "type": "aws_vpc_security_group_egress_rule",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_vpc_security_group_egress_rule.role[\"query-runtime-endpoints\"]",
+      "type": "aws_vpc_security_group_egress_rule",
+      "actions": [
+        "delete"
+      ]
+    },
+    {
+      "address": "aws_vpc_security_group_egress_rule.role[\"query-snapshot\"]",
+      "type": "aws_vpc_security_group_egress_rule",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_vpc_security_group_egress_rule.role[\"read-neptune\"]",
+      "type": "aws_vpc_security_group_egress_rule",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_vpc_security_group_egress_rule.role[\"read-runtime-endpoints\"]",
+      "type": "aws_vpc_security_group_egress_rule",
+      "actions": [
+        "delete"
+      ]
+    },
+    {
+      "address": "aws_vpc_security_group_ingress_rule.role[\"emr-core-snapshot\"]",
+      "type": "aws_vpc_security_group_ingress_rule",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_vpc_security_group_ingress_rule.role[\"emr-loader-neptune\"]",
+      "type": "aws_vpc_security_group_ingress_rule",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_vpc_security_group_ingress_rule.role[\"emr-primary-snapshot\"]",
+      "type": "aws_vpc_security_group_ingress_rule",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_vpc_security_group_ingress_rule.role[\"gateway-link-ingress\"]",
+      "type": "aws_vpc_security_group_ingress_rule",
+      "actions": [
+        "delete"
+      ]
+    },
+    {
+      "address": "aws_vpc_security_group_ingress_rule.role[\"ingress-jobs\"]",
+      "type": "aws_vpc_security_group_ingress_rule",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_vpc_security_group_ingress_rule.role[\"ingress-query\"]",
+      "type": "aws_vpc_security_group_ingress_rule",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_vpc_security_group_ingress_rule.role[\"ingress-read\"]",
+      "type": "aws_vpc_security_group_ingress_rule",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_vpc_security_group_ingress_rule.role[\"jobs-lambda-endpoint\"]",
+      "type": "aws_vpc_security_group_ingress_rule",
+      "actions": [
+        "delete"
+      ]
+    },
+    {
+      "address": "aws_vpc_security_group_ingress_rule.role[\"jobs-model-endpoints\"]",
+      "type": "aws_vpc_security_group_ingress_rule",
+      "actions": [
+        "delete"
+      ]
+    },
+    {
+      "address": "aws_vpc_security_group_ingress_rule.role[\"jobs-neptune\"]",
+      "type": "aws_vpc_security_group_ingress_rule",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_vpc_security_group_ingress_rule.role[\"jobs-runtime-endpoints\"]",
+      "type": "aws_vpc_security_group_ingress_rule",
+      "actions": [
+        "delete"
+      ]
+    },
+    {
+      "address": "aws_vpc_security_group_ingress_rule.role[\"jobs-snapshot\"]",
+      "type": "aws_vpc_security_group_ingress_rule",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_vpc_security_group_ingress_rule.role[\"query-lambda-endpoint\"]",
+      "type": "aws_vpc_security_group_ingress_rule",
+      "actions": [
+        "delete"
+      ]
+    },
+    {
+      "address": "aws_vpc_security_group_ingress_rule.role[\"query-model-endpoints\"]",
+      "type": "aws_vpc_security_group_ingress_rule",
+      "actions": [
+        "delete"
+      ]
+    },
+    {
+      "address": "aws_vpc_security_group_ingress_rule.role[\"query-neptune\"]",
+      "type": "aws_vpc_security_group_ingress_rule",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_vpc_security_group_ingress_rule.role[\"query-runtime-endpoints\"]",
+      "type": "aws_vpc_security_group_ingress_rule",
+      "actions": [
+        "delete"
+      ]
+    },
+    {
+      "address": "aws_vpc_security_group_ingress_rule.role[\"query-snapshot\"]",
+      "type": "aws_vpc_security_group_ingress_rule",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_vpc_security_group_ingress_rule.role[\"read-neptune\"]",
+      "type": "aws_vpc_security_group_ingress_rule",
+      "actions": [
+        "no-op"
+      ]
+    },
+    {
+      "address": "aws_vpc_security_group_ingress_rule.role[\"read-runtime-endpoints\"]",
+      "type": "aws_vpc_security_group_ingress_rule",
+      "actions": [
+        "delete"
+      ]
+    },
+    {
+      "address": "terraform_data.compute_guard",
+      "type": "terraform_data",
+      "actions": [
+        "no-op"
+      ]
+    }
+  ],
+  "deletedLogGroups": [
+    {
+      "address": "aws_cloudwatch_log_group.loader[0]",
+      "name": "/scholarchain/course/ecs/loader"
+    },
+    {
+      "address": "aws_cloudwatch_log_group.vector_audit[0]",
+      "name": "/scholarchain/course/vectors-audit"
+    }
+  ]
+}

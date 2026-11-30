@@ -1,0 +1,18 @@
+{
+  "archives": [
+    {
+      "name": "controller.gz",
+      "sha256": "3f537c2adf2f844a93d9e32dc34d9607ff709a49e7674872fa9f592b08a6b427"
+    },
+    {
+      "name": "stderr.gz",
+      "sha256": "a1f8ac3413b9b345dc1e966e3c26f11cf3d9c64be4fa19b910b4e72904d92310"
+    },
+    {
+      "name": "stdout.gz",
+      "sha256": "ee0c390a4f04fe586c7a5a887ffe3bfaa1d8503dff16c3d22e7e7048faf92b41"
+    }
+  ],
+  "gap": "The attempt 05 step's syslog.gz key returned 404. Existing controller, stdout and stderr were preserved.",
+  "verifiedOutcome": "Distributed Spark succeeded in attempt 05 using verified Hadoop and ER outputs from attempt 04."
+}

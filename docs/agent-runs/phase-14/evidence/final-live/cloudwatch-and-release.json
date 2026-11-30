@@ -1,0 +1,82 @@
+{
+  "export": {
+    "startEpochMs": 1795996800000,
+    "endEpochMs": 1796077642008,
+    "groups": [
+      {
+        "group": "/aws/lambda/scholarchain-course-model-embed",
+        "events": 2399,
+        "sha256": "6728d6b7603fea5ba6b619f9602623c86795776a7daff7603784a6e309172958",
+        "file": "aws__lambda__scholarchain-course-model-embed.json",
+        "structuredProviderEvents": 599
+      },
+      {
+        "group": "/aws/lambda/scholarchain-course-model-synthesize",
+        "events": 23,
+        "sha256": "9ffc9c685d3fda1001c6fffad2867c2b0d3c10695e29a937260502898afe2527",
+        "file": "aws__lambda__scholarchain-course-model-synthesize.json",
+        "structuredProviderEvents": 5
+      },
+      {
+        "group": "/aws/neptune/scholarchain-course/audit",
+        "events": 12,
+        "sha256": "68d61933d8d3aac2bcce7608acfa18b4fdd62d0e653edf5c956ecb366bd36b0e",
+        "file": "aws__neptune__scholarchain-course__audit.json"
+      },
+      {
+        "group": "/scholarchain/course/ecs/jobs",
+        "error": "timeout"
+      },
+      {
+        "group": "/scholarchain/course/ecs/loader",
+        "events": 6,
+        "sha256": "e81b4d2356f4b5cd9c38b4250675b41f63505b256ea0e614f0544deedf06cb15",
+        "file": "scholarchain__course__ecs__loader.json"
+      },
+      {
+        "group": "/scholarchain/course/ecs/query",
+        "events": 17697,
+        "sha256": "74688328c2b163a49c6f999b57a19d6066ac5ee00941cfa1aafd0bda5d12247a",
+        "file": "scholarchain__course__ecs__query.json"
+      },
+      {
+        "group": "/scholarchain/course/ecs/read",
+        "events": 18267,
+        "sha256": "73de1e168a005c153cc6cfb94cf3f9d24a4d294430bd3178501db394a1689726",
+        "file": "scholarchain__course__ecs__read.json"
+      },
+      {
+        "group": "/scholarchain/course/vectors-audit",
+        "events": 597,
+        "sha256": "5aa5e7529c7b076832139e11f954e83f3eb58db29339427bf82bc16235eb40ce",
+        "file": "scholarchain__course__vectors-audit.json"
+      },
+      {
+        "group": "/scholarchain/course/vpc-rejected",
+        "events": 25621,
+        "sha256": "fa0b62d4d4902e572b006a68f4b8874aa0fc12a92f680a4197f33cc7a1373aab",
+        "file": "scholarchain__course__vpc-rejected.json"
+      }
+    ]
+  },
+  "boundedJobsLogExports": [
+    {
+      "file": "jobs-first-semantic-window.json",
+      "events": 48798,
+      "sha256": "1ae2e850cca79b482c41e948311e35d682d4d90ad51bb1b3a3d8ef4355141802"
+    },
+    {
+      "file": "jobs-second-semantic-window.json",
+      "events": 29016,
+      "sha256": "b8ed386c12a54c07c64c610dfc7846c552fb1c5e1c8e7e6ce14db0f09c5d3c54"
+    }
+  ],
+  "release": {
+    "name": "20261130T222657Z-314d06450d69-da6c9543fb61",
+    "sha256sumsSha256": "d343728381471000e06710fff26e4215cf55b8023a98f0524df4f8f4fe821515",
+    "checksumEntries": 65,
+    "deploymentCount": 8,
+    "testReports": 56,
+    "metricsWindowHours": 4
+  }
+}

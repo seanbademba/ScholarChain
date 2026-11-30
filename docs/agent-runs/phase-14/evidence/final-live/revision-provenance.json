@@ -1,0 +1,53 @@
+{
+  "revisions": [
+    {
+      "role": "application",
+      "commit": "314d06450d6901efe6e79e4a7a51b5b9da0d1236",
+      "parents": [
+        "102c75bcd7898290230ce3ff0de3fa15ef8e01f1"
+      ],
+      "subject": "phase-14: HDFS Spark checkpoints under YARN and validated Spark-only resume"
+    },
+    {
+      "role": "publisherTooling",
+      "commit": "19a780cbf80b5131ad5f6ade61f8f6a9aad598c7",
+      "parents": [
+        "314d06450d6901efe6e79e4a7a51b5b9da0d1236"
+      ],
+      "subject": "phase-14: verify REV5 ECR publication with a pinned artifact worktree"
+    },
+    {
+      "role": "r2IaC",
+      "commit": "770d91a32a328a11911372eec954d4ced366981e",
+      "parents": [
+        "68c2b00adb3f17c3e5d51eff88891a8835b93431"
+      ],
+      "subject": "recovery (isolated worktree): REST method response key 200 for all routes"
+    },
+    {
+      "role": "activeAndQuiesceIaC",
+      "commit": "fa83c58d36691b30b16a3eb296fed8f0e5958fb6",
+      "parents": [
+        "770d91a32a328a11911372eec954d4ced366981e"
+      ],
+      "subject": "recovery (isolated worktree): match ECS container definitions to the normalized registered form"
+    },
+    {
+      "role": "emulatorBonus",
+      "commit": "0c15d849d1209ede1a8955570e9ca8f4d3987ea4",
+      "parents": [
+        "a9811a3b905455d016c4e29ee8bf2d046faf528a"
+      ],
+      "subject": "Finalize AWS Emulator bonus experiments and demonstration"
+    }
+  ],
+  "packageManifestSha256": "5bffd03a0383d6b1370f589aa696f643fda23726ec248c71e0c4153c9c5a322a",
+  "lambdaZipSha256": "8b422c27b82ac52c0bbbde786afa3bf5b6d36be5ec95efc45cc2ceb70ddf51e8",
+  "humanExceptions": [
+    "Reviewed publisher tooling checkout used separately from REV5 artifact checkout.",
+    "Reviewed IaC fixes used separately from REV5 images and Lambda bundle.",
+    "Human authorized graph/vector loading before ingress completion and later a vectors-only run.",
+    "Live semantic tests excluded graph verification. Neither produced a verified claim."
+  ],
+  "remoteRecoveryRefs": "Publish the preserved IaC and verifier commits separately only after human approval."
+}

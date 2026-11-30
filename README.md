@@ -4,7 +4,7 @@
 
 - **Student:** [STUDENT NAME — PENDING (human)]
 - **University email:** [UNIVERSITY EMAIL — PENDING (human)]
-- **Status (2026-11-29):** implementation and local verification are complete at commit `d1ec696`. **Live AWS deployment, experiments and human gold labels are PENDING.** The assignment specification is preserved unchanged below this overview.
+- **Status (2026-11-30):** deployed application revision `314d06450d6901efe6e79e4a7a51b5b9da0d1236` (REV5). EMR Hadoop, ER and Spark completed. Live Voyage ingestion wrote 11,832 vectors. API Gateway and all three ECS roles were activated. Both limited live semantic smokes retrieved evidence and invoked Anthropic, then abstained with zero verified claims. Neptune ingestion, gold labels and full evaluation remain open. The cleanup plan passed independent review. Apply and post-cleanup verification remain pending. [Sanitized live evidence](docs/agent-runs/phase-14/evidence/final-live/)
 
 **Problem.** ScholarChain links DBLP with Crossref, OpenAlex and ORCID. It runs Hadoop MapReduce ingestion, entity resolution and Spark temporal coauthorship analytics. It loads the results into S3, Neptune, DynamoDB and S3 Vectors, and answers collaboration-breadth, connectivity and bridge questions through a Graph-RAG workflow behind three REST services. Every claim in an answer cites its evidence IDs.
 
@@ -23,10 +23,10 @@
 | Cleanup (human only) | `scripts/cleanup.sh --env course --mode inventory`, then `--mode quiesce ...` |
 | Agent validation | `.claude/hooks/validate-agent-files.sh --all` |
 
-**API query examples:** [docs/api-reference.md](docs/api-reference.md). **Reproducing the agentic workflow**, including the bounded replay exercise: [docs/reproducibility.md](docs/reproducibility.md) section 4. **Agent catalog:** [docs/agents.md](docs/agents.md) section 1, with the routing table in section 3. A per-agent catalog row with an example instruction, verification command and report fields is PENDING (documentation-engineer, next round). **Final report:** [reports/final-report.md](reports/final-report.md) (draft). **Video:** PENDING (human). **Deliverable index:** [docs/deliverables-index.md](docs/deliverables-index.md). **Checklist:** [docs/submission-checklist.md](docs/submission-checklist.md). Also see [data lineage](docs/data-lineage.md), [threat model](docs/threat-model.md), [evaluation](docs/evaluation.md) and the [demo script](docs/demo-script.md).
+**API query examples:** [docs/api-reference.md](docs/api-reference.md). **Reproducing the agentic workflow**, including the bounded replay exercise: [docs/reproducibility.md](docs/reproducibility.md) section 4. **Agent catalog:** [docs/agents.md](docs/agents.md) section 1, with the routing table in section 3. A per-agent catalog row with an example instruction, verification command and report fields is PENDING (documentation-engineer, next round). **Final report:** [reports/final-report.md](reports/final-report.md). **Video:** [Narrated ScholarChain demonstration](https://youtu.be/2e7Pq-SSEr0). **Deliverable index:** [docs/deliverables-index.md](docs/deliverables-index.md). **Checklist:** [docs/submission-checklist.md](docs/submission-checklist.md). Also see [data lineage](docs/data-lineage.md), [threat model](docs/threat-model.md), [evaluation](docs/evaluation.md) and the [demo script](docs/demo-script.md).
 
 **Known limitations:**
-- Not yet deployed. Bedrock applied quotas are 0.
+- Bedrock applied quotas are 0. The course uses the reviewed Voyage and Anthropic fallback. Neptune bulk load remains unresolved.
 - Entity resolution runs on one JVM, and its adjudicator always abstains. Gold labels are pending.
 - No OpenSearch and no CI workflow.
 - The bridge measure is the participation coefficient.

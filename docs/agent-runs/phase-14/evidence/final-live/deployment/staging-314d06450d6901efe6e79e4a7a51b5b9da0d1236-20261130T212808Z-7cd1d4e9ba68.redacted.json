@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "kind": "staging",
+  "environment": "course",
+  "revision": "314d06450d6901efe6e79e4a7a51b5b9da0d1236",
+  "planSha256": "0163d33a8224b2a54eb5275fa7c066ed32aa60178f8bd040ccce21a9b5b2bead",
+  "account": "<ACCOUNT_ID>",
+  "region": "us-east-1",
+  "recordedAt": "2026-11-30T21:28:08Z",
+  "digests": {
+    "jobs": "sha256:225305906790dad02190f779bb5b1fecfb4ee0bdbffd5dfc9ab086cf8dcfe054",
+    "query": "sha256:225305906790dad02190f779bb5b1fecfb4ee0bdbffd5dfc9ab086cf8dcfe054",
+    "read": "sha256:225305906790dad02190f779bb5b1fecfb4ee0bdbffd5dfc9ab086cf8dcfe054"
+  },
+  "desiredCounts": {
+    "query": 0,
+    "jobs": 0,
+    "read": 0
+  },
+  "services": [
+    {
+      "role": "query",
+      "taskDefinition": "arn:aws:ecs:us-east-1:<ACCOUNT_ID>:task-definition/scholarchain-course-query:3",
+      "image": "<ACCOUNT_ID>.dkr.ecr.us-east-1.amazonaws.com/scholarchain/course/query:314d06450d6901efe6e79e4a7a51b5b9da0d1236"
+    },
+    {
+      "role": "jobs",
+      "taskDefinition": "arn:aws:ecs:us-east-1:<ACCOUNT_ID>:task-definition/scholarchain-course-jobs:3",
+      "image": "<ACCOUNT_ID>.dkr.ecr.us-east-1.amazonaws.com/scholarchain/course/jobs:314d06450d6901efe6e79e4a7a51b5b9da0d1236"
+    },
+    {
+      "role": "read",
+      "taskDefinition": "arn:aws:ecs:us-east-1:<ACCOUNT_ID>:task-definition/scholarchain-course-read:3",
+      "image": "<ACCOUNT_ID>.dkr.ecr.us-east-1.amazonaws.com/scholarchain/course/read:314d06450d6901efe6e79e4a7a51b5b9da0d1236"
+    }
+  ],
+  "redaction": {
+    "originalFile": "staging-314d06450d6901efe6e79e4a7a51b5b9da0d1236-20261130T212808Z-7cd1d4e9ba68.json",
+    "originalSha256": "31d8c2e416e289a52e4d3f43faf6611046085677cca96a9bacdd4b185fbde029",
+    "scope": "AWS account and IP values redacted"
+  }
+}

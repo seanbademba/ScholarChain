@@ -1,0 +1,82 @@
+{
+  "schemaVersion": 1,
+  "kind": "snapshot-load",
+  "result": "succeeded",
+  "environment": "course",
+  "codeVersion": "314d06450d6901efe6e79e4a7a51b5b9da0d1236",
+  "nonce": "p14-load-02",
+  "createdAt": "2026-11-30T19:25:24Z",
+  "recordedAt": "2026-11-30T20:30:44Z",
+  "stage": "load",
+  "pipelineRecord": {
+    "path": "reports/deployments/course/pipeline-p14-enriched-05-20261130T162313Z-75d0a9b549e0.json",
+    "sha256": "967a69b3ed4582c9cbdce9b11d7b08dcb22e40af5df02ddf2051555e7b3adc76"
+  },
+  "runIds": {
+    "graph": "run:v1:371912091f3f280bebefdd0225b234cb206aca196aefc38e01df0e1ff750fdf1",
+    "entityResolution": "run:v1:32667f12829f4dc808814e1caace1b59096b10b9ac98786e90c11b12364903a9"
+  },
+  "loadSteps": [
+    "vectors"
+  ],
+  "clientToken": "scholarchain-load-p14-load-02",
+  "task": {
+    "arn": "arn:aws:ecs:us-east-1:<ACCOUNT_ID>:task/scholarchain-course/b01ef02019b643caad8927f282f74c07",
+    "definition": "arn:aws:ecs:us-east-1:<ACCOUNT_ID>:task-definition/scholarchain-course-loader:1",
+    "cluster": "scholarchain-course",
+    "lastStatus": "STOPPED",
+    "exitCode": 0,
+    "stopCode": "EssentialContainerExited",
+    "stoppedReason": "Essential container in task exited"
+  },
+  "logs": {
+    "group": "/scholarchain/course/ecs/loader",
+    "stream": "loader/loader/b01ef02019b643caad8927f282f74c07",
+    "loadResultLines": 1
+  },
+  "loadResult": {
+    "schemaVersion": 1,
+    "status": "succeeded",
+    "steps": [
+      "vectors"
+    ],
+    "graphRunId": "run:v1:371912091f3f280bebefdd0225b234cb206aca196aefc38e01df0e1ff750fdf1",
+    "entityRunId": "run:v1:32667f12829f4dc808814e1caace1b59096b10b9ac98786e90c11b12364903a9",
+    "nonce": "p14-load-02",
+    "codeRevision": "314d06450d6901efe6e79e4a7a51b5b9da0d1236",
+    "graph": null,
+    "vectors": {
+      "manifestKey": "semantic-context/v1/run:v1:371912091f3f280bebefdd0225b234cb206aca196aefc38e01df0e1ff750fdf1/embedding-work/b3ac77691ada9858bc10592447bde64bf9f1aeca037f649ad1e5457bf1ec9f21.json",
+      "modelVersion": "voyage-4-lite-256-v1",
+      "documentsRendered": 11832,
+      "documentsStaged": 11832,
+      "vectorsWritten": 11832,
+      "vectorsSkipped": 0,
+      "vectorsFailed": 0,
+      "embeddingInvocations": 11832,
+      "reportedInputTokens": 2647450
+    },
+    "failure": null,
+    "elapsedMs": 2882259
+  },
+  "verification": {
+    "taskExitCode": 0,
+    "graphCompletionRecord": "not-selected",
+    "vectorIndexSample": "verified"
+  },
+  "failureReason": null,
+  "configuration": {
+    "deadlineMs": 5400000,
+    "maxPolls": 210,
+    "pollSeconds": 30
+  },
+  "spend": {
+    "actualUsdBeforeRun": "0.16",
+    "runBoundUsd": "1.00"
+  },
+  "redaction": {
+    "originalFile": "load-p14-load-02-20261130T203044Z-bbdbfad91395.json",
+    "originalSha256": "795c2980d3493ecc736286987093917a7a807cfb24301dbd7128d8bd08cc6675",
+    "scope": "AWS account and IP values redacted"
+  }
+}

@@ -1,0 +1,176 @@
+{
+  "scope": "Live descriptive semantic retrieval and synthesis. Neptune graph verification outside scope.",
+  "first": {
+    "question": "Find paper abstracts about distributed systems",
+    "job": {
+      "queryId": "qry-3bb6d597af08656438ba42252c11edb376861ebbdf1a33864e1ac261642d8da6",
+      "jobId": null,
+      "stage": "SUCCEEDED",
+      "attempt": 3,
+      "createdAt": "2026-11-30T22:08:28.734Z",
+      "updatedAt": "2026-11-30T22:09:41.729518078Z"
+    },
+    "http": {
+      "ready": "200",
+      "submit": "202",
+      "poll-1": "200",
+      "poll-2": "200",
+      "poll-3": "200",
+      "poll-4": "200",
+      "poll-5": "200",
+      "poll-6": "200",
+      "poll-7": "200",
+      "poll-8": "200",
+      "poll-9": "200",
+      "poll-10": "200",
+      "poll-11": "200",
+      "poll-12": "200",
+      "poll-13": "200",
+      "poll-14": "200",
+      "poll-15": "200",
+      "poll-16": "200",
+      "poll-17": "200",
+      "poll-18": "200",
+      "poll-19": "200",
+      "poll-20": "200",
+      "poll-21": "200",
+      "poll-22": "200",
+      "poll-23": "200",
+      "poll-24": "200",
+      "result": "200"
+    },
+    "followupHttp": {
+      "explain": "200",
+      "evidence-1": "200",
+      "evidence-2": "200",
+      "evidence-3": "200"
+    },
+    "retrievedTitleCount": 3,
+    "items": [
+      {
+        "evidenceId": "evidence:v1:1ca260549fac81237f2bb7c099a8728ec3fcfc6e65c7f0c03a4403777b1090b7",
+        "evidenceType": "text_chunk",
+        "title": "Architecture Transformation Research on Joint Border Defense Systems-of-Systems.",
+        "dataset": "normalized-works",
+        "objectBacked": true
+      },
+      {
+        "evidenceId": "evidence:v1:2f89cb9c7c0428fadd0f6090373927aa148028cea164afea5eea12c738f83e9b",
+        "evidenceType": "text_chunk",
+        "title": "Deoxys: A Causal Inference Engine for Unhealthy Node Mitigation in Large-scale Cloud Inf",
+        "dataset": "normalized-works",
+        "objectBacked": true
+      },
+      {
+        "evidenceId": "evidence:v1:ee11df2ab63d354d2889d53a3aa09eda2201482b49106638b86e3b790646f3cd",
+        "evidenceType": "text_chunk",
+        "title": "Research on Network Abnormal Behavior Recognition Model Based on Parallel Decision Tree ",
+        "dataset": "normalized-works",
+        "objectBacked": true
+      }
+    ],
+    "answer": "I cannot give a verified answer. The answer did not contain verified claims.",
+    "claimCount": 0,
+    "audit": {
+      "attempt": "runtime-v1-service-3",
+      "modelId": "claude-haiku-5-5",
+      "promptVersion": "collaboration-answer-v1",
+      "stages": [
+        "QUERY_PLAN",
+        "IDENTITY_RESOLUTION",
+        "SEMANTIC_RETRIEVAL",
+        "EVIDENCE_BUNDLE",
+        "SYNTHESIS",
+        "CLAIM_VERIFICATION",
+        "AUDIT"
+      ],
+      "plan": {
+        "operation": "evidence_lookup",
+        "semanticIndex": "paper-abstract-v1",
+        "window": null
+      },
+      "inputTokens": 818,
+      "outputTokens": 172,
+      "synthesisAttempts": 1,
+      "verification": [],
+      "outcome": "abstained",
+      "latencyMillis": 2653,
+      "evidenceCount": 3
+    },
+    "resultSha256": "a939670018de8cd91ba5faf3b9c7678c7e3e3f0233d31af51435f035d2f559c0",
+    "originalChecksumManifestSha256": "07f2a9e31849399eb2d85363c534a0ab190032204818233bdaf300bcde087974",
+    "captureLimitation": "Private smoke initial jq probe evaluated a claim field before checking the empty array. The job result was preserved; the audit and evidence were retrieved separately."
+  },
+  "second": {
+    "question": "Find paper abstracts about Deoxys for unhealthy node mitigation, top 1",
+    "http": {
+      "ready": "200",
+      "submit": "202",
+      "poll-1": "200",
+      "poll-2": "200",
+      "poll-3": "200",
+      "poll-4": "200",
+      "poll-5": "200",
+      "poll-6": "200",
+      "poll-7": "200",
+      "poll-8": "200",
+      "poll-9": "200",
+      "poll-10": "200",
+      "poll-11": "200",
+      "poll-12": "200",
+      "poll-13": "200",
+      "result": "200",
+      "explain": "200",
+      "evidence-1": "200"
+    },
+    "answer": "I cannot give a verified answer. The answer did not contain verified claims.",
+    "summary": {
+      "kind": "limited-semantic-smoke",
+      "startedAt": "2026-11-30T22:23:36Z",
+      "finishedAt": "2026-11-30T22:24:15Z",
+      "revision": "314d06450d6901efe6e79e4a7a51b5b9da0d1236",
+      "activationPlanSha256": "baf0c9edcb1a2a4ddcf6d3751e5eb23b623638904bc3da455d853df2e5f31a49",
+      "activationRecordSha256": "519d949fb0583a5f8b09f6d37e1c259a0e8276a3371d12d6c2d60bb3e720c903",
+      "queryId": "qry-7dd605d569b03a24f1275ff1c009df2c2bf555c3a166ab51aab5be743b85821d",
+      "modelId": "claude-haiku-5-5",
+      "promptVersion": "collaboration-answer-v1",
+      "stages": [
+        "QUERY_PLAN",
+        "IDENTITY_RESOLUTION",
+        "SEMANTIC_RETRIEVAL",
+        "EVIDENCE_BUNDLE",
+        "SYNTHESIS",
+        "CLAIM_VERIFICATION",
+        "AUDIT"
+      ],
+      "synthesisAttempts": 1,
+      "inputTokens": 449,
+      "outputTokens": 144,
+      "outcome": "abstained",
+      "latencyMillis": 2067,
+      "classification": "abstained",
+      "claimCount": 0,
+      "evidenceCount": 1,
+      "verification": [],
+      "semanticIndex": "paper-abstract-v1",
+      "graphVerification": "out-of-scope"
+    },
+    "evidence": {
+      "type": "text_chunk",
+      "objectBacked": true
+    },
+    "wallIntervalSeconds": 39,
+    "summarySha256": "4b491f98e8dc40506e9230cb36711cc10ad8f5fbf8d48ab59190feeece883619",
+    "originalChecksumManifestSha256": "73e4b3399e2843a93ae255bbbe93141cdef1bf3299238094ad85d8cdb9ba9d2e",
+    "receiptManifestSha256": "92c602d00bb5ee1a9bf6166bc0f9e3a08aecfa261230464ef59aaba8bc2771b6",
+    "wrapperExit": 70,
+    "persistedJob": {
+      "queryId": "qry-7dd605d569b03a24f1275ff1c009df2c2bf555c3a166ab51aab5be743b85821d",
+      "stage": "SUCCEEDED",
+      "attempt": 2,
+      "createdAt": "2026-11-30T22:23:37.136Z",
+      "updatedAt": "2026-11-30T22:24:14.368966253Z"
+    },
+    "persistedJobProjectionSha256": "a04738e1f0eb6dbc0f9a98e48bf444baef7cf2739e0f148de98c6110bc606b5d"
+  }
+}
