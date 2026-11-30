@@ -24,6 +24,7 @@ Deployment records written by the operator scripts under `reports/deployments/**
 | `pipeline-p14-enriched-01.redacted.json` | `d9436e75962b2745f9383adb3d6b1c92925f3643094c16c8869526c90504a05d` | **failed.** The EMR step exited 64 after 11 s, with the duplicate `hadoop jar` main-class argument, at revision `a30d6b7`. It was fixed in REV2. |
 
 | `pipeline-p14-enriched-02.redacted.json` | `9d5f1da3bd20244bfebf22d1df9b992d5eb9adb28007aa92181c303286cab3dc` | **failed after 5m46s**, at revision `b1946816`. **Distributed Hadoop completed on EMR** (run `run:v1:74766ccdb53b521bac139175ce3836ca795e979cb080da7948fd2903846edf3a`, output `curated/phase12/p14-enriched-02/hadoop`). ER then failed with `UnsupportedClassVersionError`: class version 61 on a Java 8 `java`. |
+| `pipeline-p14-enriched-03.redacted.json` | `3ed707cae6ded719e9577c4655faffc990346794bff83bc0d600b4b1993a1615` | **failed at Spark**, at revision `971b1537`, on cluster `j-03265491WL0YVK37UGSR`. Java 17 was verified, and two stages completed on EMR: **distributed Hadoop** (`run:v1:b2d3f6ea11bc9bb5a91f8af98e476f9add2b1f2915b85d425b3a730408d16069`) and **ER** (`run:v1:0767d840cb08367187aa94c8ce32711c0d08ce2e1e64bf8cda3b2b1fed31f305`, 591,954 decisions). The Spark YARN app `application_1796043210016_0004` started, then failed with `LzoCodec not found`, inherited from the EMR `io.compression.codecs`. |
 
 ## Limit
 A redacted copy is evidence derived from the original; it is not the create-only record itself. Verifying it against the original requires the private file and its SHA-256.

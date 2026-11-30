@@ -108,10 +108,16 @@ fi
 # The custom Spark has no spark-env.sh, so the driver JVM comes from JAVA_HOME. The YARN AM and
 # executors get the same home explicitly (EMR Release Guide, "Override the JVM setting with Apache
 # Spark", EMR 7.0.0+ example: spark.executorEnv.JAVA_HOME and spark.yarn.appMasterEnv.JAVA_HOME).
+# EMR's core-site io.compression.codecs names the LZO codecs, which are not on the custom Spark
+# classpath. TextInputFormat then fails on the first read (live failure on p14-enriched-03:
+# "Compression codec com.hadoop.compression.lzo.LzoCodec not found"). Spark reads only plain
+# .jsonl inputs, so it gets codecs that ship in its bundled Hadoop 3.3.4. This is set for Spark
+# only; Hadoop and the EMR configuration are unchanged.
 JAVA_HOME="$JAVA17" HADOOP_CONF_DIR=/etc/hadoop/conf /opt/scholarchain-spark/bin/spark-submit \
   --class io.scholarchain.spark.Main --master yarn --deploy-mode client \
   --conf spark.yarn.appMasterEnv.JAVA_HOME="$JAVA17" --conf spark.executorEnv.JAVA_HOME="$JAVA17" \
   --conf spark.hadoop.fs.defaultFS=file:/// \
+  --conf spark.hadoop.io.compression.codecs=org.apache.hadoop.io.compress.DefaultCodec,org.apache.hadoop.io.compress.GzipCodec,org.apache.hadoop.io.compress.BZip2Codec \
   --conf spark.yarn.stagingDir="${staging_fs%/}/tmp/scholarchain-$nonce" \
   --conf spark.dynamicAllocation.enabled=false --num-executors 1 \
   --driver-memory 2g --executor-memory 2g --executor-cores 1 \

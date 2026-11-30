@@ -843,6 +843,13 @@ emr_java17_violations() {
   grep -Eq '^JAVA_HOME="\$JAVA17" ([A-Z_]+=[^ ]+ )*/opt/scholarchain-spark/bin/spark-submit ' <<<"$spark" || echo "spark-submit driver JAVA_HOME is not \$JAVA17"
   grep -Fq -- '--conf spark.yarn.appMasterEnv.JAVA_HOME="$JAVA17" ' <<<"$spark" || echo "spark.yarn.appMasterEnv.JAVA_HOME is not \$JAVA17"
   grep -Fq -- '--conf spark.executorEnv.JAVA_HOME="$JAVA17" ' <<<"$spark" || echo "spark.executorEnv.JAVA_HOME is not \$JAVA17"
+  # EMR's core-site lists LZO codecs that are absent from the custom Spark (live failure on
+  # p14-enriched-03). spark-submit must set the codec list once, to codecs bundled with Spark.
+  local codecs
+  codecs=$(grep -Eo -- '--conf spark\.hadoop\.io\.compression\.codecs=[^[:space:]]*' <<<"$spark") || { echo "spark.hadoop.io.compression.codecs is not set"; return 0; }
+  [[ $(wc -l <<<"$codecs") -eq 1 ]] || echo "spark.hadoop.io.compression.codecs set more than once"
+  ! grep -Eqi 'lzo' <<<"$codecs" || echo "spark.hadoop.io.compression.codecs names an LZO codec"
+  grep -Eq '^--conf spark\.hadoop\.io\.compression\.codecs=org\.apache\.hadoop\.io\.compress\.(DefaultCodec|GzipCodec|BZip2Codec)(,org\.apache\.hadoop\.io\.compress\.(DefaultCodec|GzipCodec|BZip2Codec))*$' <<<"$codecs" || echo "spark.hadoop.io.compression.codecs is not limited to bundled codecs"
 }
 emr_java17=$(emr_java17_violations "$emr_step")
 if [[ -n $emr_java17 ]]; then
@@ -857,7 +864,11 @@ cp -- "$emr_step" "$work/emr-no-executor-env.sh"
 sed -i.bak 's# --conf spark.executorEnv.JAVA_HOME="\$JAVA17"##' "$work/emr-no-executor-env.sh"
 cp -- "$emr_step" "$work/emr-no-driver-env.sh"
 sed -i.bak 's#^JAVA_HOME="\$JAVA17" HADOOP_CONF_DIR#HADOOP_CONF_DIR#' "$work/emr-no-driver-env.sh"
-for mutant in bare-java no-executor-env no-driver-env; do
+cp -- "$emr_step" "$work/emr-no-codecs.sh"
+sed -i.bak '/--conf spark\.hadoop\.io\.compression\.codecs=/d' "$work/emr-no-codecs.sh"
+cp -- "$emr_step" "$work/emr-lzo-codecs.sh"
+sed -i.bak 's#\(--conf spark\.hadoop\.io\.compression\.codecs=[^ ]*\)#\1,com.hadoop.compression.lzo.LzoCodec#' "$work/emr-lzo-codecs.sh"
+for mutant in bare-java no-executor-env no-driver-env no-codecs lzo-codecs; do
   if [[ -n $(emr_java17_violations "$work/emr-$mutant.sh") ]]; then
     ok "emr-pipeline.sh Java 17 check flags mutant $mutant"
   else
