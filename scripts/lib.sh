@@ -481,7 +481,8 @@ sc_tf_env_guard() {
 }
 tf() {
   sc_tf_env_guard
-  sc_bounded 900 terraform -chdir="$SC_TF_DIR" "$@"
+  # Publish recovery may select a validated artifact worktree after sourcing this library.
+  sc_bounded 900 terraform -chdir="$SC_ROOT/infra/terraform" "$@"
 }
 tf_output() { tf output -json "$1"; }
 tf_plan_json() { tf show -json "$1"; }

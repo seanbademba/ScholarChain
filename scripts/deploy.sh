@@ -38,6 +38,11 @@ usage: scripts/deploy.sh --env course --stage STAGE --plan FILE --plan-sha256 HE
                              --max-run-cost-usd N
   --stage activation-verify
 
+  --artifact-root DIR --artifact-revision SHA --package-manifest-sha256 SHA256
+                             publish only, from a separate clean reviewed tooling worktree.
+                             DIR must be the clean pinned artifact worktree of the same repo;
+                             its initialized course backend and deployment records are used.
+
   --plan / --plan-sha256     the human-approved saved plan for this stage (the zero-task staging
                              plan for publish, staging-verify and secrets-check; the activation
                              plan for activation-check and activation-verify) and its
@@ -53,7 +58,7 @@ EOF
   exit 0
 }
 
-sc_parse_args "course" "stage plan plan-sha256 package-manifest max-run-cost-usd authorize-activation" "" "$@"
+sc_parse_args "course" "stage plan plan-sha256 package-manifest max-run-cost-usd authorize-activation artifact-root artifact-revision package-manifest-sha256" "" "$@"
 stage=$(sc_opt stage)
 case $stage in
   publish) sc_opt package-manifest >/dev/null && sc_opt max-run-cost-usd >/dev/null && sc_forbid authorize-activation ;;
@@ -61,11 +66,44 @@ case $stage in
   staging-verify | secrets-check | activation-verify) sc_forbid package-manifest max-run-cost-usd authorize-activation ;;
   *) refuse "$EX_USAGE" unknown-stage "stage must be publish, staging-verify, secrets-check, activation-check or activation-verify" ;;
 esac
+artifact_pin=""
+if sc_has artifact-root || sc_has artifact-revision || sc_has package-manifest-sha256; then
+  [[ $stage == publish ]] || refuse "$EX_USAGE" artifact-stage "artifact pins are only for publish"
+  for git_setting in GIT_DIR GIT_WORK_TREE GIT_COMMON_DIR GIT_INDEX_FILE GIT_OBJECT_DIRECTORY \
+    GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_CONFIG_COUNT GIT_CONFIG_PARAMETERS GIT_REPLACE_REF_BASE; do
+    [[ -z ${!git_setting+x} ]] ||
+      refuse "$EX_APPROVAL" artifact-git-environment "unset $git_setting before pinning an artifact worktree"
+  done
+  export GIT_NO_REPLACE_OBJECTS=1
+  artifact_dir=$(sc_opt artifact-root)
+  artifact_pin=$(sc_opt artifact-revision)
+  manifest_pin=$(sc_opt package-manifest-sha256)
+  [[ $artifact_pin =~ ^[a-f0-9]{40}$ && $manifest_pin =~ ^[a-f0-9]{64}$ ]] ||
+    refuse "$EX_APPROVAL" artifact-pin "a full artifact commit and package manifest SHA-256 are required"
+fi
 sc_prepare_env
 need terraform git jq shasum aws timeout
-sc_tmpdir
 
-revision=$(sc_clean_revision)
+tooling_revision=$(sc_clean_revision)
+revision=$tooling_revision
+if [[ -n $artifact_pin ]]; then
+  git_common=$(sc_git rev-parse --path-format=absolute --git-common-dir)
+  artifact_root=$(cd -- "$artifact_dir" 2>/dev/null && pwd -P) ||
+    refuse "$EX_PRECONDITION" artifact-root "the pinned artifact directory is unavailable"
+  [[ $artifact_root != "$SC_ROOT" ]] ||
+    refuse "$EX_PRECONDITION" artifact-root "the pinned artifact root must be a separate worktree"
+  sc_git merge-base --is-ancestor "$artifact_pin" "$tooling_revision" 2>/dev/null ||
+    refuse "$EX_APPROVAL" artifact-history "the reviewed tooling must descend from the pinned artifact commit"
+  SC_ROOT=$artifact_root
+  [[ $(sc_git rev-parse --show-toplevel 2>/dev/null) == "$SC_ROOT" &&
+     $(sc_git rev-parse --path-format=absolute --git-common-dir 2>/dev/null) == "$git_common" ]] ||
+    refuse "$EX_PRECONDITION" artifact-root "the artifact root is not a worktree of the tooling repository"
+  revision=$(sc_clean_revision)
+  [[ $revision == "$artifact_pin" ]] ||
+    refuse "$EX_APPROVAL" artifact-revision "the artifact worktree HEAD differs from its pin"
+  pass "artifact-pinned revision=$revision tooling_revision=$tooling_revision"
+fi
+sc_tmpdir
 plan=$(sc_abs "$(sc_opt plan)")
 plan_sha=$(sc_opt plan-sha256)
 approved_plan "$plan" "$plan_sha"
@@ -145,49 +183,119 @@ write_record() { # $1 kind, $2 JSON body
   step "record-created path=${record#"$SC_ROOT"/} sha256=$(sha256 "$record")"
 }
 
+# Resolve a tag before deciding to push. Only the registry's explicit absence error qualifies.
+publish_tag_digest() {
+  local repo=$1 response digest
+  if response=$(sc_aws_read ecr describe-images --repository-name "$repo" --image-ids "imageTag=$revision" \
+      --output json 2>|"$SC_TMP/describe-error"); then
+    digest=$(jq -er '.imageDetails | select(length == 1) | .[0].imageDigest | select(test("^sha256:[a-f0-9]{64}$"))' <<<"$response") ||
+      fail "$EX_FAILED" registry-image "invalid image description for $repo"
+    printf '%s\n' "$digest"
+  elif ! grep -Fq '(ImageNotFoundException)' "$SC_TMP/describe-error"; then
+    fail "$EX_FAILED" registry-image "cannot safely determine whether the immutable tag exists in $repo"
+  fi
+}
+
+verify_published_image() {
+  local role=$1 digest=$2 response raw config
+  response=$(sc_aws_read ecr batch-get-image --repository-name "scholarchain/course/$role" --image-ids "imageDigest=$digest" \
+    --accepted-media-types application/vnd.docker.distribution.manifest.v2+json application/vnd.oci.image.manifest.v1+json \
+    --output json) || fail "$EX_FAILED" registry-manifest "cannot read the immutable manifest for $role"
+  raw=$(jq -er --arg digest "$digest" '
+    select((.failures // []) == [] and (.images | length == 1)) |
+    .images[0] | select(.imageId.imageDigest == $digest) | .imageManifest | select(type == "string")
+  ' <<<"$response") || fail "$EX_FAILED" registry-manifest "invalid image response for $role"
+  # Hash the response string directly so trailing newlines cannot be lost by shell substitution.
+  [[ sha256:$(jq -jr '.images[0].imageManifest' <<<"$response" | shasum -a 256 | cut -d' ' -f1) == "$digest" ]] ||
+    fail "$EX_FAILED" registry-manifest "manifest bytes differ from the registry digest for $role"
+  config=$(jq -er '
+    select(.schemaVersion == 2 and (.mediaType == "application/vnd.oci.image.manifest.v1+json" or
+      .mediaType == "application/vnd.docker.distribution.manifest.v2+json") and
+      (has("manifests") | not) and (.layers | type == "array")) |
+    .config.digest | select(test("^sha256:[a-f0-9]{64}$"))
+  ' <<<"$raw") || fail "$EX_FAILED" registry-manifest "unsupported or incomplete image manifest for $role"
+  [[ $config == "$local_config" && ( -z $local_manifest || $digest == "$local_manifest" ) ]] ||
+    fail "$EX_FAILED" immutable-image-differs "$role tag $revision holds a different image; review earlier release evidence"
+}
+
 case $stage in
   publish)
     staging_plan_shape
     need docker
     manifest=$(sc_opt package-manifest)
     [[ -f $manifest && ! -L $manifest ]] || refuse "$EX_USAGE" manifest-missing "the package manifest from scripts/package.sh is required"
+    manifest_sha=$(sha256 "$manifest")
+    if [[ -n $artifact_pin ]]; then
+      [[ $(sc_abs "$manifest") == "$SC_ROOT/target/package-manifest.json" && $manifest_sha == "$manifest_pin" ]] ||
+        refuse "$EX_APPROVAL" artifact-manifest "the original package manifest path and SHA-256 must match the artifact pin"
+    fi
     jq -e --arg r "$revision" '.image.tag == $r and .image.platform == "linux/amd64" and .image.os == "linux" and
       .image.architecture == "amd64" and (.image.imageId | test("^sha256:[a-f0-9]{64}$"))' "$manifest" >/dev/null ||
       refuse "$EX_PRECONDITION" manifest-mismatch "the package manifest is not a linux/amd64 image for revision $revision"
     image=$(jq -er '.image.reference' "$manifest")
     image_id=$(jq -er '.image.imageId' "$manifest")
-    [[ $(sc_bounded 60 docker image inspect "$image" --format '{{.Id}} {{.Os}}/{{.Architecture}}') == "$image_id linux/amd64" ]] ||
+    inspect=$(sc_bounded 60 docker image inspect "$image" --format '{{json .}}') ||
+      refuse "$EX_PRECONDITION" local-image-mismatch "the packaged local image could not be inspected"
+    jq -e --arg id "$image_id" '.Id == $id and .Os == "linux" and .Architecture == "amd64"' <<<"$inspect" >/dev/null ||
       refuse "$EX_PRECONDITION" local-image-mismatch "the local image differs from the package manifest"
-    sc_spend_gate "$(sc_opt max-run-cost-usd)"
-    credentials="$SC_TMP/docker"
-    mkdir -m 700 -- "$credentials"
-    step "registry-authentication"
-    sc_aws_read ecr get-login-password |
-      sc_bounded 60 docker --config "$credentials" login --username AWS --password-stdin "$registry" >/dev/null
-    digests="{}"
-    for role in query jobs read; do
-      repository=$(jq -er --arg role "$role" '.[$role]' <<<"$repositories")
-      if digest=$(ecr_digest "scholarchain/course/$role" "$revision"); then
-        step "already-published role=$role"
-      else
-        step "publish role=$role revision=$revision"
-        sc_bounded 60 docker tag "$image" "$repository:$revision"
-        sc_bounded 900 docker --config "$credentials" push "$repository:$revision" >/dev/null ||
-          step "push-interrupted role=$role; re-reading the immutable tag"
-        digest=$(ecr_digest "scholarchain/course/$role" "$revision") ||
-          fail "$EX_FAILED" publish "the $role tag is missing after push"
+    local_config=$image_id
+    local_manifest=""
+    if jq -e '.Descriptor != null' <<<"$inspect" >/dev/null; then
+      local_manifest=$(jq -er '
+        .Descriptor | select(.mediaType == "application/vnd.oci.image.manifest.v1+json" or
+          .mediaType == "application/vnd.docker.distribution.manifest.v2+json") |
+        .digest | select(test("^sha256:[a-f0-9]{64}$"))
+      ' <<<"$inspect") || refuse "$EX_PRECONDITION" local-descriptor "expected one local image manifest, not an OCI index"
+      if [[ $local_manifest == "$image_id" ]]; then
+        local_config=$(jq -er '.Descriptor.annotations["config.digest"] | select(test("^sha256:[a-f0-9]{64}$"))' <<<"$inspect") ||
+          refuse "$EX_PRECONDITION" local-descriptor "the local manifest ID requires its configuration digest"
+      elif ! jq -e --arg id "$image_id" '(.Descriptor.annotations["config.digest"] // $id) == $id' <<<"$inspect" >/dev/null; then
+        refuse "$EX_PRECONDITION" local-descriptor "the local configuration ID and descriptor disagree"
       fi
-      # The registry manifest must reference the exact local image configuration.
-      config=$(sc_aws_read ecr batch-get-image --repository-name "scholarchain/course/$role" --image-ids "imageDigest=$digest" \
-        --accepted-media-types application/vnd.docker.distribution.manifest.v2+json application/vnd.oci.image.manifest.v1+json \
-        --output json | jq -er '.images[0].imageManifest | fromjson | .config.digest')
-      [[ $config == "$image_id" ]] ||
-        fail "$EX_FAILED" immutable-image-differs "$role tag $revision holds a different image; review earlier release evidence"
+    fi
+    sc_spend_gate "$(sc_opt max-run-cost-usd)"
+    digests="{}"
+    # Check every existing tag before authenticating or pushing any absent role's image.
+    for role in query jobs read; do
+      digest=$(publish_tag_digest "scholarchain/course/$role")
+      if [[ $role == query && -n $artifact_pin && -z $digest ]]; then
+        fail "$EX_FAILED" immutable-query-missing "recovery requires the existing immutable query tag"
+      fi
+      [[ -n $digest ]] || continue
+      verify_published_image "$role" "$digest"
+      step "already-published role=$role"
       pass "image-verified role=$role digest=$digest"
       digests=$(jq -c --arg role "$role" --arg d "$digest" '. + {($role): $d}' <<<"$digests")
     done
-    write_record publish "$(jq -cn --argjson d "$(jq -cS . <<<"$digests")" --arg id "$image_id" \
-      --arg msha "$(sha256 "$manifest")" '{digests: $d, imageConfigDigest: $id, platform: "linux/amd64", packageManifestSha256: $msha}')"
+    credentials=""
+    for role in query jobs read; do
+      if jq -e --arg role "$role" 'has($role)' <<<"$digests" >/dev/null; then continue; fi
+      if [[ -z $credentials ]]; then
+        credentials="$SC_TMP/docker"
+        mkdir -m 700 -- "$credentials"
+        step "registry-authentication"
+        sc_aws_read ecr get-login-password |
+          sc_bounded 60 docker --config "$credentials" login --username AWS --password-stdin "$registry" >/dev/null
+      fi
+      repository=$(jq -er --arg role "$role" '.[$role]' <<<"$repositories")
+      step "publish role=$role revision=$revision"
+      sc_bounded 60 docker tag "$image_id" "$repository:$revision"
+      sc_bounded 900 docker --config "$credentials" push "$repository:$revision" >/dev/null ||
+        step "push-interrupted role=$role; re-reading the immutable tag"
+      digest=$(publish_tag_digest "scholarchain/course/$role")
+      [[ -n $digest ]] || fail "$EX_FAILED" publish "the $role tag is missing after push"
+      verify_published_image "$role" "$digest"
+      pass "image-verified role=$role digest=$digest"
+      digests=$(jq -c --arg role "$role" --arg d "$digest" '. + {($role): $d}' <<<"$digests")
+    done
+    [[ $(sha256 "$manifest") == "$manifest_sha" ]] ||
+      fail "$EX_FAILED" artifact-manifest "the package manifest changed during publishing"
+    body=$(jq -cn --argjson d "$(jq -cS . <<<"$digests")" --arg id "$local_config" \
+      --arg msha "$manifest_sha" '{digests: $d, imageConfigDigest: $id, platform: "linux/amd64", packageManifestSha256: $msha}')
+    if [[ -n $artifact_pin ]]; then
+      body=$(jq -c --arg tooling "$tooling_revision" '. + {toolingRevision: $tooling}' <<<"$body")
+    fi
+    write_record publish "$body"
     step "next human action: apply the approved zero-task staging plan, then run --stage staging-verify"
     ;;
   staging-verify)
