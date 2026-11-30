@@ -9,7 +9,10 @@
 #   - the image in the manifest carries the commit tag, the requested platform, and is the exact
 #     image (configuration digest) the local Docker daemon holds under that reference;
 #   - the source did not change during the build.
-# Nothing is pushed: publication to ECR is scripts/deploy.sh --stage publish.
+#   - when lambdas/model-proxy/build.sh exists, the model-proxy zip is built and its SHA-256 is
+#     added to the manifest (modelProxy) and to the checksum list.
+# Nothing is pushed: publication to ECR is scripts/deploy.sh --stage publish; the proxy zip is
+# uploaded by the human-applied Terraform plan.
 set -Ceuo pipefail
 SC_ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
 # shellcheck source=scripts/lib.sh
@@ -86,6 +89,39 @@ image_id=$(jq -er '.image.imageId' "$manifest")
 [[ $(sc_bounded 60 docker image inspect "$reference" --format '{{.Id}} {{.Os}}/{{.Architecture}}') == "$image_id $platform" ]] ||
   fail "$EX_FAILED" image-mismatch "the local daemon's $reference differs from the manifest"
 pass "image reference=$reference id=$image_id platform=$platform"
+
+# External model proxy package (model-proxy contract v1). The builder lambdas/model-proxy/build.sh
+# is maintained outside this script; it is only run here. Its zip is the Terraform input
+# var.model_proxy_package (default target/model-proxy/scholarchain-model-proxy.zip) and is recorded in
+# the manifest (modelProxy) and the checksum list, so a plan's source_code_hash can be compared with
+# modelProxy.sha256Base64. Absent builder: skipped, and a proxy-enabled plan then fails its
+# package precondition.
+proxy_builder="$SC_ROOT/lambdas/model-proxy/build.sh"
+proxy_rel=target/model-proxy/scholarchain-model-proxy.zip
+proxy_zip="$SC_ROOT/$proxy_rel"
+if [[ -f $proxy_builder && ! -L $proxy_builder ]]; then
+  need openssl
+  sc_tmpdir
+  step "model-proxy-build builder=lambdas/model-proxy/build.sh out=$proxy_rel"
+  mkdir -p -- "$SC_ROOT/target/model-proxy"
+  rm -f -- "$proxy_zip"
+  sc_bounded 900 bash "$proxy_builder" "$proxy_zip" || fail "$EX_FAILED" model-proxy-build "lambdas/model-proxy/build.sh failed"
+  [[ -f $proxy_zip && ! -L $proxy_zip && -s $proxy_zip ]] || fail "$EX_FAILED" model-proxy-missing "the builder did not write $proxy_rel"
+  proxy_bytes=$(wc -c <"$proxy_zip" | tr -d ' ')
+  # Lambda's direct-upload limit for a .zip deployment package is 50 MB.
+  ((proxy_bytes <= 52428800)) || fail "$EX_FAILED" model-proxy-size "$proxy_rel is $proxy_bytes bytes, over the 50 MB direct-upload limit"
+  proxy_sha=$(sha256 "$proxy_zip")
+  proxy_b64=$(openssl dgst -sha256 -binary "$proxy_zip" | openssl base64 -A)
+  jq --arg p "$proxy_rel" --arg s "$proxy_sha" --arg b "$proxy_b64" --argjson n "$proxy_bytes" \
+    '. + {modelProxy: {path: $p, sha256: $s, sha256Base64: $b, bytes: $n, builder: "lambdas/model-proxy/build.sh"}}' \
+    "$manifest" >"$SC_TMP/package-manifest.json" || fail "$EX_FAILED" model-proxy-manifest "the manifest could not be extended"
+  mv -f -- "$SC_TMP/package-manifest.json" "$manifest"
+  printf '%s  %s\n' "$proxy_sha" "$proxy_rel" >>"$checksums"
+  (cd -- "$SC_ROOT" && shasum -a 256 -c "$checksums" >/dev/null) || fail "$EX_FAILED" checksum-list "target/package-manifest.sha256 does not verify after adding the model proxy"
+  pass "model-proxy path=$proxy_rel sha256=$proxy_sha sha256Base64=$proxy_b64 bytes=$proxy_bytes"
+else
+  step "model-proxy-skipped reason=builder-absent path=lambdas/model-proxy/build.sh"
+fi
 
 if ! sc_has allow-dirty; then
   [[ $(sc_clean_revision) == "$revision" ]] || refuse "$EX_PRECONDITION" source-changed "the source changed during packaging"

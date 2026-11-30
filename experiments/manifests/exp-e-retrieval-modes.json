@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "id": "exp-e-retrieval-modes",
+  "approved": false,
+  "environment": "course",
+  "runner": "experiments/runners/retrieval-modes.sh",
+  "limits": {"maxDurationSeconds": 1800, "maxRequests": 81, "maxConcurrency": 1, "maxCostUsd": 2},
+  "metrics": [
+    "Per-question ranked retrieval list per mode (raw JSON)",
+    "Graph-query and vector-query latency per request"
+  ],
+  "parameters": {"QUESTIONS": "experiments/benchmarks/collaboration-questions-v1.jsonl", "MODES": "graph-only,vector-only,fused", "TOP_K": "10"}
+}

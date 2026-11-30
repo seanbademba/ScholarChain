@@ -295,6 +295,7 @@ run "enabled_loader" {
         SCHOLARCHAIN_SERVICE_EMBEDDING_MODEL        = "amazon.titan-embed-text-v2:0"
         SCHOLARCHAIN_SERVICE_EMBEDDING_REVISION     = "mock-revision"
         SCHOLARCHAIN_SERVICE_EMBEDDING_DIMENSION    = "256"
+        SCHOLARCHAIN_SERVICE_EMBEDDING_PROVIDER     = "bedrock"
         SCHOLARCHAIN_SERVICE_TABLE_RunLedger        = "scholarchain-course-RunLedger"
         SCHOLARCHAIN_SERVICE_TABLE_EntityLinkCache  = "scholarchain-course-EntityLinkCache"
         SCHOLARCHAIN_SERVICE_TABLE_QuerySession     = "scholarchain-course-QuerySession"
@@ -342,9 +343,9 @@ run "enabled_loader" {
     condition = (
       contains(jsondecode(aws_efs_file_system_policy.snapshot.policy).Statement[1].Principal.AWS, "arn:aws:iam::000000000001:role/scholarchain-course-ecs-loader") &&
       jsondecode(aws_efs_file_system_policy.snapshot.policy).Statement[1].Action == "elasticfilesystem:ClientMount" &&
-      contains(flatten([for s in jsondecode(aws_iam_role_policy.ecs_execution.policy).Statement : s.Resource if s.Sid == "WriteContainerLogs"]), "arn:aws:logs:us-east-1:000000000001:log-group:/scholarchain/course/ecs/loader:log-stream:*")
+      !contains(flatten([for s in jsondecode(aws_iam_role_policy.ecs_execution.policy).Statement : s.Resource if s.Sid == "WriteContainerLogs"]), "arn:aws:logs:us-east-1:000000000001:log-group:/scholarchain/course/ecs/loader:log-stream:*")
     )
-    error_message = "The loader mounts the snapshot read-only through the file-system policy, and the execution role writes only its log streams."
+    error_message = "The loader mounts the snapshot read-only through the file-system policy; its logs go through its own execution role (tests/model_proxy.tftest.hcl), not the shared one."
   }
 
   assert {

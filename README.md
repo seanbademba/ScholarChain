@@ -1,5 +1,39 @@
 # CS441 Course Project: ScholarChain
 
+## Submission overview
+
+- **Student:** [STUDENT NAME — PENDING (human)]
+- **University email:** [UNIVERSITY EMAIL — PENDING (human)]
+- **Status (2026-11-29):** implementation and local verification are complete at commit `d1ec696`. **Live AWS deployment, experiments and human gold labels are PENDING.** The assignment specification is preserved unchanged below this overview.
+
+**Problem.** ScholarChain links DBLP with Crossref, OpenAlex and ORCID. It runs Hadoop MapReduce ingestion, entity resolution and Spark temporal coauthorship analytics. It loads the results into S3, Neptune, DynamoDB and S3 Vectors, and answers collaboration-breadth, connectivity and bridge questions through a Graph-RAG workflow behind three REST services. Every claim in an answer cites its evidence IDs.
+
+**Architecture:** [docs/architecture.md](docs/architecture.md). **Agentic workflow:** an orchestrator session plus 18 single-owner subagents, enforced by hooks and human gates ([docs/agents.md](docs/agents.md), [CLAUDE.md](CLAUDE.md)). Evidence for each phase is in [docs/agent-runs/](docs/agent-runs/).
+
+**Local software:** JDK 17 (Corretto), sbt 1.13.1, Docker with buildx, Terraform, jq, git, and Claude Code. Observed versions are in [docs/tool-versions.md](docs/tool-versions.md). **AWS prerequisites:** the us-east-1 course account, a budget, short-lived credentials (`AWS_PROFILE`), Bedrock quota for Titan V2 and Nova Micro (currently applied 0, see [docs/service-limits.md](docs/service-limits.md)). **Environment variable names:** `JAVA_HOME`, `AWS_PROFILE`, `SCHOLARCHAIN_BUDGET_NAME`, `SCHOLARCHAIN_EXPECTED_ACCOUNT_ID`, `SCHOLARCHAIN_SMOKE_TOKEN`, `SCHOLARCHAIN_SMOKE_READONLY_TOKEN`, `GITHUB_PERSONAL_ACCESS_TOKEN`, `SCHOLARCHAIN_AWS_READONLY_PROFILE`, `AWS_REGION`.
+
+| Task | Command (from the repository root) |
+|---|---|
+| Format, compile, test, package | `sbt fmt`, `sbt Test/compile`, `sbt clean check`, `sbt packageAll` |
+| Non-cloud gates | `scripts/check.sh --env local --scope static` |
+| Bounded local sample | `scripts/run-bounded-pipeline.sh --env local --nonce ID --created-at YYYY-MM-DDTHH:MM:SSZ --out NEW_DIR --sample-set enriched-2026-11-29` |
+| Terraform | `terraform -chdir=infra/terraform fmt -check -recursive`, `terraform -chdir=infra/terraform validate`, `scripts/plan.sh --env course --backend-config FILE --inputs FILE --out NEW.tfplan` |
+| Deploy and smoke test | staged `scripts/deploy.sh --env course --stage ...` and `scripts/smoke-test.sh --env course --base-url URL` ([docs/runbook.md](docs/runbook.md)) |
+| Experiments | `scripts/run-experiment.sh --env local\|emulator\|course --manifest experiments/manifests/ID.json --approved-sha256 HEX` ([experiments/README.md](experiments/README.md)) |
+| Cleanup (human only) | `scripts/cleanup.sh --env course --mode inventory`, then `--mode quiesce ...` |
+| Agent validation | `.claude/hooks/validate-agent-files.sh --all` |
+
+**API query examples:** [docs/api-reference.md](docs/api-reference.md). **Reproducing the agentic workflow**, including the bounded replay exercise: [docs/reproducibility.md](docs/reproducibility.md) section 4. **Agent catalog:** [docs/agents.md](docs/agents.md) section 1, with the routing table in section 3. A per-agent catalog row with an example instruction, verification command and report fields is PENDING (documentation-engineer, next round). **Final report:** [reports/final-report.md](reports/final-report.md) (draft). **Video:** PENDING (human). **Deliverable index:** [docs/deliverables-index.md](docs/deliverables-index.md). **Checklist:** [docs/submission-checklist.md](docs/submission-checklist.md). Also see [data lineage](docs/data-lineage.md), [threat model](docs/threat-model.md), [evaluation](docs/evaluation.md) and the [demo script](docs/demo-script.md).
+
+**Known limitations:**
+- Not yet deployed. Bedrock applied quotas are 0.
+- Entity resolution runs on one JVM, and its adjudicator always abstains. Gold labels are pending.
+- No OpenSearch and no CI workflow.
+- The bridge measure is the participation coefficient.
+- Release records are create-only at filesystem level only.
+
+---
+
 Project type: AWS cloud computing, distributed big data processing, AI agentic software engineering, Graph-RAG, Infrastructure as Code, elasticity, and empirical evaluation
 
 Grade: 20 points

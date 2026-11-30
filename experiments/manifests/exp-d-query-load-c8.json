@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "exp-d-query-load-c8",
+  "approved": false,
+  "environment": "course",
+  "runner": "load-tests/query-load.sh",
+  "limits": {"maxDurationSeconds": 900, "maxRequests": 160, "maxConcurrency": 8, "maxCostUsd": 1},
+  "metrics": [
+    "CloudWatch AWS/ApiGateway Latency and 5XXError",
+    "CloudWatch AWS/ECS CPUUtilization and MemoryUtilization (query, read)",
+    "ECS service desired and running task count",
+    "CloudWatch AWS/DynamoDB ThrottledRequests",
+    "ScholarChain/course namespace: graph, vector and LLM stage latency"
+  ],
+  "parameters": {"QUESTIONS": "experiments/benchmarks/collaboration-questions-v1.jsonl", "CONCURRENCY_LEVEL": "8", "QUERY_MODE": "synchronous"}
+}

@@ -47,6 +47,21 @@ Set `PRINCIPALS` to a JSON array of `{ "subject": "<stable-ID>", "sha256": "<hex
 
 Configured roles require `REGION`, `STATE_TABLE`, `DUE_INDEX`, `GRAPH_RUN_ID`, `NEPTUNE_ENDPOINT`, and one `TABLE_<configName>` for each existing Phase 7 operational table. The durable service state table and sparse pending-work index follow the storage adapter contract. Query/jobs require `SPARK_ROOT`, `ENTITY_ROOT`, `ENTITY_RUN_ID`, `WINDOW_START`, `WINDOW_END`, and `SYNTHESIS_MODEL`. Optionally add comma-separated exact `COMPARISON_WINDOWS` and `VECTOR_BUCKET` with `SEMANTIC_BUCKET`, `EMBEDDING_MODEL`, `EMBEDDING_REVISION`, and `EMBEDDING_DIMENSION`. Mount the accepted persisted snapshot files read-only. Use least-privilege SDK identities and the read-only Neptune role. No cloud configuration or verification is performed by the local fixture run.
 
+### Model providers (model proxy contract v1)
+
+Only the `query` and `jobs` roles build an embedder and a synthesizer, the same roles as before. The `read` role and the local fixture profile ignore every setting below. The `load` command reads only the embedding settings (next section).
+
+| Name | Values | Default | Required |
+|---|---|---|---|
+| `EMBEDDING_PROVIDER` | `bedrock` or `voyage-lambda` | `bedrock` (unset or blank) | no |
+| `SYNTHESIS_PROVIDER` | `bedrock` or `anthropic-lambda` | `bedrock` (unset or blank) | no |
+| `EMBEDDING_FUNCTION_ARN` | Exact unqualified Lambda ARN of the embed function | – | with `voyage-lambda` and `VECTOR_BUCKET` |
+| `SYNTHESIS_FUNCTION_ARN` | Exact unqualified Lambda ARN of the synthesis function | – | with `anthropic-lambda` |
+| `EMBEDDING_MODEL`, `EMBEDDING_REVISION`, `EMBEDDING_DIMENSION` | Bedrock: Titan V2 values as before. `voyage-lambda`: exactly `voyage-4-lite`, `voyage-4-lite-256-v1`, `256` | – | with `VECTOR_BUCKET` |
+| `SYNTHESIS_MODEL` | Bedrock model ID, or `claude-haiku-5-5` for `anthropic-lambda` | – | yes |
+
+The Bedrock path is unchanged. Startup fails before any client is built if a provider name is unknown (values are case-sensitive), or if a selected provider's ARN or model setting is missing or invalid. The provider names are checked even without `VECTOR_BUCKET`. The error names the setting, for example `missing or invalid setting SCHOLARCHAIN_SERVICE_EMBEDDING_FUNCTION_ARN`, and never prints its value. A Bedrock Runtime client is built only when one of the two providers is `bedrock`. A Lambda client with SDK retries disabled is built only when one of them is a Lambda provider. Every built client is closed on shutdown. Runtime queries are embedded with `inputType=query`. `/healthz`, `/readyz` and `/metrics` never invoke a model or a model-proxy function. With the Lambda providers, the task role needs `lambda:InvokeFunction` on the exact ARNs, reached through the Lambda interface VPC endpoint, and no Bedrock or provider-secret access.
+
 The query process reuses `CollaborationWorkflow` for synchronous requests. Async requests only create durable state. The jobs process polls bounded pages, leases by atomic compare-and-set, and replaces expired claims up to three attempts. Final state is fenced by revision. Retries after a crashed worker can repeat a bounded dependency operation. The latest winning attempt supplies the job result and audit. Raw query text is retained only while a queued or running request needs it, then cleared from the job state. The local shared file store is bounded and uses atomic replacement and interprocess file locks on a local filesystem. Configured mode uses the storage-owned persistence and graph readers.
 
 `JOB_DEADLINE_MS` defaults to 15000 and `READ_DEADLINE_MS` to 2500. The query deadline covers state claims, workflow execution, evidence persistence and status checks through a bounded command executor distinct from the workload executor. Async workers use the same bound per attempt. A timed-out caller can retry with its original idempotency key to check durable state. Retryable read failures receive at most one retry under the original deadline. Workflow execution does not use blind request retries. Dependency circuits open after three failures or deadlines for ten seconds and allow one recovery probe.
@@ -87,6 +102,8 @@ These examples come from the local fixture in `SnapshotLoadSuite`. `failure.step
 | `NEPTUNE_LOAD_ROLE_ARN` | Role associated with the cluster for S3 import | – | with `graph` |
 | `SEMANTIC_BUCKET` | Lake bucket for semantic text and vector checkpoints (the runtime reads the same bucket) | – | with `vectors` |
 | `VECTOR_BUCKET` | S3 Vectors bucket with the five existing indexes | – | with `vectors` |
+| `EMBEDDING_PROVIDER` | `bedrock` or `voyage-lambda`, same as the query and jobs roles | `bedrock` | no |
+| `EMBEDDING_FUNCTION_ARN` | Exact embed function ARN | – | with `vectors` and `voyage-lambda` |
 | `EMBEDDING_MODEL`, `EMBEDDING_REVISION`, `EMBEDDING_DIMENSION` | Same values as the query and jobs roles | – | with `vectors` |
 | `LOAD_MAX_VECTORS` | Document cap, checked before staging (1–15000) | 10000 | no |
 | `LOAD_MAX_EMBEDDING_INVOCATIONS` | Provider text cap (1–16500) | `LOAD_MAX_VECTORS` + 10% | no |
@@ -96,7 +113,7 @@ These examples come from the local fixture in `SnapshotLoadSuite`. `failure.step
 | `LOAD_NONCE` | Correlation ID `[A-Za-z0-9-]{1,64}` echoed in `LOAD-RESULT` | random UUID | no |
 | `CODE_REVISION` | 40-hex source revision echoed in `LOAD-RESULT` | null | no |
 
-The loader reads no secrets. `PRINCIPALS`, `CURSOR_KEY`, `STATE_TABLE` and the other service-only settings are ignored. `SemanticCorpus.render` and `EmbeddingBatchQueue` each cap one run at 15,000 documents, so 15,000 is the absolute vector cap. The default stays at 10,000, the same as the Terraform `loader_max_vectors` default. SDK limits: S3, DynamoDB, Neptune data and S3 Vectors calls use a 30 s call timeout with 15 s per attempt, and Bedrock keeps the service bound of 3 s per call and 2 s per attempt.
+The loader reads no secrets. `PRINCIPALS`, `CURSOR_KEY`, `STATE_TABLE`, `SYNTHESIS_PROVIDER`, `SYNTHESIS_FUNCTION_ARN`, `SYNTHESIS_MODEL` and the other service-only settings are ignored. With `voyage-lambda` the loader embeds corpus documents with `inputType=document` and builds no Bedrock client. Its task role then needs `lambda:InvokeFunction` on the embed function only, instead of the Bedrock row below. `SemanticCorpus.render` and `EmbeddingBatchQueue` each cap one run at 15,000 documents, so 15,000 is the absolute vector cap. The default stays at 10,000, the same as the Terraform `loader_max_vectors` default. SDK limits: S3, DynamoDB, Neptune data and S3 Vectors calls use a 30 s call timeout with 15 s per attempt, and Bedrock keeps the service bound of 3 s per call and 2 s per attempt.
 
 ### AWS access for a scoped task role
 

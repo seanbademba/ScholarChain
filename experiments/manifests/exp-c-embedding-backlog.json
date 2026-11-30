@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "exp-c-embedding-backlog",
+  "approved": false,
+  "environment": "course",
+  "runner": "load-tests/embedding-backlog.sh",
+  "limits": {"maxDurationSeconds": 2700, "maxRequests": 500, "maxConcurrency": 4, "maxCostUsd": 2},
+  "metrics": [
+    "SQS ApproximateNumberOfMessagesVisible and ApproximateAgeOfOldestMessage",
+    "ECS embedding worker desired and running task count",
+    "Worker throughput, retry count, dead-letter count, drain time"
+  ],
+  "parameters": {"CHUNKS": "500", "BATCH": "20"}
+}

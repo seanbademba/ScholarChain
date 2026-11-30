@@ -35,9 +35,10 @@ resource "aws_iam_role_policy" "ecs_execution" {
         Resource = [for repo in aws_ecr_repository.role : repo.arn]
       },
       {
-        Sid      = "WriteContainerLogs", Effect = "Allow",
-        Action   = ["logs:CreateLogStream", "logs:PutLogEvents"],
-        Resource = [for group in concat(values(aws_cloudwatch_log_group.service), aws_cloudwatch_log_group.loader) : "${group.arn}:log-stream:*"]
+        Sid    = "WriteContainerLogs", Effect = "Allow",
+        Action = ["logs:CreateLogStream", "logs:PutLogEvents"],
+        # Service log groups only: the snapshot loader has its own execution role (loader.tf).
+        Resource = [for group in values(aws_cloudwatch_log_group.service) : "${group.arn}:log-stream:*"]
       }
       ], length(local.secret_arns) == 0 ? [] : [{
         Sid      = "InjectExactlyTwoRecords", Effect = "Allow", Action = ["secretsmanager:GetSecretValue"],
@@ -98,6 +99,11 @@ resource "aws_iam_role_policy" "ecs_runtime" {
         ] : statement if each.key != "read"], each.key != "jobs" ? [] : [{
         Sid      = "PollDueJobs", Effect = "Allow", Action = ["dynamodb:Query"],
         Resource = ["${aws_dynamodb_table.service_state.arn}/index/${local.due_index}"]
+        }], !contains(["query", "jobs"], each.key) || !local.model_proxy_enabled ? [] : [{
+        # Model-proxy contract v1.1: the query and jobs roles invoke embed and synthesize, exact
+        # unqualified ARNs only. The read role and the execution roles get no lambda action.
+        Sid      = "InvokeModelProxies", Effect = "Allow", Action = ["lambda:InvokeFunction"],
+        Resource = [local.model_proxy_arns["embed"], local.model_proxy_arns["synthesize"]]
     }])
   })
 }

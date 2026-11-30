@@ -118,6 +118,9 @@ final case class SemanticHit(
 final class SemanticRetrieval(vectors: VectorRead, objects: ObjectStore, embedder: BatchEmbedder)
     extends RuntimeSemantic:
   private val maxObjectBytes = 16 * 1024
+  private val queryEmbedder: BatchEmbedder = embedder match
+    case typed: InputTypedEmbedder => typed.forInput(EmbeddingInputType.Query)
+    case other => other
 
   def search(
       index: VectorIndex,
@@ -137,7 +140,7 @@ final class SemanticRetrieval(vectors: VectorRead, objects: ObjectStore, embedde
     then invalid("invalid question, result limit, or filter")
     else
       for
-        embeddings <- embedder.embed(Vector(question))
+        embeddings <- queryEmbedder.embed(Vector(question))
         values <- embeddings match
           case Vector(values)
               if values.size == model.dimension &&

@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "exp-d-query-load-local-c4",
+  "approved": false,
+  "environment": "local",
+  "runner": "load-tests/query-load.sh",
+  "limits": {"maxDurationSeconds": 300, "maxRequests": 40, "maxConcurrency": 4, "maxCostUsd": 0},
+  "metrics": ["local runner output only"],
+  "parameters": {"QUESTIONS": "experiments/benchmarks/collaboration-questions-v1.jsonl", "CONCURRENCY_LEVEL": "4", "QUERY_MODE": "synchronous", "TARGET": "http://127.0.0.1:8080"}
+}

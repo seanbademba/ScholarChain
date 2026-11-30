@@ -167,7 +167,11 @@ lazy val storage = (project in file("modules/storage"))
 lazy val rag = (project in file("modules/rag"))
   .dependsOn(core, storage)
   .settings(commonSettings)
-  .settings(libraryDependencies += "software.amazon.awssdk" % "bedrockruntime" % Versions.awsSdk)
+  .settings(
+    libraryDependencies ++= Seq("bedrockruntime", "lambda", "apache5-client").map { service =>
+      "software.amazon.awssdk" % service % Versions.awsSdk
+    }
+  )
 
 lazy val services = (project in file("modules/services"))
   .dependsOn(core, storage, rag)

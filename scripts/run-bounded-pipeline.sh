@@ -242,6 +242,13 @@ if [[ $stage == load ]]; then
   security_group=$(lget security_group)
   subnets=$(jq -er '.subnets | join(",")' <<<"$loader")
   indexes=$(jq -er '.vector_indexes | join(" ")' <<<"$loader")
+  # Review finding A1: the loader runs with its own task role and its own secret-free execution role.
+  task_role=$(lget task_role)
+  execution_role=$(lget execution_role) ||
+    refuse "$EX_PRECONDITION" loader-roles "the applied state has no dedicated loader execution role; apply the reviewed plan first"
+  [[ $task_role =~ ^arn:aws:iam::[0-9]{12}:role/scholarchain-course-ecs-loader$ &&
+    $execution_role =~ ^arn:aws:iam::[0-9]{12}:role/scholarchain-course-ecs-loader-execution$ ]] ||
+    refuse "$EX_PRECONDITION" loader-roles "the loader task and execution roles are not the dedicated loader roles"
   [[ $image == *.dkr.ecr.us-east-1.amazonaws.com/scholarchain/course/jobs:"$revision" ]] ||
     refuse "$EX_PRECONDITION" loader-image "the loader image is not the immutable jobs image at the checked-out revision"
   step "check-loader-task-definition definition=${task_def##*/}"
@@ -253,6 +260,9 @@ if [[ $stage == load ]]; then
       ((.environment // []) | from_entries | .SCHOLARCHAIN_SERVICE_PROFILE == "configured" and .SCHOLARCHAIN_SERVICE_CODE_REVISION == $rev))' \
     <<<"$tdef" >/dev/null 2>&1 ||
     refuse "$EX_PRECONDITION" task-definition-mismatch "the registered loader task definition is not the reviewed one (image, command, secrets or revision)"
+  jq -e --arg t "$task_role" --arg x "$execution_role" '.taskDefinition | .taskRoleArn == $t and .executionRoleArn == $x' \
+    <<<"$tdef" >/dev/null 2>&1 ||
+    refuse "$EX_PRECONDITION" loader-roles "the registered loader task definition does not use the dedicated loader task and execution roles"
   jq -e --arg g "$graph_run" --arg e "$entity_run" '.taskDefinition.containerDefinitions[0].environment | from_entries |
     .SCHOLARCHAIN_SERVICE_GRAPH_RUN_ID == $g and .SCHOLARCHAIN_SERVICE_ENTITY_RUN_ID == $e' <<<"$tdef" >/dev/null 2>&1 ||
     refuse "$EX_PRECONDITION" run-id-mismatch "the loader's configured runs (Terraform var.runtime) differ from the pipeline record; change var.runtime through a reviewed plan"

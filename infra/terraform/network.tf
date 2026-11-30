@@ -52,7 +52,8 @@ resource "aws_vpc_endpoint" "gateway" {
 }
 
 resource "aws_security_group" "role" {
-  for_each    = toset(["gateway-link", "ingress", "query", "jobs", "read", "neptune", "snapshot", "emr-primary", "emr-core", "emr-service", "endpoint-runtime", "endpoint-models", "endpoint-kms"])
+  # endpoint-lambda exists only with the model proxy endpoint (model-proxy.tf).
+  for_each    = setunion(toset(["gateway-link", "ingress", "query", "jobs", "read", "neptune", "snapshot", "emr-primary", "emr-core", "emr-service", "endpoint-runtime", "endpoint-models", "endpoint-kms"]), local.model_proxy_endpoint_enabled ? toset(["endpoint-lambda"]) : toset([]))
   name        = "${local.name}-${each.key}"
   description = "ScholarChain ${each.key} boundary"
   vpc_id      = aws_vpc.main.id
@@ -68,6 +69,10 @@ locals {
     { for role in ["query", "jobs", "emr-primary", "emr-core"] : "${role}-snapshot" => { from = role, to = "snapshot", port = 2049 } },
     { for role in keys(local.roles) : "${role}-runtime-endpoints" => { from = role, to = "endpoint-runtime", port = 443 } if var.enable_runtime },
     { for role in ["query", "jobs"] : "${role}-model-endpoints" => { from = role, to = "endpoint-models", port = 443 } if var.enable_runtime },
+    # Model proxy invoke path: the query and jobs services, and the snapshot loader (which runs in
+    # the jobs security group, outputs.tf "loader"). The endpoint policy and IAM narrow it to the
+    # query, jobs and loader task roles.
+    { for role in ["query", "jobs"] : "${role}-lambda-endpoint" => { from = role, to = "endpoint-lambda", port = 443 } if local.model_proxy_endpoint_enabled },
     { for role in local.emr_nodes : "${role}-kms-endpoint" => { from = role, to = "endpoint-kms", port = 443 } if local.emr_enabled },
     { "emr-loader-neptune" = { from = "emr-primary", to = "neptune", port = 8182 } }
   )
@@ -103,6 +108,7 @@ locals {
       "bedrock-runtime" = "endpoint-models"
       s3vectors         = "endpoint-models"
     } : {},
+    local.model_proxy_endpoint_enabled ? { lambda = "endpoint-lambda" } : {},
     local.emr_enabled ? { kms = "endpoint-kms" } : {}
   )
   gateway_egress = {
@@ -146,6 +152,8 @@ resource "aws_vpc_endpoint" "interface" {
   # Cross-AZ clients can reach the single course endpoint; persistent uses one per AZ.
   subnet_ids         = local.protected ? local.app_subnets : [aws_subnet.main["app-0"].id]
   security_group_ids = [aws_security_group.role[each.value].id]
+  # Only the Lambda endpoint carries a policy: InvokeFunction on the two proxy ARNs, by the query, jobs and loader task roles.
+  policy = each.key == "lambda" ? local.lambda_endpoint_policy : null
 }
 
 resource "aws_vpc_security_group_egress_rule" "gateway" {

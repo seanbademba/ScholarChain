@@ -9,7 +9,7 @@
 # repository shell script; script policy (strict mode, noclobber, no Terraform execution verbs
 # beyond init/plan/show/output); the script environment and refusal test matrix; dataset manifest
 # and checksum validation; terraform fmt -check, a backend-free validate and the mocked plan
-# tests in a scratch copy; and `sbt check` (scalafmt check, Test/compile, ledger and module-graph
+# tests in a scratch copy; the offline model-proxy tests when lambdas/model-proxy/tests exists; and `sbt check` (scalafmt check, Test/compile, ledger and module-graph
 # checks, every project's tests including tests/contracts, then markTestRun).
 #
 # --scope static skips only the sbt gate (useful while build files are being edited).
@@ -139,6 +139,28 @@ terraform_checks() {
   sc_bounded 600 terraform -chdir="$copy" test -no-color || return 1
 }
 
+# Offline tests of the external model proxy (lambdas/model-proxy/tests), run but never edited here.
+# Skipped cleanly when the directory is absent. pytest is used when installed, otherwise unittest
+# discovery. The tests must not call vendor APIs; AWS settings are already removed for this run.
+model_proxy_tests() {
+  local dir=lambdas/model-proxy
+  if [[ ! -d $dir/tests ]]; then
+    printf 'checked 0 model-proxy suites (lambdas/model-proxy/tests absent; skipped)\n'
+    return 0
+  fi
+  have python3 || return 1
+  # The suite uses unittest.TestCase.enterContext and the builder uses hashlib.file_digest (3.11+).
+  if ! python3 -c 'import sys; sys.exit(0 if sys.version_info >= (3, 11) else 1)' >/dev/null 2>&1; then
+    printf 'model-proxy: refused: python3 >= 3.11 required, found %s\n' "$(python3 -V 2>&1)" >&2
+    return 1
+  fi
+  if python3 -c 'import pytest' >/dev/null 2>&1; then
+    (cd -- "$dir" && export PYTHONPATH=.:src PYTHONDONTWRITEBYTECODE=1 && sc_bounded 600 python3 -m pytest -q -p no:cacheprovider tests) || return 1
+  else
+    (cd -- "$dir" && export PYTHONPATH=.:src PYTHONDONTWRITEBYTECODE=1 && sc_bounded 600 python3 -m unittest discover -s tests -t . -v) || return 1
+  fi
+}
+
 sbt_check() {
   have sbt || return 1
   sc_bounded 3600 sbt -batch -no-colors check || return 1
@@ -152,6 +174,7 @@ gate script-policy script_policy
 gate env-matrix env_matrix
 gate datasets datasets
 gate terraform terraform_checks
+gate model-proxy model_proxy_tests
 if [[ $scope == full ]]; then
   sc_java17
   gate sbt-check sbt_check

@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "exp-b-emr-burst",
+  "approved": false,
+  "environment": "course",
+  "runner": "experiments/runners/emr-observe.sh",
+  "limits": {"maxDurationSeconds": 3600, "maxRequests": 2000, "maxConcurrency": 1, "maxCostUsd": 4},
+  "metrics": [
+    "EMR managed scaling: TotalUnitsRequested, TotalUnitsProvisioned, TotalNodesRunning over time",
+    "ContainerPending, AppsPending"
+  ],
+  "parameters": {
+    "OBSERVE": "pipeline-record",
+    "PIPELINE_RECORD": "PENDING: reports/deployments/<record of the higher-partition pipeline run>",
+    "SAMPLE_SECONDS": "30",
+    "CAPACITY": "burst-within-terraform-max"
+  }
+}

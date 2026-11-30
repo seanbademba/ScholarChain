@@ -1,0 +1,215 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "TerraformStateReadForOutputs",
+      "Effect": "Allow",
+      "Action": "s3:GetObject",
+      "Resource": "arn:aws:s3:::<STATE_BUCKET>/scholarchain/course/terraform.tfstate"
+    },
+    {
+      "Sid": "TerraformStateListCourseKey",
+      "Effect": "Allow",
+      "Action": "s3:ListBucket",
+      "Resource": "arn:aws:s3:::<STATE_BUCKET>",
+      "Condition": { "StringLike": { "s3:prefix": ["scholarchain/course/*"] } }
+    },
+    {
+      "Sid": "SpendGateBudgetRead",
+      "Effect": "Allow",
+      "Action": "budgets:ViewBudget",
+      "Resource": "arn:aws:budgets::<ACCOUNT_ID>:budget/ScholarChain-Gross-Budget"
+    },
+    {
+      "Sid": "EcrAuthorizationToken",
+      "Effect": "Allow",
+      "Action": "ecr:GetAuthorizationToken",
+      "Resource": "*",
+      "Condition": { "StringEquals": { "aws:RequestedRegion": "us-east-1" } }
+    },
+    {
+      "Sid": "EcrPublishAndVerifyProjectRepositories",
+      "Effect": "Allow",
+      "Action": [
+        "ecr:BatchCheckLayerAvailability",
+        "ecr:InitiateLayerUpload",
+        "ecr:UploadLayerPart",
+        "ecr:CompleteLayerUpload",
+        "ecr:PutImage",
+        "ecr:DescribeImages",
+        "ecr:BatchGetImage"
+      ],
+      "Resource": [
+        "arn:aws:ecr:us-east-1:<ACCOUNT_ID>:repository/scholarchain/course/query",
+        "arn:aws:ecr:us-east-1:<ACCOUNT_ID>:repository/scholarchain/course/jobs",
+        "arn:aws:ecr:us-east-1:<ACCOUNT_ID>:repository/scholarchain/course/read"
+      ]
+    },
+    {
+      "Sid": "EcsDescribeProjectServices",
+      "Effect": "Allow",
+      "Action": "ecs:DescribeServices",
+      "Resource": [
+        "arn:aws:ecs:us-east-1:<ACCOUNT_ID>:service/scholarchain-course/query",
+        "arn:aws:ecs:us-east-1:<ACCOUNT_ID>:service/scholarchain-course/jobs",
+        "arn:aws:ecs:us-east-1:<ACCOUNT_ID>:service/scholarchain-course/read"
+      ]
+    },
+    {
+      "Sid": "EcsDescribeTaskDefinitionNoResourceLevel",
+      "Effect": "Allow",
+      "Action": "ecs:DescribeTaskDefinition",
+      "Resource": "*",
+      "Condition": { "StringEquals": { "aws:RequestedRegion": "us-east-1" } }
+    },
+    {
+      "Sid": "RuntimeSecretsMetadataOnly",
+      "Effect": "Allow",
+      "Action": "secretsmanager:DescribeSecret",
+      "Resource": [
+        "arn:aws:secretsmanager:us-east-1:<ACCOUNT_ID>:secret:scholarchain-course/runtime/principals-??????",
+        "arn:aws:secretsmanager:us-east-1:<ACCOUNT_ID>:secret:scholarchain-course/runtime/cursor-key-??????"
+      ]
+    },
+    {
+      "Sid": "PipelineStartAndListExecutions",
+      "Effect": "Allow",
+      "Action": ["states:StartExecution", "states:ListExecutions"],
+      "Resource": "arn:aws:states:us-east-1:<ACCOUNT_ID>:stateMachine:scholarchain-course-bounded-pipeline"
+    },
+    {
+      "Sid": "PipelineDescribeExecution",
+      "Effect": "Allow",
+      "Action": "states:DescribeExecution",
+      "Resource": "arn:aws:states:us-east-1:<ACCOUNT_ID>:execution:scholarchain-course-bounded-pipeline:*"
+    },
+    {
+      "Sid": "PipelineDescribeProjectEmrCluster",
+      "Effect": "Allow",
+      "Action": "elasticmapreduce:DescribeCluster",
+      "Resource": "arn:aws:elasticmapreduce:us-east-1:<ACCOUNT_ID>:cluster/*",
+      "Condition": {
+        "StringEquals": {
+          "elasticmapreduce:ResourceTag/Project": "ScholarChain",
+          "elasticmapreduce:ResourceTag/Environment": "course"
+        }
+      }
+    },
+    {
+      "Sid": "LakeHeadStagedInputsAndRelease",
+      "Effect": "Allow",
+      "Action": "s3:GetObject",
+      "Resource": [
+        "arn:aws:s3:::scholarchain-course-<ACCOUNT_ID>-data/raw/bounded/*",
+        "arn:aws:s3:::scholarchain-course-<ACCOUNT_ID>-data/artifacts/<REV>/emr/*"
+      ]
+    },
+    {
+      "Sid": "LakeListStagingAndRunManifests",
+      "Effect": "Allow",
+      "Action": "s3:ListBucket",
+      "Resource": "arn:aws:s3:::scholarchain-course-<ACCOUNT_ID>-data",
+      "Condition": {
+        "StringLike": {
+          "s3:prefix": ["raw/bounded/*", "artifacts/<REV>/emr/*", "curated/phase12/*", "graph/phase12/*"]
+        }
+      }
+    },
+    {
+      "Sid": "RemoveAfterStepCLakeStageBoundedInputsAndEmrRelease",
+      "Effect": "Allow",
+      "Action": ["s3:PutObject", "s3:AbortMultipartUpload"],
+      "Resource": [
+        "arn:aws:s3:::scholarchain-course-<ACCOUNT_ID>-data/raw/bounded/*",
+        "arn:aws:s3:::scholarchain-course-<ACCOUNT_ID>-data/artifacts/<REV>/emr/*"
+      ]
+    },
+    {
+      "Sid": "LoaderRunTaskOnProjectCluster",
+      "Effect": "Allow",
+      "Action": "ecs:RunTask",
+      "Resource": "arn:aws:ecs:us-east-1:<ACCOUNT_ID>:task-definition/scholarchain-course-loader:*",
+      "Condition": { "ArnEquals": { "ecs:cluster": "arn:aws:ecs:us-east-1:<ACCOUNT_ID>:cluster/scholarchain-course" } }
+    },
+    {
+      "Sid": "LoaderPassOnlyLoaderTaskAndExecutionRoles",
+      "Effect": "Allow",
+      "Action": "iam:PassRole",
+      "Resource": [
+        "arn:aws:iam::<ACCOUNT_ID>:role/scholarchain-course-ecs-loader",
+        "arn:aws:iam::<ACCOUNT_ID>:role/scholarchain-course-ecs-loader-execution"
+      ],
+      "Condition": { "StringEquals": { "iam:PassedToService": "ecs-tasks.amazonaws.com" } }
+    },
+    {
+      "Sid": "LoaderListAndDescribeTasks",
+      "Effect": "Allow",
+      "Action": ["ecs:ListTasks", "ecs:DescribeTasks"],
+      "Resource": "*",
+      "Condition": { "ArnEquals": { "ecs:cluster": "arn:aws:ecs:us-east-1:<ACCOUNT_ID>:cluster/scholarchain-course" } }
+    },
+    {
+      "Sid": "LoaderReadResultLine",
+      "Effect": "Allow",
+      "Action": "logs:FilterLogEvents",
+      "Resource": [
+        "arn:aws:logs:us-east-1:<ACCOUNT_ID>:log-group:/scholarchain/course/ecs/loader",
+        "arn:aws:logs:us-east-1:<ACCOUNT_ID>:log-group:/scholarchain/course/ecs/loader:*"
+      ]
+    },
+    {
+      "Sid": "LoaderVerifyGraphCompletionRecord",
+      "Effect": "Allow",
+      "Action": "dynamodb:GetItem",
+      "Resource": "arn:aws:dynamodb:us-east-1:<ACCOUNT_ID>:table/scholarchain-course-ArtifactRegistry"
+    },
+    {
+      "Sid": "LoaderVerifyVectorIndexSampleKeysOnly",
+      "Effect": "Allow",
+      "Action": "s3vectors:ListVectors",
+      "Resource": "arn:aws:s3vectors:us-east-1:<ACCOUNT_ID>:bucket/scholarchain-course-<ACCOUNT_ID>-vectors/index/*"
+    },
+    {
+      "Sid": "VerifyModelProxyFunctionsReadOnly",
+      "Effect": "Allow",
+      "Action": "lambda:GetFunction",
+      "Resource": [
+        "arn:aws:lambda:us-east-1:<ACCOUNT_ID>:function:scholarchain-course-model-embed",
+        "arn:aws:lambda:us-east-1:<ACCOUNT_ID>:function:scholarchain-course-model-synthesize"
+      ]
+    },
+    {
+      "Sid": "EvidenceMetricExport",
+      "Effect": "Allow",
+      "Action": "cloudwatch:GetMetricData",
+      "Resource": "*",
+      "Condition": { "StringEquals": { "aws:RequestedRegion": "us-east-1" } }
+    },
+    {
+      "Sid": "DenySecretValuesAndSecretChanges",
+      "Effect": "Deny",
+      "Action": [
+        "secretsmanager:GetSecretValue",
+        "secretsmanager:PutSecretValue",
+        "secretsmanager:UpdateSecret",
+        "secretsmanager:DeleteSecret"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "DenyModelProxyInvocationAndChanges",
+      "Effect": "Deny",
+      "Action": [
+        "lambda:InvokeFunction",
+        "lambda:InvokeFunctionUrl",
+        "lambda:UpdateFunctionCode",
+        "lambda:UpdateFunctionConfiguration",
+        "lambda:CreateFunctionUrlConfig",
+        "lambda:AddPermission",
+        "lambda:PutFunctionConcurrency",
+        "lambda:DeleteFunctionConcurrency"
+      ],
+      "Resource": "*"
+    }
+  ]
+}

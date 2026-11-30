@@ -658,6 +658,7 @@ loader_output() {
     log_group: "/scholarchain/course/ecs/loader", log_stream_prefix: "loader/loader", container: "loader",
     image: ("111122223333.dkr.ecr.us-east-1.amazonaws.com/scholarchain/course/jobs:" + $rev),
     task_role: "arn:aws:iam::111122223333:role/scholarchain-course-ecs-loader",
+    execution_role: "arn:aws:iam::111122223333:role/scholarchain-course-ecs-loader-execution",
     neptune_import_role: "arn:aws:iam::111122223333:role/scholarchain-course-neptune-import",
     neptune_target: "graph.cluster-x.us-east-1.neptune.amazonaws.com:8182",
     artifact_registry_table: "scholarchain-course-ArtifactRegistry", vector_bucket: "scholarchain-course-111122223333-vectors",
@@ -665,8 +666,11 @@ loader_output() {
 }
 task_definition() {
   local g=$graph
+  local x=scholarchain-course-ecs-loader-execution
   [[ $STUB_LOAD != run-mismatch ]] || g="run:v1:$(hex d)"
-  jq -cn --arg rev "$STUB_REV" --arg g "$g" --arg e "$entity" '{taskDefinition: {status: "ACTIVE", family: "scholarchain-course-loader",
+  [[ $STUB_LOAD != role-mismatch ]] || x=scholarchain-course-ecs-execution # the shared, secret-reading role (A1)
+  jq -cn --arg rev "$STUB_REV" --arg g "$g" --arg e "$entity" --arg x "arn:aws:iam::111122223333:role/$x" '{taskDefinition: {status: "ACTIVE", family: "scholarchain-course-loader",
+    taskRoleArn: "arn:aws:iam::111122223333:role/scholarchain-course-ecs-loader", executionRoleArn: $x,
     containerDefinitions: [{name: "loader", image: ("111122223333.dkr.ecr.us-east-1.amazonaws.com/scholarchain/course/jobs:" + $rev),
       command: ["load"], environment: [
         {name: "SCHOLARCHAIN_SERVICE_PROFILE", value: "configured"}, {name: "SCHOLARCHAIN_SERVICE_CODE_REVISION", value: $rev},
@@ -786,7 +790,7 @@ load_case "load course missing LOAD-RESULT" missing 70 failed '"load-result-miss
 load_case "load course start failure" start-failed 70 start-failed '"run-task-failures:RESOURCE:MEMORY"' run-task
 load_case "load course Neptune completion record absent" no-registry 70 failed '"verification-failed"' load
 # Preconditions after the AWS reads: refused before run-task, so no record and no run-task call.
-for pre in run-mismatch:run-id-mismatch:"$load_rec" not-succeeded:pipeline-not-succeeded:"$failed_rec"; do
+for pre in run-mismatch:run-id-mismatch:"$load_rec" not-succeeded:pipeline-not-succeeded:"$failed_rec" role-mismatch:loader-roles:"$load_rec"; do
   mode=${pre%%:*} rest=${pre#*:} reason=${rest%%:*} rec_path=${rest#*:} nonce="l-$mode" cli=()
   load_env "$mode" "$nonce"
   while IFS= read -r line; do cli+=("$line"); done < <(load_cli "$nonce" "$rec_path")

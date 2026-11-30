@@ -1,0 +1,1 @@
+Terraform test fixture only (tests/model_proxy.tftest.hcl). Not a deployment package and never uploaded: the mocked plan only hashes this file.

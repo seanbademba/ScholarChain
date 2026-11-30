@@ -151,7 +151,22 @@ resource "aws_lb_target_group" "role" {
 }
 
 locals {
-  runtime_vars = var.runtime == null ? {} : {
+  # Provider selection (model-proxy contract v1). Bedrock is the default; the proxy ARNs are set
+  # only when the proxy exists. EMBEDDING_REVISION stays runtime.embedding_revision, which the
+  # embedding_provider validation ties to external_embedding_revision under voyage-lambda.
+  model_vars = merge(
+    {
+      EMBEDDING_PROVIDER = var.embedding_provider
+      SYNTHESIS_PROVIDER = var.synthesis_provider
+      EMBEDDING_MODEL    = var.embedding_provider == "voyage-lambda" ? var.external_embedding_model : "amazon.titan-embed-text-v2:0"
+      SYNTHESIS_MODEL    = var.synthesis_provider == "anthropic-lambda" ? var.external_synthesis_model : var.synthesis_model_id
+    },
+    !local.model_proxy_enabled ? {} : {
+      EMBEDDING_FUNCTION_ARN = local.model_proxy_arns["embed"]
+      SYNTHESIS_FUNCTION_ARN = local.model_proxy_arns["synthesize"]
+    }
+  )
+  runtime_vars = var.runtime == null ? {} : merge(local.model_vars, {
     REGION              = local.region
     PROFILE             = "configured"
     BIND                = "0.0.0.0"
@@ -166,11 +181,9 @@ locals {
     ENTITY_ROOT         = "/snapshots/entity"
     VECTOR_BUCKET       = aws_s3vectors_vector_bucket.semantic.vector_bucket_name
     SEMANTIC_BUCKET     = aws_s3_bucket.lake.bucket
-    EMBEDDING_MODEL     = "amazon.titan-embed-text-v2:0"
     EMBEDDING_REVISION  = var.runtime.embedding_revision
     EMBEDDING_DIMENSION = tostring(var.embedding_dimension)
-    SYNTHESIS_MODEL     = var.synthesis_model_id
-  }
+  })
 }
 
 resource "aws_ecs_task_definition" "role" {

@@ -1,0 +1,8 @@
+Phase 12 commits, oldest first, taken from `git log` on main on 2026-11-29. The orchestrator recorded these afterwards to close an evidence gap.
+69dcd84a72061871033531b9e3e2f93c2c7a39f4 checkpoint: archive locally verified Terraform with AWS plan blocked
+c43f605bc5fbfe1e6a537f9889ecb4346e9cfb08 evidence: assess AWS deployment readiness and defer phase-13
+002d50c95983a347e335d69277766dbd2b19e75d evidence: record human ratification of foundation plan
+e82bb4c2f9179458ab660f49bb8acd7692a832dd evidence: document enabled-workload prerequisites
+c76813dce49207997a26008488032b66a7b028b2 plan managed private workload infrastructure
+e6a5dffbba18e5d1cfb2e2dc19c464a34cb8c974 human: ratify authenticated enabled-workload plan
+e08b0b30f6f89d19b44422e3d619702605c13841 human: ratify environment configuration gate

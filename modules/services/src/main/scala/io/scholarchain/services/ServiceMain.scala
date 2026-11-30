@@ -81,6 +81,13 @@ object ServiceMain:
       run(role, Configuration(sys.env))
     catch
       case _: InterruptedException => Thread.currentThread().interrupt()
+      case problem: ModelSettings.Problem =>
+        // The setting name only, never its value.
+        System.err.println(
+          "ScholarChain could not start: missing or invalid setting SCHOLARCHAIN_SERVICE_" +
+            problem.setting + "."
+        )
+        sys.exit(1)
       case NonFatal(_) =>
         System.err.println(
           "ScholarChain could not start. Check the documented service configuration."
@@ -170,12 +177,22 @@ object ServiceMain:
                   StorageFailure(FailureKind.Invalid, "service-role", "unavailable in read role")
                 )
             else
-              val bedrock = own(
-                BedrockRuntimeClient
-                  .builder()
-                  .region(region)
-                  .overrideConfiguration(awsLimits)
-                  .build()
+              val models = RuntimeModels.from(config, config.optional("VECTOR_BUCKET").isDefined)
+              // Only the selected providers' clients are built (no Bedrock client under Lambda).
+              val (embedder, synthesizer) = RuntimeModels.build(
+                models,
+                () =>
+                  own(
+                    BedrockRuntimeClient
+                      .builder()
+                      .region(region)
+                      .overrideConfiguration(awsLimits)
+                      .build()
+                  ),
+                () =>
+                  new LambdaModelFunctionInvoker(
+                    own(LambdaModelFunctionInvoker.buildClient(region))
+                  )
               )
               val window = GraphWindow(
                 config.required("WINDOW_START").toInt,
@@ -203,25 +220,17 @@ object ServiceMain:
                 val vectors = own(
                   S3VectorsClient.builder().region(region).overrideConfiguration(awsLimits).build()
                 )
-                val embedder = TitanV2Embedder(
-                  bedrock,
-                  TitanEmbeddingConfig(
-                    config.required("EMBEDDING_MODEL"),
-                    config.required("EMBEDDING_REVISION"),
-                    config.required("EMBEDDING_DIMENSION").toInt
-                  )
-                )
                 SemanticRetrieval(
                   AwsVectorRead(vectors, bucket),
                   AwsObjectStore(s3, config.required("SEMANTIC_BUCKET")),
-                  embedder
+                  embedder.get
                 )
               }
               val workflow = CollaborationWorkflow(
                 snapshot,
                 AwsRuntimeGraphRead(neptune, graphRun),
                 semantic,
-                BedrockCollaborationSynthesizer(bedrock, config.required("SYNTHESIS_MODEL")),
+                synthesizer,
                 operational
               )
               workflow.run

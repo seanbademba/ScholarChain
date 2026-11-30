@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "exp-f-failure-recovery",
+  "approved": false,
+  "environment": "course",
+  "runner": "load-tests/failure-recovery.sh",
+  "limits": {"maxDurationSeconds": 1800, "maxRequests": 50, "maxConcurrency": 1, "maxCostUsd": 1},
+  "metrics": [
+    "SQS dead-letter queue depth",
+    "Step Functions execution state and retry counts",
+    "ECS task replacement time",
+    "Idempotency: duplicate result count"
+  ],
+  "parameters": {"FAILURE_MODE": "poison-message", "POISON_MESSAGES": "1", "NORMAL_MESSAGES": "20"}
+}

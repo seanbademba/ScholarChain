@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "exp-a-emr-baseline",
+  "approved": false,
+  "environment": "course",
+  "runner": "experiments/runners/emr-observe.sh",
+  "limits": {"maxDurationSeconds": 3600, "maxRequests": 2000, "maxConcurrency": 1, "maxCostUsd": 3},
+  "metrics": [
+    "EMR cluster metrics: YARNMemoryAvailablePercentage, ContainerPending, TotalUnitsRequested, TotalUnitsProvisioned",
+    "Hadoop counters and Spark run manifest of the observed pipeline run"
+  ],
+  "parameters": {
+    "OBSERVE": "pipeline-record",
+    "PIPELINE_RECORD": "PENDING: reports/deployments/<record of the deploy-engineer bounded pipeline run>",
+    "SAMPLE_SECONDS": "60",
+    "CAPACITY": "minimum"
+  }
+}

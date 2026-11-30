@@ -1,0 +1,3 @@
+Phase 13 implementation commit: 5ecbe819bbc512ad0b10c825a117406505365d76
+Phase 13 ratification commit: 6045e5ee3453f04ffb260879c4b1bf9f27b166cb (the human ratified Phase 13 and the sbt/Docker permission amendment)
+Taken from `git log` on main on 2026-11-29. The orchestrator recorded this afterwards to close an evidence gap.

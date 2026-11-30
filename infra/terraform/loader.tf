@@ -10,7 +10,8 @@
 # Network: the task reuses the private app subnets and the existing `jobs` security group, which
 # already reaches Neptune (8182), the snapshot mount targets (2049), the runtime endpoints (ECR,
 # CloudWatch Logs; 443), the model endpoints (Bedrock Runtime, S3 Vectors; 443) and the S3 and
-# DynamoDB gateways (443). No security group rule is added.
+# DynamoDB gateways (443). With the model proxy enabled, the jobs group also reaches the Lambda
+# interface endpoint (network.tf); the loader task role may invoke only the embed function.
 #
 # Gated on the existing flags only: it exists when the runtime, Neptune and the runtime snapshot
 # settings (var.runtime) are all present, and it carries the same Neptune-writer and Git SHA
@@ -22,10 +23,14 @@ locals {
   # writes exactly the run, window, bucket and embedding settings that the runtime serves.
   loader_shared_vars = [
     "REGION", "PROFILE", "GRAPH_RUN_ID", "ENTITY_RUN_ID", "WINDOW_START", "WINDOW_END", "SPARK_ROOT", "ENTITY_ROOT",
-    "NEPTUNE_ENDPOINT", "SEMANTIC_BUCKET", "VECTOR_BUCKET", "EMBEDDING_MODEL", "EMBEDDING_REVISION", "EMBEDDING_DIMENSION"
+    "NEPTUNE_ENDPOINT", "SEMANTIC_BUCKET", "VECTOR_BUCKET", "EMBEDDING_MODEL", "EMBEDDING_REVISION", "EMBEDDING_DIMENSION",
+    "EMBEDDING_PROVIDER"
   ]
+  # The loader embeds only, so it gets the embed ARN and never the synthesis one.
+  loader_model_vars = !local.model_proxy_enabled ? {} : { EMBEDDING_FUNCTION_ARN = local.model_proxy_arns["embed"] }
   loader_vars = !local.loader_enabled ? {} : merge(
     { for name in local.loader_shared_vars : name => local.runtime_vars[name] },
+    local.loader_model_vars,
     { for key, table in aws_dynamodb_table.operational : "TABLE_${key}" => table.name },
     {
       GRAPH_BUCKET          = aws_s3_bucket.lake.bucket
@@ -78,7 +83,7 @@ resource "aws_iam_role_policy" "ecs_loader" {
   role  = aws_iam_role.ecs_loader[0].id
   policy = jsonencode({
     Version = "2012-10-17"
-    Statement = [
+    Statement = concat([
       {
         Sid      = "StageRunObjects", Effect = "Allow", Action = ["s3:PutObject", "s3:GetObject"],
         Resource = local.loader_object_arns
@@ -108,6 +113,50 @@ resource "aws_iam_role_policy" "ecs_loader" {
         Resource  = aws_efs_file_system.snapshot.arn,
         Condition = { StringEquals = { "elasticfilesystem:AccessPointArn" = aws_efs_access_point.snapshot.arn } }
       }
+      ], !local.model_proxy_enabled ? [] : [{
+        # Model-proxy contract v1: the loader invokes the embed proxy only, by exact ARN.
+        Sid = "InvokeEmbeddingProxy", Effect = "Allow", Action = ["lambda:InvokeFunction"], Resource = [local.model_proxy_arns["embed"]]
+    }])
+  })
+}
+
+# Dedicated loader execution role (review finding A1). The shared `execution` role can read the
+# runtime secrets; the operator may pass the loader's roles to ECS, so a run-task override could
+# otherwise place that role in the task-role slot. This role pulls the jobs image and writes the
+# loader log group, and has no Secrets Manager access at all (the loader has no `secrets`).
+resource "aws_iam_role" "ecs_loader_execution" {
+  count       = local.loader_enabled ? 1 : 0
+  name        = "${local.name}-ecs-loader-execution"
+  description = "Execution role of the one-off snapshot loader: jobs image pull and loader logs only; no secrets."
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect    = "Allow", Principal = { Service = "ecs-tasks.amazonaws.com" }, Action = "sts:AssumeRole"
+      Condition = { StringEquals = { "aws:SourceAccount" = var.account_id } }
+    }]
+  })
+}
+
+resource "aws_iam_role_policy" "ecs_loader_execution" {
+  count = local.loader_enabled ? 1 : 0
+  name  = "pull-jobs-image-and-log"
+  role  = aws_iam_role.ecs_loader_execution[0].id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        # GetAuthorizationToken has no resource-level permissions.
+        Sid = "EcrAuthorization", Effect = "Allow", Action = ["ecr:GetAuthorizationToken"], Resource = "*"
+      },
+      {
+        Sid      = "PullJobsImage", Effect = "Allow",
+        Action   = ["ecr:BatchGetImage", "ecr:GetDownloadUrlForLayer", "ecr:BatchCheckLayerAvailability"],
+        Resource = [aws_ecr_repository.role["jobs"].arn]
+      },
+      {
+        Sid      = "WriteLoaderLogs", Effect = "Allow", Action = ["logs:CreateLogStream", "logs:PutLogEvents"],
+        Resource = ["${aws_cloudwatch_log_group.loader[0].arn}:log-stream:*"]
+      }
     ]
   })
 }
@@ -124,7 +173,7 @@ resource "aws_ecs_task_definition" "loader" {
   cpu                = 512
   memory             = 2048
   task_role_arn      = aws_iam_role.ecs_loader[0].arn
-  execution_role_arn = aws_iam_role.ecs["execution"].arn
+  execution_role_arn = aws_iam_role.ecs_loader_execution[0].arn
   runtime_platform {
     operating_system_family = "LINUX"
     cpu_architecture        = "X86_64"

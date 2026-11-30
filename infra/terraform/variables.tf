@@ -209,3 +209,96 @@ variable "deployment_operator_arn" {
     error_message = "Use a specific IAM role ARN."
   }
 }
+
+# ---- External model proxy (docs/agent-runs/phase-14/model-proxy-contract.md, v1) ------------------
+# Bedrock stays the default provider. The switch creates two Lambda functions outside any VPC, one
+# empty secret per function, and (with the runtime) one Lambda interface endpoint; ECS tasks invoke
+# exact function ARNs privately. No function URL, public IP or NAT gateway is created.
+
+variable "enable_external_model_proxy" {
+  type        = bool
+  default     = false
+  description = "Creates the Voyage embedding and Anthropic synthesis proxy functions, their empty secrets and, with the runtime, the Lambda interface endpoint."
+}
+
+variable "model_proxy_package" {
+  type        = string
+  default     = "../../target/model-proxy/scholarchain-model-proxy.zip"
+  description = "Proxy deployment zip built by scripts/package.sh (lambdas/model-proxy/build.sh). Absolute, or relative to infra/terraform; its SHA-256 is in target/package-manifest.json (modelProxy)."
+  validation {
+    condition     = can(regex("^[A-Za-z0-9._/-]+\\.zip$", var.model_proxy_package))
+    error_message = "Use a plain .zip path without spaces or shell characters."
+  }
+}
+
+variable "model_proxy_reserved_concurrency" {
+  type        = number
+  default     = 2
+  description = "Reserved concurrency per proxy function (contract: 2), the Voyage and Anthropic spend bound. -1 removes the reservation, only for an account whose Lambda concurrency quota leaves fewer than 100 unreserved units, recorded in the plan review."
+  validation {
+    condition     = contains([-1, 1, 2], var.model_proxy_reserved_concurrency)
+    error_message = "Reserve 1 or 2 executions per function, or -1 (no reservation) for a reduced-quota account."
+  }
+}
+
+variable "embedding_provider" {
+  type        = string
+  default     = "bedrock"
+  description = "EMBEDDING_PROVIDER for the services and loader: bedrock (Titan V2) or voyage-lambda (the embed proxy)."
+  validation {
+    condition     = contains(["bedrock", "voyage-lambda"], var.embedding_provider)
+    error_message = "Use bedrock or voyage-lambda."
+  }
+  validation {
+    condition     = var.embedding_provider == "bedrock" || (var.enable_external_model_proxy && var.embedding_dimension == 256)
+    error_message = "voyage-lambda needs enable_external_model_proxy = true and embedding_dimension = 256."
+  }
+  validation {
+    condition     = var.embedding_provider == "bedrock" || var.runtime == null ? true : var.runtime.embedding_revision == var.external_embedding_revision
+    error_message = "With voyage-lambda, runtime.embedding_revision must equal external_embedding_revision, so Voyage vectors never share a revision with Titan ones."
+  }
+}
+
+variable "synthesis_provider" {
+  type        = string
+  default     = "bedrock"
+  description = "SYNTHESIS_PROVIDER for the services: bedrock (synthesis_model_id) or anthropic-lambda (the synthesize proxy)."
+  validation {
+    condition     = contains(["bedrock", "anthropic-lambda"], var.synthesis_provider)
+    error_message = "Use bedrock or anthropic-lambda."
+  }
+  validation {
+    condition     = var.synthesis_provider == "bedrock" || var.enable_external_model_proxy
+    error_message = "anthropic-lambda needs enable_external_model_proxy = true."
+  }
+}
+
+variable "external_embedding_model" {
+  type        = string
+  default     = "voyage-4-lite"
+  description = "Voyage model: the embed proxy's ALLOWED_MODEL and EMBEDDING_MODEL under voyage-lambda."
+  validation {
+    condition     = can(regex("^[a-z0-9][a-z0-9.-]{1,63}$", var.external_embedding_model))
+    error_message = "Use a plain model name."
+  }
+}
+
+variable "external_embedding_revision" {
+  type        = string
+  default     = "voyage-4-lite-256-v1"
+  description = "EMBEDDING_REVISION required under voyage-lambda (runtime.embedding_revision must equal it)."
+  validation {
+    condition     = can(regex("^[a-zA-Z0-9._-]{1,96}$", var.external_embedding_revision))
+    error_message = "Use a plain revision name."
+  }
+}
+
+variable "external_synthesis_model" {
+  type        = string
+  default     = "claude-haiku-5-5"
+  description = "Anthropic model: the synthesize proxy's ALLOWED_MODEL and SYNTHESIS_MODEL under anthropic-lambda."
+  validation {
+    condition     = can(regex("^[a-z0-9][a-z0-9.-]{1,63}$", var.external_synthesis_model))
+    error_message = "Use a plain model name."
+  }
+}

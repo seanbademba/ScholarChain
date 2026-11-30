@@ -109,10 +109,22 @@ output "loader" {
     container               = local.loader_container
     image                   = "${aws_ecr_repository.role["jobs"].repository_url}:${var.artifact_revision}"
     task_role               = aws_iam_role.ecs_loader[0].arn
+    execution_role          = aws_iam_role.ecs_loader_execution[0].arn
     neptune_import_role     = aws_iam_role.neptune_import.arn
     neptune_target          = "${aws_neptune_cluster.graph[0].endpoint}:8182"
     artifact_registry_table = aws_dynamodb_table.operational["ArtifactRegistry"].name
     vector_bucket           = aws_s3vectors_vector_bucket.semantic.vector_bucket_name
     vector_indexes          = sort(keys(aws_s3vectors_index.semantic))
+  }
+}
+
+output "model_proxy" {
+  description = "Model-proxy function ARNs, secret names (values are set out of band) and selected providers, or null when the proxy is disabled."
+  value = !local.model_proxy_enabled ? null : {
+    functions          = { for key, fn in aws_lambda_function.model_proxy : key => fn.arn }
+    secrets            = { for key, secret in aws_secretsmanager_secret.model : key => secret.name }
+    lambda_endpoint    = local.model_proxy_endpoint_enabled
+    embedding_provider = var.embedding_provider
+    synthesis_provider = var.synthesis_provider
   }
 }

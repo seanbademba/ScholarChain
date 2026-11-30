@@ -8,7 +8,15 @@ import io.scholarchain.core.{
   RunId,
   RunManifest
 }
-import io.scholarchain.rag.{SemanticCorpus, SemanticParts, TitanEmbeddingConfig, TitanV2Embedder}
+import io.scholarchain.rag.{
+  EmbeddingInputType,
+  LambdaModelFunctionInvoker,
+  ModelFunctionInvoker,
+  ModelProviders,
+  SemanticCorpus,
+  SemanticParts,
+  TitanV2Embedder
+}
 import io.scholarchain.storage.*
 
 import java.net.URI
@@ -47,7 +55,7 @@ private[services] final case class LoadSettings(
     neptuneLoadRoleArn: Option[String],
     semanticBucket: Option[String],
     vectorBucket: Option[String],
-    embedding: Option[TitanEmbeddingConfig],
+    embedding: Option[EmbeddingSetting],
     maxVectors: Int,
     maxEmbeddingInvocations: Int,
     deadlineMillis: Long,
@@ -81,6 +89,7 @@ private[services] object LoadSettings:
       try parse
       catch
         case problem: Problem => throw problem
+        case problem: ModelSettings.Problem => throw Problem(problem.setting)
         case NonFatal(_) => throw Problem(key)
     def required(key: String): String = setting(key)(config.required(key))
     def optional(key: String): Option[String] = config.optional(key)
@@ -148,13 +157,8 @@ private[services] object LoadSettings:
       semanticBucket = Option.when(vectors)(matching("SEMANTIC_BUCKET", bucketName)),
       vectorBucket =
         Option.when(vectors)(matching("VECTOR_BUCKET", "[a-z0-9][a-z0-9-]{1,61}[a-z0-9]")),
-      embedding = Option.when(vectors)(setting("EMBEDDING_MODEL") {
-        TitanEmbeddingConfig(
-          required("EMBEDDING_MODEL"),
-          setting("EMBEDDING_REVISION")(required("EMBEDDING_REVISION")),
-          setting("EMBEDDING_DIMENSION")(required("EMBEDDING_DIMENSION").toInt)
-        )
-      }),
+      // The loader embeds only: it never reads SYNTHESIS_PROVIDER or the synthesis function ARN.
+      embedding = Option.when(vectors)(setting("EMBEDDING_MODEL")(ModelSettings.embedding(config))),
       maxVectors = maxVectors,
       maxEmbeddingInvocations =
         int("LOAD_MAX_EMBEDDING_INVOCATIONS", defaultInvocations, 1, absoluteMaxInvocations),
@@ -676,6 +680,17 @@ private[services] object SnapshotLoad:
   private[services] def semanticStore(client: S3Client, bucket: String): ObjectStore =
     AwsObjectStore(client, bucket, listBeforeGet = true)
 
+  /** The corpus embedder. Only the selected provider's client is built; Voyage embeds documents. */
+  private[services] def loaderEmbedder(
+      setting: EmbeddingSetting,
+      bedrock: () => BedrockRuntimeClient,
+      invoker: () => ModelFunctionInvoker
+  ): BatchEmbedder =
+    setting match
+      case EmbeddingSetting.Titan(config) => TitanV2Embedder(bedrock(), config)
+      case EmbeddingSetting.Voyage(arn, config) =>
+        ModelProviders.voyageEmbedder(invoker(), arn, EmbeddingInputType.Document, config)
+
   private def awsPorts(
       settings: LoadSettings,
       clients: scala.collection.mutable.ArrayBuffer[AutoCloseable]
@@ -721,14 +736,16 @@ private[services] object SnapshotLoad:
         bucket
       )
     }
-    val embedder = settings.embedding.map { config =>
-      TitanV2Embedder(
-        own(
-          BedrockRuntimeClient.builder().region(region).overrideConfiguration(modelLimits).build()
-        ),
-        config
+    val embedder = settings.embedding.map(
+      loaderEmbedder(
+        _,
+        () =>
+          own(
+            BedrockRuntimeClient.builder().region(region).overrideConfiguration(modelLimits).build()
+          ),
+        () => new LambdaModelFunctionInvoker(own(LambdaModelFunctionInvoker.buildClient(region)))
       )
-    }
+    )
     val semanticBucket = settings.semanticBucket.orElse(settings.graphBucket).get
     LoadPorts(
       AwsObjectStore(s3, settings.graphBucket.getOrElse(semanticBucket)),
