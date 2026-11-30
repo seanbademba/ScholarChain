@@ -92,7 +92,7 @@ resource "aws_api_gateway_rest_api" "api" {
             type                = "http_proxy"
             httpMethod          = route.method
             uri                 = "http://${aws_lb.ingress[0].dns_name}${route.path}"
-            integration-target  = aws_lb.ingress[0].arn
+            integrationTarget   = aws_lb.ingress[0].arn
             connectionType      = "VPC_LINK"
             connectionId        = aws_apigatewayv2_vpc_link.rest[0].id
             timeoutInMillis     = 24000
