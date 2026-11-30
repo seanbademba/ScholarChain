@@ -825,6 +825,46 @@ else
   ok "emr-pipeline.sh hadoop jar passes no class name"
 fi
 
+# Static: the EMR primary's PATH java is Java 8 and the jars are class file version 61 (live
+# failure "UnsupportedClassVersionError ... 61.0 ... up to 52.0" on p14-enriched-02). The step
+# must never run a bare `java`, must run ER with "$JAVA17/bin/java", and spark-submit must set
+# JAVA_HOME for the driver, the YARN AM and the executors. Comment lines are ignored and
+# continuation lines are joined. Prints one reason per violation; no output means compliant.
+emr_java17_violations() {
+  local joined spark
+  joined=$(awk '/^[[:space:]]*#/ { next } { if (sub(/\\$/, "")) { buf = buf $0 " " } else { print buf $0; buf = "" } } END { if (buf != "") print buf; print "#END" }' "$1") || { echo "join failed"; return 0; }
+  [[ $(tail -n 1 <<<"$joined") == "#END" ]] || { echo "join failed"; return 0; }
+  ! grep -Eq '(^|[[:space:];&|(!])(command[[:space:]]+|exec[[:space:]]+)?java([[:space:]]|$)' <<<"$joined" || echo "bare java call"
+  grep -Eq '^"\$JAVA17/bin/java" .*io\.scholarchain\.er\.Main' <<<"$joined" || echo "ER does not run \"\$JAVA17/bin/java\""
+  grep -Eq '^[[:space:]]*JAVA17=\$candidate$' <<<"$joined" || echo "JAVA17 is not selected from the candidate list"
+  grep -Fq 'java\.specification\.version = 17$' <<<"$joined" || echo "JAVA17 is not verified as Java 17"
+  spark=$(grep -E '/opt/scholarchain-spark/bin/spark-submit' <<<"$joined") || { echo "no spark-submit call"; return 0; }
+  [[ $(wc -l <<<"$spark") -eq 1 ]] || echo "more than one spark-submit call"
+  grep -Eq '^JAVA_HOME="\$JAVA17" ([A-Z_]+=[^ ]+ )*/opt/scholarchain-spark/bin/spark-submit ' <<<"$spark" || echo "spark-submit driver JAVA_HOME is not \$JAVA17"
+  grep -Fq -- '--conf spark.yarn.appMasterEnv.JAVA_HOME="$JAVA17" ' <<<"$spark" || echo "spark.yarn.appMasterEnv.JAVA_HOME is not \$JAVA17"
+  grep -Fq -- '--conf spark.executorEnv.JAVA_HOME="$JAVA17" ' <<<"$spark" || echo "spark.executorEnv.JAVA_HOME is not \$JAVA17"
+}
+emr_java17=$(emr_java17_violations "$emr_step")
+if [[ -n $emr_java17 ]]; then
+  not_ok "emr-pipeline.sh uses Java 17 explicitly (no bare java; Spark driver, AM and executors)" "$(tr '\n' ';' <<<"$emr_java17")"
+else
+  ok "emr-pipeline.sh uses Java 17 explicitly (no bare java; Spark driver, AM and executors)"
+fi
+# Negative controls: mutated scratch copies must be flagged.
+cp -- "$emr_step" "$work/emr-bare-java.sh"
+sed -i.bak 's#^"\$JAVA17/bin/java" -Xmx6g#java -Xmx6g#' "$work/emr-bare-java.sh"
+cp -- "$emr_step" "$work/emr-no-executor-env.sh"
+sed -i.bak 's# --conf spark.executorEnv.JAVA_HOME="\$JAVA17"##' "$work/emr-no-executor-env.sh"
+cp -- "$emr_step" "$work/emr-no-driver-env.sh"
+sed -i.bak 's#^JAVA_HOME="\$JAVA17" HADOOP_CONF_DIR#HADOOP_CONF_DIR#' "$work/emr-no-driver-env.sh"
+for mutant in bare-java no-executor-env no-driver-env; do
+  if [[ -n $(emr_java17_violations "$work/emr-$mutant.sh") ]]; then
+    ok "emr-pipeline.sh Java 17 check flags mutant $mutant"
+  else
+    not_ok "emr-pipeline.sh Java 17 check flags mutant $mutant" "mutant passed the check"
+  fi
+done
+
 printf '%s passed, %s failed\n' "$passed" "$failed"
 if ((failed > 0)); then
   printf 'FAILED env-matrix\n'

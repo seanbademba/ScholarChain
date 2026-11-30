@@ -23,5 +23,7 @@ Deployment records written by the operator scripts under `reports/deployments/**
 |---|---|---|
 | `pipeline-p14-enriched-01.redacted.json` | `d9436e75962b2745f9383adb3d6b1c92925f3643094c16c8869526c90504a05d` | **failed.** The EMR step exited 64 after 11 s, with the duplicate `hadoop jar` main-class argument, at revision `a30d6b7`. It was fixed in REV2. |
 
+| `pipeline-p14-enriched-02.redacted.json` | `9d5f1da3bd20244bfebf22d1df9b992d5eb9adb28007aa92181c303286cab3dc` | **failed after 5m46s**, at revision `b1946816`. **Distributed Hadoop completed on EMR** (run `run:v1:74766ccdb53b521bac139175ce3836ca795e979cb080da7948fd2903846edf3a`, output `curated/phase12/p14-enriched-02/hadoop`). ER then failed with `UnsupportedClassVersionError`: class version 61 on a Java 8 `java`. |
+
 ## Limit
 A redacted copy is evidence derived from the original; it is not the create-only record itself. Verifying it against the original requires the private file and its SHA-256.

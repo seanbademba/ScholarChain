@@ -8,6 +8,29 @@ trap 'printf "FAILED bounded-emr line=%s\n" "$LINENO" >&2' ERR
 bucket=$1 revision=$2 nonce=$3 created_at=$4
 release="s3://$bucket/artifacts/$revision/emr"
 output="curated/phase12/$nonce/hadoop"
+# Java 17 is selected explicitly, never from PATH: on the EMR 7.14.0 primary the plain `java` on
+# PATH is Java 8, and the ER and Spark jars are class file version 61 (live failure on
+# p14-enriched-02, UnsupportedClassVersionError). The candidates are fixed and ordered:
+# /usr/lib/jvm/jre-17 (EMR Release Guide, "Configure applications to use a specific Java Virtual
+# Machine", Hadoop JAVA_HOME 17 example) and the Amazon Corretto 17 x86_64 home (EMR Serverless
+# User Guide, "Using Java 17"). The first one whose java reports java.specification.version = 17
+# is used; otherwise the step fails before any job starts.
+JAVA17=""
+for candidate in /usr/lib/jvm/jre-17 /usr/lib/jvm/java-17-amazon-corretto.x86_64; do
+  [[ -x $candidate/bin/java ]] || continue
+  # Captured first, then matched: grep -q on a live pipe could SIGPIPE java under pipefail.
+  props=$(timeout 30s "$candidate/bin/java" -XshowSettings:properties -version 2>&1) || continue
+  if grep -Eq '^[[:space:]]*java\.specification\.version = 17$' <<<"$props"; then
+    JAVA17=$candidate
+    break
+  fi
+done
+if [[ -z $JAVA17 ]]; then
+  printf 'FAILED Java 17 runtime not found at /usr/lib/jvm/jre-17 or /usr/lib/jvm/java-17-amazon-corretto.x86_64\n' >&2
+  exit 1
+fi
+printf 'STEP java17 home=%s\n' "$JAVA17"
+"$JAVA17/bin/java" -version
 shared=/mnt/scholarchain
 mountpoint -q "$shared"
 work="$shared/work/$nonce"
@@ -71,7 +94,7 @@ printf 'STEP entity-resolution-bounded\n'
 # with 5.9 GB peak RSS. 6g keeps a margin over the 4-5g threshold and fits beside the documented
 # primary daemon heaps for m5.xlarge (RM, proxy and JobHistory 2416 MiB each, NameNode 1843 MiB).
 # An OutOfMemoryError ends the JVM at once instead of leaving the step to the 70-minute timeout.
-java -Xmx6g -XX:+ExitOnOutOfMemoryError -cp entity.jar io.scholarchain.er.Main --input-root "$work/hadoop" \
+"$JAVA17/bin/java" -Xmx6g -XX:+ExitOnOutOfMemoryError -cp entity.jar io.scholarchain.er.Main --input-root "$work/hadoop" \
   --input-run "$hadoop_run" --output-root "$shared/entity" --nonce "$nonce" \
   --created-at "$created_at" | tee entity.log
 entity_run=$(sed -nE 's/^run run:(v1):([a-f0-9]{64}) complete;.*$/\1-\2/p' entity.log)
@@ -82,8 +105,12 @@ if [[ ! $staging_fs =~ ^hdfs://[a-zA-Z0-9][a-zA-Z0-9.-]*(:[0-9]{1,5})?/?$ ]]; th
   printf 'FAILED Spark YARN staging requires an explicit HDFS authority\n' >&2
   exit 1
 fi
-HADOOP_CONF_DIR=/etc/hadoop/conf /opt/scholarchain-spark/bin/spark-submit \
+# The custom Spark has no spark-env.sh, so the driver JVM comes from JAVA_HOME. The YARN AM and
+# executors get the same home explicitly (EMR Release Guide, "Override the JVM setting with Apache
+# Spark", EMR 7.0.0+ example: spark.executorEnv.JAVA_HOME and spark.yarn.appMasterEnv.JAVA_HOME).
+JAVA_HOME="$JAVA17" HADOOP_CONF_DIR=/etc/hadoop/conf /opt/scholarchain-spark/bin/spark-submit \
   --class io.scholarchain.spark.Main --master yarn --deploy-mode client \
+  --conf spark.yarn.appMasterEnv.JAVA_HOME="$JAVA17" --conf spark.executorEnv.JAVA_HOME="$JAVA17" \
   --conf spark.hadoop.fs.defaultFS=file:/// \
   --conf spark.yarn.stagingDir="${staging_fs%/}/tmp/scholarchain-$nonce" \
   --conf spark.dynamicAllocation.enabled=false --num-executors 1 \
