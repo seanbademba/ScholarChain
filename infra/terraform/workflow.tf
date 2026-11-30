@@ -138,7 +138,10 @@ resource "aws_sfn_state_machine" "pipeline" {
       ValidateRun = {
         Type = "Choice"
         Choices = [{
-          Condition = "{% $type($states.input.nonce) = 'string' and $exists($match($states.input.nonce, /^[a-z0-9-]{1,36}$/)) and $type($states.input.createdAt) = 'string' and $exists($match($states.input.createdAt, /^[0-9T:Z-]{20}$/)) %}"
+          # Optional `resume` object (Spark-only resume from existing upstream runs; the EMR step
+          # re-validates every value and the upstream outputs before Spark and never runs Hadoop or
+          # ER in that mode). Absent means the normal Hadoop -> ER -> Spark run.
+          Condition = "{% $type($states.input.nonce) = 'string' and $exists($match($states.input.nonce, /^[a-z0-9-]{1,36}$/)) and $type($states.input.createdAt) = 'string' and $exists($match($states.input.createdAt, /^[0-9T:Z-]{20}$/)) and ($not($exists($states.input.resume)) or ($type($states.input.resume.hadoopRun) = 'string' and $exists($match($states.input.resume.hadoopRun, /^v1-[a-f0-9]{64}$/)) and $type($states.input.resume.erRun) = 'string' and $exists($match($states.input.resume.erRun, /^v1-[a-f0-9]{64}$/)) and $type($states.input.resume.snapshot) = 'string' and $exists($match($states.input.resume.snapshot, /^course-bounded-[a-f0-9]{16}$/)) and $type($states.input.resume.hadoopManifestSha256) = 'string' and $exists($match($states.input.resume.hadoopManifestSha256, /^[a-f0-9]{64}$/)) and $type($states.input.resume.upstreamNonce) = 'string' and $exists($match($states.input.resume.upstreamNonce, /^[a-z0-9-]{1,36}$/)) and $states.input.resume.upstreamNonce != $states.input.nonce)) %}"
           Next      = "RunEMR"
         }]
         Default = "InvalidRun"
@@ -158,11 +161,8 @@ resource "aws_sfn_state_machine" "pipeline" {
             ActionOnFailure = "CONTINUE"
             HadoopJarStep = {
               Jar = "command-runner.jar"
-              Args = [
-                "/usr/bin/timeout", "--signal=TERM", "--kill-after=30s", "70m",
-                "/usr/local/bin/scholarchain-emr-pipeline", local.bucket_name, var.emr.revision,
-                "{% $states.input.nonce %}", "{% $states.input.createdAt %}"
-              ]
+              # The four positional arguments, plus the ten resume words only when `resume` is set.
+              Args = "{% $append(['/usr/bin/timeout', '--signal=TERM', '--kill-after=30s', '70m', '/usr/local/bin/scholarchain-emr-pipeline', '${local.bucket_name}', '${var.emr.revision}', $states.input.nonce, $states.input.createdAt], $exists($states.input.resume) ? ['--resume-hadoop-run', $states.input.resume.hadoopRun, '--resume-er-run', $states.input.resume.erRun, '--resume-snapshot', $states.input.resume.snapshot, '--resume-hadoop-manifest-sha256', $states.input.resume.hadoopManifestSha256, '--resume-upstream-nonce', $states.input.resume.upstreamNonce] : []) %}"
             }
           }
         }

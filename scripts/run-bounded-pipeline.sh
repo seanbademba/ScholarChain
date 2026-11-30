@@ -47,6 +47,9 @@ usage: scripts/run-bounded-pipeline.sh --env local --nonce ID --created-at YYYY-
                                        --out NEW_DIR --sample-set SET [--windows YYYY-YYYY]
        scripts/run-bounded-pipeline.sh --env course --nonce ID --created-at YYYY-MM-DDTHH:MM:SSZ
                                        --approved-run --max-run-cost-usd N --sample-set SET
+                                       [--resume-hadoop-run v1-HEX --resume-er-run v1-HEX
+                                        --resume-snapshot course-bounded-HEX
+                                        --resume-hadoop-manifest-sha256 HEX --resume-upstream-nonce ID]
        scripts/run-bounded-pipeline.sh --env course --stage load --nonce ID --created-at YYYY-MM-DDTHH:MM:SSZ
                                        --pipeline-record reports/deployments/course/pipeline-....json
                                        --approved-run --max-run-cost-usd N [--load-steps graph,vectors]
@@ -72,6 +75,12 @@ usage: scripts/run-bounded-pipeline.sh --env local --nonce ID --created-at YYYY-
   --pipeline-record (load) a succeeded course pipeline record; its Spark and entity-resolution run
                     IDs must equal the loader task definition's configured runs
   --load-steps      (load) graph, vectors or graph,vectors (default graph,vectors)
+  --resume-*        (course pipeline) Spark-only resume from an existing upstream run: all five
+                    or none. Runs only Spark, on the named Hadoop run (S3) and ER run (EFS), after
+                    the EMR step checks run IDs, markers, part files, the snapshot, the Hadoop
+                    manifest SHA-256 and the ER -> Hadoop lineage; any mismatch refuses. Never runs
+                    Hadoop or ER. Publishes under the fresh --nonce, which must differ from
+                    --resume-upstream-nonce; every spend, account and approval gate still applies
 
 Environment (names only): course needs AWS_PROFILE or other short-lived course credentials and
 SCHOLARCHAIN_BUDGET_NAME; local needs sbt and a JDK and reads no AWS settings.
@@ -82,7 +91,7 @@ EOF
   exit 0
 }
 
-sc_parse_args "local course" "nonce created-at out dblp windows max-run-cost-usd stage pipeline-record load-steps crossref openalex-works openalex-authors orcid-ids sample-set" "approved-run" "$@"
+sc_parse_args "local course" "nonce created-at out dblp windows max-run-cost-usd stage pipeline-record load-steps crossref openalex-works openalex-authors orcid-ids sample-set resume-hadoop-run resume-er-run resume-snapshot resume-hadoop-manifest-sha256 resume-upstream-nonce" "approved-run" "$@"
 nonce=$(sc_opt nonce)
 created_at=$(sc_opt created-at)
 [[ $nonce =~ ^[a-z0-9-]{1,36}$ ]] || refuse "$EX_USAGE" nonce "--nonce must be 1-36 characters of [a-z0-9-]"
@@ -96,6 +105,30 @@ case $stage in
     ;;
   *) refuse "$EX_USAGE" stage "--stage must be pipeline or load" ;;
 esac
+# Spark-only resume (course pipeline only, explicit opt-in): all five options or none. The EMR step
+# re-validates them against the upstream outputs (Hadoop in S3, ER on EFS) and never runs Hadoop
+# or ER in this mode; here the Hadoop run, its manifest SHA-256 and the snapshot are checked
+# read-only before start-execution.
+readonly resume_opts="resume-hadoop-run resume-er-run resume-snapshot resume-hadoop-manifest-sha256 resume-upstream-nonce"
+resume=0 resume_json=null
+resume_given=0
+for o in $resume_opts; do ! sc_has "$o" || resume_given=$((resume_given + 1)); done
+if ((resume_given > 0)); then
+  [[ $SC_ENV == course && $stage == pipeline ]] ||
+    refuse "$EX_USAGE" option-not-applicable "the --resume-* options apply only to --env course --stage pipeline"
+  ((resume_given == 5)) || refuse "$EX_USAGE" resume-incomplete "resume needs all of: --${resume_opts// / --}"
+  resume=1
+  r_hadoop=$(sc_opt resume-hadoop-run) r_er=$(sc_opt resume-er-run) r_snap=$(sc_opt resume-snapshot)
+  r_sha=$(sc_opt resume-hadoop-manifest-sha256) r_up=$(sc_opt resume-upstream-nonce)
+  [[ $r_hadoop =~ ^v1-[a-f0-9]{64}$ && $r_er =~ ^v1-[a-f0-9]{64}$ ]] ||
+    refuse "$EX_USAGE" resume-run-id "--resume-hadoop-run and --resume-er-run must be v1-<64 hex>"
+  [[ $r_snap =~ ^course-bounded-[a-f0-9]{16}$ ]] || refuse "$EX_USAGE" resume-snapshot "--resume-snapshot must be course-bounded-<16 hex>"
+  [[ $r_sha =~ ^[a-f0-9]{64}$ ]] || refuse "$EX_USAGE" resume-manifest-sha256 "--resume-hadoop-manifest-sha256 must be 64 lowercase hex"
+  [[ $r_up =~ ^[a-z0-9-]{1,36}$ ]] || refuse "$EX_USAGE" resume-upstream-nonce "--resume-upstream-nonce must be 1-36 characters of [a-z0-9-]"
+  [[ $r_up != "$nonce" ]] || refuse "$EX_USAGE" resume-nonce-not-fresh "--nonce must be fresh, not the upstream nonce"
+  resume_json=$(jq -cn --arg h "$r_hadoop" --arg e "$r_er" --arg s "$r_snap" --arg m "$r_sha" --arg u "$r_up" \
+    '{hadoopRun: $h, erRun: $e, snapshot: $s, hadoopManifestSha256: $m, upstreamNonce: $u}')
+fi
 readonly max_input_bytes=10000000 max_input_records=10000
 # Pipeline inputs, as io.scholarchain.hadoop.PipelineTool flags: DBLP plus the Crossref, OpenAlex
 # and ORCID enrichment. Course reads all five from fixed keys next to dblp.xml (they must match
@@ -602,13 +635,39 @@ else
   snapshot="course-bounded-$(jq -r '.[] | .name + " " + .sha256' <<<"$inputs_json" | shasum -a 256 | cut -c1-16)"
   [[ $snapshot =~ ^course-bounded-[a-f0-9]{16}$ ]] || fail "$EX_FAILED" snapshot "the course snapshot label could not be derived"
   step "staged-inputs-match sample-set=$sample_set inputs=$(jq -r 'length' <<<"$inputs_json") snapshot=$snapshot"
+  if ((resume == 1)); then
+    # Read-only resume preflight (the ER run lives on EFS and is validated by the EMR step).
+    [[ $snapshot == "$r_snap" ]] || refuse "$EX_PRECONDITION" resume-snapshot-mismatch "the staged inputs derive $snapshot, not $r_snap"
+    r_prefix="curated/phase12/$r_up/hadoop/manifests/run-manifests/"
+    r_list=$(sc_aws_read s3api list-objects-v2 --bucket "$bucket" --prefix "$r_prefix" --max-items 1000 --output json) ||
+      refuse "$EX_PRECONDITION" resume-hadoop-unreadable "the upstream Hadoop run manifests could not be listed"
+    r_keys=$(jq -r '.Contents[]?.Key' <<<"$r_list") || refuse "$EX_PRECONDITION" resume-hadoop-unreadable "the upstream listing is not JSON"
+    grep -qE "/run=$r_hadoop/" <<<"$r_keys" ||
+      refuse "$EX_PRECONDITION" resume-hadoop-run-mismatch "curated/phase12/$r_up/hadoop/ holds no run $r_hadoop"
+    grep -qE "/run=$r_hadoop/_SUCCESS\$" <<<"$r_keys" ||
+      refuse "$EX_PRECONDITION" resume-hadoop-marker-missing "the upstream Hadoop run $r_hadoop has no run-level _SUCCESS (incomplete)"
+    [[ $(grep -cE "/run=v1-[a-f0-9]{64}/_SUCCESS\$" <<<"$r_keys" || true) == 1 ]] ||
+      refuse "$EX_PRECONDITION" resume-hadoop-run-mismatch "curated/phase12/$r_up/hadoop/ holds more than one completed run"
+    r_key=$(grep -E "^${r_prefix}v[0-9]+/run=$r_hadoop/manifest\\.json\$" <<<"$r_keys" || true)
+    [[ -n $r_key && $(wc -l <<<"$r_key" | tr -d ' ') == 1 ]] ||
+      refuse "$EX_PRECONDITION" resume-hadoop-manifest-missing "no manifest.json for $r_hadoop under $r_prefix"
+    sc_aws_read s3api get-object --bucket "$bucket" --key "$r_key" "$SC_TMP/resume-hadoop-manifest.json" >/dev/null ||
+      refuse "$EX_PRECONDITION" resume-hadoop-unreadable "the upstream Hadoop manifest could not be read"
+    [[ $(shasum -a 256 "$SC_TMP/resume-hadoop-manifest.json" | cut -c1-64) == "$r_sha" ]] ||
+      refuse "$EX_PRECONDITION" resume-hadoop-manifest-sha256-mismatch "the upstream Hadoop manifest sha256 is not $r_sha"
+    jq -e --arg r "run:v1:${r_hadoop#v1-}" --arg s "$r_snap" --arg u "$r_up" \
+      '.runId == $r and .nonce == $u and ([.inputs[].snapshot] | unique) == [$s]' "$SC_TMP/resume-hadoop-manifest.json" >/dev/null ||
+      refuse "$EX_PRECONDITION" resume-hadoop-run-mismatch "the upstream Hadoop manifest does not name $r_hadoop, nonce $r_up and snapshot $r_snap"
+    step "resume-preflight hadoop=$r_hadoop er=$r_er snapshot=$r_snap upstream=$r_up (Spark only)"
+  fi
   sc_spend_gate "$(sc_opt max-run-cost-usd)"
-  payload=$(jq -cn --arg nonce "$nonce" --arg date "$created_at" '{nonce: $nonce, createdAt: $date}')
+  payload=$(jq -cn --arg nonce "$nonce" --arg date "$created_at" --argjson r "$resume_json" \
+    '{nonce: $nonce, createdAt: $date} + (if $r == null then {} else {resume: $r} end)')
   # The execution name is the nonce, so a retried start cannot create a second execution.
   # From here on an execution may exist and be billed, so every exit path writes a record.
   attempt_body() { # $1 execution ARN or "", $2 last observed state
-    jq -cn --arg x "$1" --arg s "$2" --arg c "$cluster" --arg m "$machine" --argjson input "$input" --argjson inputs "$inputs_json" --arg set "$sample_set" --arg snap "$snapshot" \
-      '{execution: (if $x == "" then null else $x end), lastState: $s, emrCluster: $c, stateMachine: $m,
+    jq -cn --arg x "$1" --arg s "$2" --arg c "$cluster" --arg m "$machine" --argjson input "$input" --argjson inputs "$inputs_json" --arg set "$sample_set" --arg snap "$snapshot" --argjson resume "$resume_json" \
+      '{execution: (if $x == "" then null else $x end), lastState: $s, emrCluster: $c, stateMachine: $m, resume: $resume,
         dataset: {bytes: $input.ContentLength, etag: $input.ETag, versionId: ($input.VersionId // null), snapshot: $snap,
                   sampleSet: (if $set == "" then null else $set end), inputs: $inputs}}'
   }
@@ -669,7 +728,10 @@ else
   }
   entity_run=$(run_of "graph/phase12/$nonce/entity/") || entity_run=unreadable
   spark_run=$(run_of "graph/phase12/$nonce/graph/") || spark_run=unreadable
-  hadoop_run=$(run_of "curated/phase12/$nonce/hadoop/") || hadoop_run=unreadable
+  # Resume reads the upstream Hadoop run; it publishes no Hadoop output of its own.
+  hadoop_nonce=$nonce
+  ((resume == 0)) || hadoop_nonce=$r_up
+  hadoop_run=$(run_of "curated/phase12/$hadoop_nonce/hadoop/") || hadoop_run=unreadable
   # Any unreadable listing (Hadoop included) means the run IDs are unknown, not absent.
   unreadable_listings=""
   [[ $entity_run != unreadable ]] || unreadable_listings="$unreadable_listings entityResolution"
@@ -678,20 +740,26 @@ else
   [[ $hadoop_run =~ ^v1-[a-f0-9]{64}$ ]] || hadoop_run=""
   [[ $entity_run =~ ^v1-[a-f0-9]{64}$ ]] || entity_run=""
   [[ $spark_run =~ ^v1-[a-f0-9]{64}$ ]] || spark_run=""
+  # Resume: the published runs must be exactly the upstream runs that were validated.
+  if ((resume == 1)) && [[ -z $unreadable_listings && ($hadoop_run != "$r_hadoop" || $entity_run != "$r_er") ]]; then
+    write_pipeline_record "$(jq -cn --argjson a "$(attempt_body "$execution" SUCCEEDED)" --argjson r "$(run_ids)" '$a + {runIds: $r}')" manifests-missing
+    fail "$EX_FAILED" resume-lineage "the published Hadoop or ER run differs from the resumed upstream runs; execution $execution SUCCEEDED and is recorded"
+  fi
   if [[ -n $unreadable_listings || -z $entity_run || -z $spark_run ]]; then
     write_pipeline_record "$(jq -cn --argjson a "$(attempt_body "$execution" SUCCEEDED)" --argjson r "$(run_ids)" --arg u "$unreadable_listings" \
       '$a + {runIds: $r, unreadableListings: ($u | split(" ") | map(select(. != "")))}')" manifests-missing
     fail "$EX_FAILED" run-manifests "the published run manifests were not found or could not be listed (unreadable:${unreadable_listings:- none}); execution $execution SUCCEEDED and is recorded"
   fi
   body=$(jq -cn --argjson input "$input" --argjson inputs "$inputs_json" --arg b "$bucket" --arg n "$nonce" --arg h "$hadoop_run" --arg e "$entity_run" \
-    --arg s "$spark_run" --arg x "$execution" --arg c "$cluster" --arg set "$sample_set" --arg snap "$snapshot" '
+    --arg s "$spark_run" --arg x "$execution" --arg c "$cluster" --arg set "$sample_set" --arg snap "$snapshot" \
+    --argjson resume "$resume_json" --arg hn "$hadoop_nonce" '
     {dataset: {uri: ("s3://" + $b + "/raw/bounded/dblp.xml"), bytes: $input.ContentLength, etag: $input.ETag,
                versionId: ($input.VersionId // null), snapshot: $snap,
                sampleSet: (if $set == "" then null else $set end), inputs: $inputs},
      runIds: {hadoop: (if $h == "" then null else $h end), entityResolution: $e, spark: $s},
-     execution: $x, emrCluster: $c,
-     configuration: {reducers: 2, maxRecordBytes: 262144, maxInputRecords: 10000, stepTimeout: "70m", stateMachineTimeoutSeconds: 4800},
-     outputs: {hadoop: ("s3://" + $b + "/curated/phase12/" + $n + "/hadoop/"),
+     execution: $x, emrCluster: $c, resume: $resume,
+     configuration: {mode: (if $resume == null then "full" else "spark-resume" end), reducers: 2, maxRecordBytes: 262144, maxInputRecords: 10000, stepTimeout: "70m", stateMachineTimeoutSeconds: 4800},
+     outputs: {hadoop: ("s3://" + $b + "/curated/phase12/" + $hn + "/hadoop/"),
                entityResolution: ("s3://" + $b + "/graph/phase12/" + $n + "/entity/"),
                graph: ("s3://" + $b + "/graph/phase12/" + $n + "/graph/")}}')
 fi

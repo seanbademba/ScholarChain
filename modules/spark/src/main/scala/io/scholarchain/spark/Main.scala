@@ -9,8 +9,14 @@ import io.scholarchain.core.*
   * {{{
   * --hadoop-root DIR --hadoop-run TOKEN --er-root DIR --er-run TOKEN --out DIR
   * [--windows 2015-2019,2020-2024] [--nonce N] [--created-at ISO] [--code-version V]
-  * [--master local[*]] [--partitions 8]
+  * [--master local[*]] [--partitions 8] [--checkpoint-dir hdfs://namenode:8020/path]
   * }}}
+  *
+  * `--checkpoint-dir` is the reliable checkpoint directory (`SparkContext.setCheckpointDir`). It is
+  * required for a `yarn` master and must then be an `hdfs://host[:port]/path` URI: executors on
+  * other nodes write the checkpoint files and the driver reads them back, so a driver-local
+  * directory is not shared. With any other master it is optional; without it the stage uses a
+  * driver-local temporary directory.
   *
   * Windows, policy version and community iterations default to the configuration (`graph.*`,
   * `bridge.*`, loaded from the process environment); `--windows` overrides. With no window at all
@@ -19,11 +25,50 @@ import io.scholarchain.core.*
   */
 object Main:
 
-  private def parseArgs(args: Array[String]): Map[String, String] =
-    args.toList
-      .sliding(2, 2)
-      .collect { case List(k, v) if k.startsWith("--") => k.drop(2) -> v }
-      .toMap
+  /** Strict `--key value` pairs. A word that is not `--key`, a key without a value, or a repeated
+    * key is a usage error (the old `sliding(2, 2)` pairing silently shifted on a stray word).
+    */
+  private[spark] def parseArgs(args: Array[String]): Either[String, Map[String, String]] =
+    @annotation.tailrec
+    def go(rest: List[String], acc: Map[String, String]): Either[String, Map[String, String]] =
+      rest match
+        case Nil => Right(acc)
+        case k :: _ if !k.startsWith("--") || k.length <= 2 => Left(s"unexpected argument '$k'")
+        case k :: Nil => Left(s"missing value for $k")
+        case k :: v :: _ if v.startsWith("--") => Left(s"missing value for $k")
+        case k :: _ if acc.contains(k.drop(2)) => Left(s"repeated option $k")
+        case k :: v :: tail => go(tail, acc.updated(k.drop(2), v))
+    go(args.toList, Map.empty)
+
+  private[spark] def isYarnMaster(master: String): Boolean =
+    master.trim.toLowerCase(java.util.Locale.ROOT).startsWith("yarn")
+
+  /** The checkpoint directory to set, if any. A `yarn` master requires an `hdfs://host[:port]/path`
+    * URI; any other master accepts a given value and otherwise falls back to a driver-local temp
+    * directory (see `Pipeline`).
+    */
+  private[spark] def checkpointDirFor(
+      master: String,
+      requested: Option[String]
+  ): Either[String, Option[String]] =
+    if !isYarnMaster(master) then Right(requested)
+    else
+      requested match
+        case None =>
+          Left("--checkpoint-dir hdfs://host[:port]/path is required with a yarn master")
+        case Some(d) =>
+          val uri = scala.util.Try(new java.net.URI(d)).toOption
+          def part(f: java.net.URI => String) = uri.flatMap(u => Option(f(u))).filter(_.nonEmpty)
+          val scheme = part(_.getScheme).map(_.toLowerCase(java.util.Locale.ROOT))
+          val ok = scheme.contains("hdfs") && part(_.getHost).nonEmpty &&
+            part(_.getPath).exists(_ != "/")
+          if ok then Right(Some(d))
+          else
+            Left(s"--checkpoint-dir '$d' must be an hdfs://host[:port]/path URI with a yarn master")
+
+  private def usageError(msg: String): Nothing =
+    System.err.println(s"usage error: $msg")
+    sys.exit(64)
 
   private def parseWindows(s: String): Either[String, List[GraphWindow]] =
     val parsed = s.split(',').toList.filter(_.nonEmpty).map { t =>
@@ -35,7 +80,10 @@ object Main:
     else Right(parsed.flatten)
 
   def main(args: Array[String]): Unit =
-    val a = parseArgs(args)
+    val a = parseArgs(args).fold(usageError, identity)
+    val master = a.getOrElse("master", "local[*]")
+    val checkpointDir =
+      checkpointDirFor(master, a.get("checkpoint-dir")).fold(usageError, identity)
     def need(k: String): String = a.getOrElse(k, sys.error(s"missing --$k"))
     val loaded = ConfigLoader.loadFromProcess()
     val cfg = loaded.toOption
@@ -50,8 +98,9 @@ object Main:
       s"${cfg.map(_.configHash).getOrElse("noconfig")}|$policy|$iters|${windows.mkString(",")}|${params.maxHops}|${params.repWorks}|${params.maxPathPairs}|$BridgeNote"
         .getBytes("UTF-8")
     )
-    val spark = Pipeline.newSession(a.getOrElse("master", "local[*]"), partitions)
+    val spark = Pipeline.newSession(master, partitions)
     try
+      checkpointDir.foreach(spark.sparkContext.setCheckpointDir)
       val in = InputRuns(
         Paths.get(need("hadoop-root")),
         need("hadoop-run"),

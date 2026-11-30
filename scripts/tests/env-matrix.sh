@@ -336,6 +336,15 @@ unknown() {
 listing() { # $1 prefix
   local kind run
   case $1 in
+    # Resume preflight: the upstream Hadoop run-manifest listing (STUB_RESUME_LIST picks a fault).
+    */hadoop/manifests/run-manifests/)
+      case ${STUB_RESUME_LIST:-ok} in
+        ok) printf '{"Contents":[{"Key":"%sv1/run=%s/_SUCCESS"},{"Key":"%sv1/run=%s/manifest.json"}]}\n' "$1" "$run_a" "$1" "$run_a" ;;
+        no-marker) printf '{"Contents":[{"Key":"%sv1/run=%s/manifest.json"}]}\n' "$1" "$run_a" ;;
+        *) printf '{"KeyCount":0}\n' ;;
+      esac
+      exit 0
+      ;;
     */hadoop/) kind=hadoop run=$run_a ;;
     */entity/) kind=entity run=$run_b ;;
     */graph/) kind=graph run=$run_c ;;
@@ -382,7 +391,18 @@ case $name:$args in
     esac
     ;;
   aws:*" budgets describe-budget "*) cat -- "$STUB_AWS_BUDGET" ;;
-  aws:*" stepfunctions start-execution "*) printf 'arn:aws:states:us-east-1:111122223333:execution:matrix:x\n' ;;
+  aws:*" s3api get-object "*)
+    [[ -n ${STUB_RESUME_MANIFEST-} ]] || unknown "$@"
+    for word in "$@"; do out=$word; done
+    cat -- "$STUB_RESUME_MANIFEST" >|"$out"
+    printf '{"ContentLength":1}\n'
+    ;;
+  aws:*" stepfunctions start-execution "*)
+    if [[ -n ${STUB_START_INPUT-} ]]; then
+      prev=""
+      for word in "$@"; do [[ $prev != --input ]] || printf '%s\n' "$word" >|"$STUB_START_INPUT"; prev=$word; done
+    fi
+    printf 'arn:aws:states:us-east-1:111122223333:execution:matrix:x\n' ;;
   aws:*" stepfunctions describe-execution "*) printf 'SUCCEEDED\n' ;;
   aws:*" s3api list-objects-v2 "*) listing "$prefix" ;;
   *) unknown "$@" ;;
@@ -605,6 +625,62 @@ if [[ -z $rec ]] || ! jq -e --arg set "$real_set" --argjson sums "$real_sums" --
 else
   ok "pipeline course valid sample set record"
 fi
+# Spark-only resume, operator side: argument refusals, the read-only Hadoop preflight (run ID,
+# run-level marker, manifest SHA-256, snapshot) before start-execution, and a valid resume whose
+# start-execution input carries the resume object and whose record names the upstream runs.
+r_a=v1-$(printf '%064d' 0 | tr 0 a)
+r_b=v1-$(printf '%064d' 0 | tr 0 b)
+r_snap="course-bounded-$real_label"
+printf '{"runId":"run:v1:%s","nonce":"up-1","inputs":[{"dataset":"dblp","snapshot":"%s","checksumSha256":"%064d"}]}\n' \
+  "${r_a#v1-}" "$r_snap" 0 >|"$work/resume-hadoop-manifest.json"
+r_sha=$(shasum -a 256 "$work/resume-hadoop-manifest.json" | cut -c1-64)
+resume_case() { # NAME EXIT REASON NONCE LIST_MODE HADOOP ER SNAP SHA UP
+  set_env
+  CASE_ENV+=(STUB_RESUME_MANIFEST="$work/resume-hadoop-manifest.json" STUB_RESUME_LIST="$5" STUB_START_INPUT="$work/resume-start-input")
+  run_case "$1" "$2" "$3" run-bounded-pipeline.sh --env course --nonce "$4" --created-at 2026-11-29T00:00:00Z --approved-run \
+    --max-run-cost-usd 2.50 --sample-set "$real_set" --resume-hadoop-run "$6" --resume-er-run "$7" --resume-snapshot "$8" \
+    --resume-hadoop-manifest-sha256 "$9" --resume-upstream-nonce "${10}"
+}
+zero64=$(printf '%064d' 0)
+run_case "resume refused for local" 64 option-not-applicable run-bounded-pipeline.sh --env local --nonce r0 --created-at 2026-11-29T00:00:00Z \
+  --out "$work/out-resume" --resume-hadoop-run "$r_a"
+run_case "resume refused when incomplete" 64 resume-incomplete run-bounded-pipeline.sh --env course --nonce r0 --created-at 2026-11-29T00:00:00Z \
+  --approved-run --max-run-cost-usd 2.50 --sample-set "$real_set" --resume-hadoop-run "$r_a" --resume-er-run "$r_b" \
+  --resume-snapshot "$r_snap" --resume-hadoop-manifest-sha256 "$r_sha"
+resume_case "resume refused: malformed run ID" 64 resume-run-id r1 ok "v1-xyz" "$r_b" "$r_snap" "$r_sha" up-1
+resume_case "resume refused: nonce not fresh" 64 resume-nonce-not-fresh up-1 ok "$r_a" "$r_b" "$r_snap" "$r_sha" up-1
+resume_case "resume refused: snapshot mismatch" 67 resume-snapshot-mismatch r2 ok "$r_a" "$r_b" course-bounded-0000000000000000 "$r_sha" up-1
+resume_case "resume refused: wrong Hadoop run ID" 67 resume-hadoop-run-mismatch r3 ok "v1-$(printf '%064d' 0 | tr 0 d)" "$r_b" "$r_snap" "$r_sha" up-1
+resume_case "resume refused: Hadoop marker missing" 67 resume-hadoop-marker-missing r4 no-marker "$r_a" "$r_b" "$r_snap" "$r_sha" up-1
+resume_case "resume refused: no upstream run" 67 resume-hadoop-run-mismatch r5 empty "$r_a" "$r_b" "$r_snap" "$r_sha" up-1
+resume_case "resume refused: Hadoop manifest sha256 mismatch" 67 resume-hadoop-manifest-sha256-mismatch r6 ok "$r_a" "$r_b" "$r_snap" "$zero64" up-1
+for n in r2 r3 r4 r5 r6; do
+  [[ -z $(set_record course "$n") ]] || not_ok "resume refusal $n leaves no record" "a record exists"
+done
+rm -f -- "$work/resume-start-input"
+resume_case "resume valid (exit 0)" 0 "" r7 ok "$r_a" "$r_b" "$r_snap" "$r_sha" up-1
+rec=$(set_record course r7)
+if ! jq -e --arg h "$r_a" --arg e "$r_b" --arg s "$r_snap" --arg m "$r_sha" \
+  '.resume == {hadoopRun: $h, erRun: $e, snapshot: $s, hadoopManifestSha256: $m, upstreamNonce: "up-1"} and .nonce == "r7"' \
+  "$work/resume-start-input" >/dev/null 2>&1; then
+  not_ok "resume start-execution input carries the resume object" "input: $(head -c 400 "$work/resume-start-input" 2>/dev/null)"
+elif [[ -z $rec ]] || ! jq -e --arg h "$r_a" --arg e "$r_b" '.result == "succeeded" and .resume.hadoopRun == $h and .resume.erRun == $e and
+    .resume.upstreamNonce == "up-1" and .configuration.mode == "spark-resume" and .runIds.hadoop == $h and .runIds.entityResolution == $e and
+    .outputs.hadoop == "s3://scholarchain-course-111122223333-data/curated/phase12/up-1/hadoop/" and
+    (.outputs.graph | endswith("/graph/phase12/r7/graph/"))' "$rec" >/dev/null; then
+  not_ok "resume record names the upstream runs" "record: $(head -c 400 "${rec:-/dev/null}")"
+else
+  ok "resume start input and record name the upstream runs"
+fi
+# Negative control: a normal course run sends no resume object.
+rm -f -- "$work/resume-start-input"
+set_env
+CASE_ENV+=(STUB_START_INPUT="$work/resume-start-input")
+run_case "pipeline course without resume (exit 0)" 0 "" run-bounded-pipeline.sh --env course --nonce r8 --created-at 2026-11-29T00:00:00Z \
+  --approved-run --max-run-cost-usd 2.50 --sample-set "$real_set"
+jq -e 'has("resume") | not' "$work/resume-start-input" >/dev/null 2>&1 &&
+  jq -e '.resume == null and .configuration.mode == "full"' "$(set_record course r8)" >/dev/null 2>&1 &&
+  ok "normal course run sends and records no resume" || not_ok "normal course run sends and records no resume" "$(head -c 300 "$work/resume-start-input" 2>/dev/null)"
 # Refusals: unknown set, path traversal and other non-names, a symlinked set, a missing or
 # tampered file, and conflicting per-file options. None reaches a stub or creates --out.
 local_set=(--env local --nonce s2 --created-at 2026-11-29T00:00:00Z --out "$work/out-set-refused")
@@ -875,6 +951,226 @@ for mutant in bare-java no-executor-env no-driver-env no-codecs lzo-codecs; do
     not_ok "emr-pipeline.sh Java 17 check flags mutant $mutant" "mutant passed the check"
   fi
 done
+
+# ---- EMR step: checkpoint URI and Spark-only resume (stubbed harness) ---------------------------
+# A scratch copy of emr-pipeline.sh runs with only three fixed paths rewritten (the Java 17
+# candidate, the EFS mount and the Spark home) to fixture paths; each rewrite is asserted, so the
+# copy cannot silently stop exercising the real step. aws, hadoop, hdfs and mountpoint are stubs
+# that answer from a fixture tree; the fixture java logs any er.Main call. No network, no AWS.
+emr_bin="$work/emr-bin"
+mkdir -- "$emr_bin"
+for tool in aws hadoop hdfs mountpoint; do
+  printf '#!/usr/bin/env bash\nexec bash "$EMR_HANDLER" %s "$@"\n' "$tool" >"$emr_bin/$tool"
+  chmod 700 "$emr_bin/$tool"
+done
+cat >"$work/emr-handler.sh" <<'EOF'
+name=$1
+shift
+printf '%s %s\n' "$name" "$*" >>"$EMR_CALLS"
+case $name:$1:${2-} in
+  mountpoint:*) exit 0 ;;
+  hdfs:getconf:*) printf 'hdfs://ip-10-0-0-1.ec2.internal:8020\n' ;;
+  hadoop:jar:*)
+    # Normal-mode positive control only: publish the fixture Hadoop run under this run's nonce.
+    for w in "$@"; do [[ $prev != --output-root ]] || root=$w; prev=$w; done
+    mkdir -p -- "$EMR_FX/s3/${root#s3a://*/}"
+    cp -R "$EMR_FX/upstream-hadoop/." "$EMR_FX/s3/${root#s3a://*/}/"
+    printf 'run run:v1:%s complete; output x\n' "${EMR_HADOOP_RUN#v1-}"
+    ;;
+  aws:s3:cp)
+    [[ $4 == *.jar ]] && { : >"$5"; exit 0; }
+    exit 0
+    ;;
+  aws:s3api:head-object)
+    for w in "$@"; do [[ $prev != --key ]] || key=$w; prev=$w; done
+    printf '1234\t%s\tFULL_OBJECT\n' "$(printf "$(printf '%s' "$key" | shasum -a 256 | cut -c1-64 | sed 's/../\\x&/g')" | base64)"
+    ;;
+  aws:s3:sync)
+    src=$4 dst=$5
+    if [[ $src == s3://* ]]; then
+      rel=${src#s3://*/}
+      mkdir -p -- "$dst"
+      [[ ! -d $EMR_FX/s3/$rel ]] || cp -R "$EMR_FX/s3/$rel/." "$dst/"
+    fi
+    ;;
+  *) printf 'unknown %s %s\n' "$name" "$*" >>"$EMR_CALLS"; exit 97 ;;
+esac
+EOF
+emr_hrun=v1-$(printf '%064d' 0 | tr 0 1)
+emr_erun=v1-$(printf '%064d' 0 | tr 0 2)
+emr_srun=v1-$(printf '%064d' 0 | tr 0 3)
+emr_bucket=scholarchain-course-111122223333-data
+emr_rev=$(printf '%040d' 0)
+# The snapshot the step derives from the stubbed head-object checksums (sha256 of each key).
+emr_snap="course-bounded-$(for e in "dblp raw/bounded/dblp.xml" "crossref raw/bounded/crossref-works.jsonl" \
+  "openalex-works raw/bounded/openalex-works.jsonl" "openalex-authors raw/bounded/openalex-authors.jsonl" "orcid-ids raw/bounded/orcid-ids.txt"; do
+  printf '%s %s\n' "${e%% *}" "$(printf '%s' "${e#* }" | shasum -a 256 | cut -c1-64)"
+done | shasum -a 256 | cut -c1-16)"
+emr_fixture() { # DIR MUTATION: a fresh fixture tree; prints nothing
+  local fx=$1 mut=$2 h e ds hm
+  rm -rf -- "$fx"
+  mkdir -p -- "$fx/jvm/jre-17/bin" "$fx/spark/bin" "$fx/mnt" "$fx/s3"
+  cat >"$fx/jvm/jre-17/bin/java" <<'JEOF'
+#!/usr/bin/env bash
+case " $* " in
+  *" io.scholarchain.er.Main "*)
+    printf 'java er.Main %s\n' "$*" >>"$EMR_CALLS"
+    printf 'run run:v1:%s complete; 1 decisions\n' "${EMR_ER_RUN#v1-}"
+    ;;
+  *" -XshowSettings:properties "*) printf '    java.specification.version = 17\n' ;;
+  *) printf 'openjdk version "17.0.13"\n' >&2 ;;
+esac
+JEOF
+  cat >"$fx/spark/bin/spark-submit" <<'JEOF'
+#!/usr/bin/env bash
+printf '%s\n' "$*" >>"$EMR_SPARK_ARGS"
+for w in "$@"; do [[ $prev != --out ]] || out=$w; prev=$w; done
+mkdir -p -- "$out/manifests/run-manifests/v1/run=$EMR_SPARK_RUN"
+: >"$out/manifests/run-manifests/v1/run=$EMR_SPARK_RUN/_SUCCESS"
+printf '  "runId" : "run:v1:%s",\n' "${EMR_SPARK_RUN#v1-}"
+JEOF
+  chmod 700 "$fx/jvm/jre-17/bin/java" "$fx/spark/bin/spark-submit"
+  # Upstream Hadoop run (S3) of nonce up-1, and the ER run on EFS that references its manifest.
+  h="$fx/upstream-hadoop"
+  mkdir -p -- "$h/manifests/run-manifests/v1/run=$emr_hrun"
+  for ds in normalized-works author-mentions publication-teams coauthor-pairs; do
+    mkdir -p -- "$h/curated/$ds/v1/source=dblp/snapshot=$emr_snap/run=$emr_hrun"
+    printf '{"x":1}\n' >"$h/curated/$ds/v1/source=dblp/snapshot=$emr_snap/run=$emr_hrun/part-r-00000.jsonl"
+    : >"$h/curated/$ds/v1/source=dblp/snapshot=$emr_snap/run=$emr_hrun/_SUCCESS"
+  done
+  printf '{"runId":"run:v1:%s","nonce":"up-1","inputs":[{"dataset":"dblp","snapshot":"%s","checksumSha256":"%064d"}]}\n' \
+    "${emr_hrun#v1-}" "$emr_snap" 0 >"$h/manifests/run-manifests/v1/run=$emr_hrun/manifest.json"
+  : >"$h/manifests/run-manifests/v1/run=$emr_hrun/_SUCCESS"
+  hm=$(shasum -a 256 "$h/manifests/run-manifests/v1/run=$emr_hrun/manifest.json" | cut -c1-64)
+  [[ $mut != lineage ]] || hm=$zero64
+  e="$fx/mnt/entity"
+  mkdir -p -- "$e/manifests/run-manifests/v1/run=$emr_erun"
+  for ds in match-decisions canonical-researchers authorships; do
+    mkdir -p -- "$e/curated/$ds/v1/run=$emr_erun"
+    printf '{"x":1}\n' >"$e/curated/$ds/v1/run=$emr_erun/part-00000.jsonl"
+    : >"$e/curated/$ds/v1/run=$emr_erun/_SUCCESS"
+  done
+  printf '{"runId":"run:v1:%s","nonce":"up-1","inputs":[{"dataset":"match-candidates","snapshot":"%s","checksumSha256":"%064d"},{"dataset":"hadoop-run-manifest","snapshot":"%s","checksumSha256":"%s"},{"dataset":"er-policy","snapshot":"p1","checksumSha256":"%064d"}]}\n' \
+    "${emr_erun#v1-}" "$emr_snap" 0 "$emr_snap" "$hm" 0 >"$e/manifests/run-manifests/v1/run=$emr_erun/manifest.json"
+  : >"$e/manifests/run-manifests/v1/run=$emr_erun/_SUCCESS"
+  case $mut in
+    hadoop-marker) rm -- "$h/manifests/run-manifests/v1/run=$emr_hrun/_SUCCESS" ;;
+    hadoop-part) rm -- "$h/curated/coauthor-pairs/v1/source=dblp/snapshot=$emr_snap/run=$emr_hrun/part-r-00000.jsonl" ;;
+    hadoop-snapshot-partition)
+      mv -- "$h/curated/publication-teams/v1/source=dblp/snapshot=$emr_snap" "$h/curated/publication-teams/v1/source=dblp/snapshot=course-bounded-0000000000000000"
+      ;;
+    hadoop-runid)
+      printf '{"runId":"run:v1:%s","nonce":"up-1","inputs":[{"dataset":"dblp","snapshot":"%s","checksumSha256":"%064d"}]}\n' \
+        "$zero64" "$emr_snap" 0 >|"$h/manifests/run-manifests/v1/run=$emr_hrun/manifest.json"
+      ;;
+    er-runid)
+      printf '{"runId":"run:v1:%s","nonce":"up-1","inputs":[{"dataset":"hadoop-run-manifest","snapshot":"%s","checksumSha256":"%s"}]}\n' \
+        "$zero64" "$emr_snap" "$hm" >|"$e/manifests/run-manifests/v1/run=$emr_erun/manifest.json"
+      ;;
+    er-marker) rm -- "$e/manifests/run-manifests/v1/run=$emr_erun/_SUCCESS" ;;
+    er-dataset-marker) rm -- "$e/curated/authorships/v1/run=$emr_erun/_SUCCESS" ;;
+    er-part) : >|"$e/curated/canonical-researchers/v1/run=$emr_erun/part-00000.jsonl" ;;
+  esac
+  mkdir -p -- "$fx/s3/curated/phase12/up-1"
+  cp -R "$h" "$fx/s3/curated/phase12/up-1/hadoop"
+}
+emr_copy="$work/emr-step.sh"
+emr_fx="$work/emr-fx"
+sed -e "s#^for candidate in /usr/lib/jvm/jre-17 #for candidate in $emr_fx/jvm/jre-17 #" -e "s#^shared=/mnt/scholarchain\$#shared=$emr_fx/mnt#" \
+  -e "s#/opt/scholarchain-spark/bin/spark-submit#$emr_fx/spark/bin/spark-submit#" "$emr_step" >"$work/emr-step.sh"
+if [[ $(grep -c "^for candidate in $emr_fx/jvm/jre-17 " "$emr_copy") == 1 && $(grep -c "^shared=$emr_fx/mnt\$" "$emr_copy") == 1 &&
+  $(grep -c "$emr_fx/spark/bin/spark-submit" "$emr_copy") == 1 && $(diff "$emr_step" "$emr_copy" | grep -c '^>') == 3 ]]; then
+  ok "emr harness rewrites exactly three fixed paths"
+else
+  not_ok "emr harness rewrites exactly three fixed paths" "$(diff "$emr_step" "$emr_copy" | head -n 8 | tr '\n' ';')"
+fi
+emr_hsha() { shasum -a 256 "$emr_fx/upstream-hadoop/manifests/run-manifests/v1/run=$emr_hrun/manifest.json" | cut -c1-64; }
+# emr_case NAME MUTATION EXIT REASON NONCE [STEP ARGS AFTER THE FOUR POSITIONALS...]
+emr_case() {
+  local name=$1 mut=$2 want=$3 reason=$4 nonce=$5 status=0 calls="$work/emr-calls" sargs="$work/emr-spark-args"
+  shift 5
+  emr_fixture "$emr_fx" "$mut"
+  : >|"$calls"
+  : >|"$sargs"
+  env -i PATH="$emr_bin:$PATH" HOME="$work" TMPDIR="$work" EMR_HANDLER="$work/emr-handler.sh" EMR_FX="$emr_fx" \
+    EMR_CALLS="$calls" EMR_SPARK_ARGS="$sargs" EMR_HADOOP_RUN="$emr_hrun" EMR_ER_RUN="$emr_erun" EMR_SPARK_RUN="$emr_srun" \
+    bash "$emr_copy" "$emr_bucket" "$emr_rev" "$nonce" 2026-11-30T00:00:00Z "$@" >|"$work/emr-out" 2>|"$work/emr-err" </dev/null || status=$?
+  if [[ $status != "$want" ]]; then
+    not_ok "$name" "exit $status, expected $want ($(tail -c 300 "$work/emr-err"))"
+  elif [[ -n $reason ]] && ! grep -q "^FAILED bounded-emr resume-refused reason=$reason " "$work/emr-err"; then
+    not_ok "$name" "missing reason=$reason ($(tail -c 300 "$work/emr-err"))"
+  elif grep -q '^unknown ' "$calls"; then
+    not_ok "$name" "unexpected tool call: $(grep -m1 '^unknown ' "$calls")"
+  elif [[ $# -gt 0 ]] && grep -Eq '^hadoop jar|^java er\.Main' "$calls"; then
+    not_ok "$name" "resume ran Hadoop or ER: $(grep -Em1 '^hadoop jar|^java er\.Main' "$calls")"
+  elif [[ $# -gt 0 ]] && grep -Eq '^aws s3 cp .*/(hadoop|entity)\.jar ' "$calls"; then
+    not_ok "$name" "resume staged the Hadoop or ER jar"
+  elif ((want != 0)) && [[ -s $sargs ]]; then
+    not_ok "$name" "a refusal reached spark-submit"
+  else
+    ok "$name"
+  fi
+}
+emr_fixture "$emr_fx" none
+emr_sha=$(emr_hsha)
+ck="--checkpoint-dir hdfs://ip-10-0-0-1.ec2.internal:8020/tmp/scholarchain-RN/checkpoints "
+# Valid resume: Spark only, checkpoint URI, the upstream runs as Spark inputs, provenance published.
+emr_case "emr resume valid runs Spark only (exit 0)" none 0 "" e1 \
+  --resume-hadoop-run "$emr_hrun" --resume-er-run "$emr_erun" --resume-snapshot "$emr_snap" \
+  --resume-hadoop-manifest-sha256 "$emr_sha" --resume-upstream-nonce up-1
+if grep -qF -- "${ck/RN/e1}" "$work/emr-spark-args" && grep -qF -- "--hadoop-run $emr_hrun " "$work/emr-spark-args" &&
+  grep -qF -- "--er-run $emr_erun " "$work/emr-spark-args" && [[ $(wc -l <"$work/emr-spark-args" | tr -d ' ') == 1 ]] &&
+  grep -q "^aws s3 cp --only-show-errors .*/resume-provenance.json s3://$emr_bucket/graph/phase12/e1/resume/provenance.json\$" "$work/emr-calls" &&
+  ! grep -q '^hadoop ' "$work/emr-calls"; then
+  ok "emr resume passes the checkpoint URI and the upstream runs to Spark, publishes provenance"
+else
+  not_ok "emr resume passes the checkpoint URI and the upstream runs to Spark, publishes provenance" "$(head -c 400 "$work/emr-spark-args")"
+fi
+# Negative control: a normal run does run hadoop jar and ER (so the detection above is live), and
+# also passes the checkpoint URI.
+emr_case "emr normal run (exit 0)" none 0 "" e2
+if grep -q '^hadoop jar ' "$work/emr-calls" && grep -q '^java er\.Main ' "$work/emr-calls" && grep -qF -- "${ck/RN/e2}" "$work/emr-spark-args"; then
+  ok "emr normal run invokes hadoop jar and ER and passes the checkpoint URI"
+else
+  not_ok "emr normal run invokes hadoop jar and ER and passes the checkpoint URI" "$(tr '\n' ';' <"$work/emr-calls" | head -c 400)"
+fi
+emr_hbad=v1-$(printf '%064d' 0 | tr 0 9)
+for spec in \
+  "missing Hadoop marker|hadoop-marker|hadoop-marker-missing|$emr_hrun|$emr_erun|$emr_snap|SHA" \
+  "missing Hadoop part|hadoop-part|hadoop-part-missing|$emr_hrun|$emr_erun|$emr_snap|SHA" \
+  "Hadoop partition under another snapshot|hadoop-snapshot-partition|snapshot-mismatch|$emr_hrun|$emr_erun|$emr_snap|SHA" \
+  "missing ER run marker|er-marker|er-marker-missing|$emr_hrun|$emr_erun|$emr_snap|SHA" \
+  "missing ER dataset marker|er-dataset-marker|er-marker-missing|$emr_hrun|$emr_erun|$emr_snap|SHA" \
+  "empty ER part|er-part|er-part-missing|$emr_hrun|$emr_erun|$emr_snap|SHA" \
+  "wrong Hadoop run ID|none|hadoop-manifest-missing|$emr_hbad|$emr_erun|$emr_snap|SHA" \
+  "wrong ER run ID|none|er-manifest-missing|$emr_hrun|$emr_hbad|$emr_snap|SHA" \
+  "Hadoop manifest names another run ID|hadoop-runid|hadoop-run-mismatch|$emr_hrun|$emr_erun|$emr_snap|SHA" \
+  "ER manifest names another run ID|er-runid|er-run-mismatch|$emr_hrun|$emr_erun|$emr_snap|SHA" \
+  "snapshot mismatch|none|snapshot-mismatch|$emr_hrun|$emr_erun|course-bounded-0000000000000000|SHA" \
+  "Hadoop manifest sha256 mismatch|none|hadoop-manifest-sha256-mismatch|$emr_hrun|$emr_erun|$emr_snap|$zero64" \
+  "wrong lineage (ER references another Hadoop manifest)|lineage|lineage-mismatch|$emr_hrun|$emr_erun|$emr_snap|SHA"; do
+  IFS='|' read -r label mut reason h e s sha <<<"$spec"
+  [[ $sha != SHA ]] || sha=$emr_sha
+  emr_case "emr resume refused: $label (exit 65)" "$mut" 65 "$reason" e3 \
+    --resume-hadoop-run "$h" --resume-er-run "$e" --resume-snapshot "$s" --resume-hadoop-manifest-sha256 "$sha" --resume-upstream-nonce up-1
+done
+emr_case "emr resume refused: upstream nonce reused (exit 65)" none 65 nonce-not-fresh up-1 \
+  --resume-hadoop-run "$emr_hrun" --resume-er-run "$emr_erun" --resume-snapshot "$emr_snap" --resume-hadoop-manifest-sha256 "$emr_sha" --resume-upstream-nonce up-1
+emr_case "emr resume refused: options out of order (exit 65)" none 65 arguments e4 \
+  --resume-er-run "$emr_erun" --resume-hadoop-run "$emr_hrun" --resume-snapshot "$emr_snap" --resume-hadoop-manifest-sha256 "$emr_sha" --resume-upstream-nonce up-1
+# Static: the single spark-submit passes the HDFS checkpoint URI built from staging_fs and the
+# nonce; a mutant without it must be flagged.
+emr_ckpt_ok() {
+  awk '/^[[:space:]]*#/ { next } { if (sub(/\\$/, "")) { buf = buf $0 " " } else { print buf $0; buf = "" } }' "$1" |
+    grep -E '/opt/scholarchain-spark/bin/spark-submit' |
+    grep -qF -- '--checkpoint-dir "${staging_fs%/}/tmp/scholarchain-$nonce/checkpoints"'
+}
+cp -- "$emr_step" "$work/emr-no-ckpt.sh"
+sed -i.bak '/--checkpoint-dir /d' "$work/emr-no-ckpt.sh"
+emr_ckpt_ok "$emr_step" && ok "emr-pipeline.sh passes --checkpoint-dir on the HDFS staging filesystem" ||
+  not_ok "emr-pipeline.sh passes --checkpoint-dir on the HDFS staging filesystem" "not found on the spark-submit call"
+! emr_ckpt_ok "$work/emr-no-ckpt.sh" && ok "emr-pipeline.sh checkpoint check flags a mutant without it" ||
+  not_ok "emr-pipeline.sh checkpoint check flags a mutant without it" "mutant passed"
 
 printf '%s passed, %s failed\n' "$passed" "$failed"
 if ((failed > 0)); then

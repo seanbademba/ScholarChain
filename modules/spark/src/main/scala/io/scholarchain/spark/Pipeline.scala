@@ -209,6 +209,11 @@ object Pipeline:
     val failures = mutable.ListBuffer.empty[String]
     val outputs = mutable.ListBuffer.empty[String]
 
+    // A driver-local directory works only when every executor runs in the driver JVM's host; under
+    // YARN executors on other nodes would write checkpoints the driver cannot read (Main requires
+    // --checkpoint-dir hdfs://... there).
+    if sc.getCheckpointDir.isEmpty && Main.isYarnMaster(sc.master) then
+      throw new IllegalStateException("no checkpoint directory set for a yarn master")
     if sc.getCheckpointDir.isEmpty then
       sc.setCheckpointDir(Files.createTempDirectory("scholarchain-spark-ckpt").toString)
 

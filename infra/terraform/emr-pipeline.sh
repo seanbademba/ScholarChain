@@ -2,10 +2,32 @@
 set -euo pipefail
 umask 027
 trap 'printf "FAILED bounded-emr line=%s\n" "$LINENO" >&2' ERR
-[[ $# == 4 && $1 =~ ^scholarchain-(course|persistent)-[0-9]{12}-data$ &&
+[[ ($# == 4 || $# == 14) && $1 =~ ^scholarchain-(course|persistent)-[0-9]{12}-data$ &&
   $2 =~ ^[a-f0-9]{40}$ && $3 =~ ^[a-z0-9-]{1,36}$ &&
   $4 =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]]
 bucket=$1 revision=$2 nonce=$3 created_at=$4
+# Spark-only resume (human-authorized, explicit opt-in): exactly these ten words after the four
+# positional arguments, in this order. Resume never runs `hadoop jar` or entity resolution and
+# never recomputes: it validates the named upstream Hadoop run (S3, synced into this run's work
+# directory) and ER run (EFS) and refuses, with a distinct reason and exit 65, on any mismatch.
+#   --resume-hadoop-run v1-<64 hex> --resume-er-run v1-<64 hex> --resume-snapshot <label>
+#   --resume-hadoop-manifest-sha256 <64 hex> --resume-upstream-nonce <nonce>
+resume=0
+resume_refuse() { # $1 reason, $2 message; exit 65 (no ERR trap: exit is not a failed command)
+  printf 'FAILED bounded-emr resume-refused reason=%s %s\n' "$1" "$2" >&2
+  exit 65
+}
+if [[ $# == 14 ]]; then
+  [[ $5 == --resume-hadoop-run && $7 == --resume-er-run && $9 == --resume-snapshot &&
+    ${11} == --resume-hadoop-manifest-sha256 && ${13} == --resume-upstream-nonce ]] ||
+    resume_refuse arguments "resume options must be given exactly once, in the documented order"
+  resume=1 resume_hadoop_run=$6 resume_er_run=$8 resume_snapshot=${10} resume_manifest_sha=${12} upstream_nonce=${14}
+  [[ $resume_hadoop_run =~ ^v1-[a-f0-9]{64}$ && $resume_er_run =~ ^v1-[a-f0-9]{64}$ &&
+    $resume_snapshot =~ ^course-bounded-[a-f0-9]{16}$ && $resume_manifest_sha =~ ^[a-f0-9]{64}$ &&
+    $upstream_nonce =~ ^[a-z0-9-]{1,36}$ ]] || resume_refuse arguments "a resume value is malformed"
+  [[ $upstream_nonce != "$nonce" ]] || resume_refuse nonce-not-fresh "resume publishes under a fresh nonce, not the upstream nonce"
+  command -v jq >/dev/null || resume_refuse tool-missing "jq is required to read the upstream run manifests"
+fi
 release="s3://$bucket/artifacts/$revision/emr"
 output="curated/phase12/$nonce/hadoop"
 # Java 17 is selected explicitly, never from PATH: on the EMR 7.14.0 primary the plain `java` on
@@ -38,7 +60,10 @@ mkdir -p "$shared/work" "$shared/entity" "$shared/graph"
 # One fresh bounded execution per nonce. Old runs remain available for evidence.
 mkdir "$work"
 cd "$work"
-for mod in hadoop entity spark; do
+# Resume stages only the Spark jar, so neither the Hadoop nor the ER jar exists in its work dir.
+mods="hadoop entity spark"
+((resume == 0)) || mods=spark
+for mod in $mods; do
   aws s3 cp --only-show-errors "$release/$mod.jar" "$mod.jar"
 done
 # Every staged input is required (DBLP plus the Crossref, OpenAlex and ORCID enrichment), at fixed
@@ -78,6 +103,77 @@ done
 snapshot="course-bounded-$(printf '%s' "$label_lines" | sha256sum | cut -c1-16)"
 [[ $snapshot =~ ^course-bounded-[a-f0-9]{16}$ ]]
 export SCHOLARCHAIN_PIPELINE__MAX_INPUT_RECORDS=10000
+
+# ---- resume validation (resume mode only) -----------------------------------------------------
+# resume_manifest ROOT TOKEN LABEL: sets rm_file to ROOT's single run manifest for TOKEN, after
+# requiring its run-level _SUCCESS. Sets a global instead of printing, so a refusal exits the
+# script itself, not a command substitution.
+resume_manifest() {
+  local dirs n
+  dirs=$(find "$1/manifests/run-manifests" -mindepth 2 -maxdepth 2 -type d -name "run=$2" 2>/dev/null || true)
+  n=$(grep -c . <<<"$dirs" || true)
+  ((n == 1)) || resume_refuse "$3-manifest-missing" "expected one run manifest directory run=$2 under $1, found $n"
+  [[ -f $dirs/_SUCCESS ]] || resume_refuse "$3-marker-missing" "no run-level _SUCCESS for run=$2 under $1 (run incomplete)"
+  [[ -f $dirs/manifest.json && -s $dirs/manifest.json ]] || resume_refuse "$3-manifest-missing" "no manifest.json for run=$2 under $1"
+  rm_file=$dirs/manifest.json
+}
+# resume_dataset ROOT DATASET TOKEN LABEL SNAPSHOT_PARTITIONED: every run=TOKEN partition of
+# DATASET must hold _SUCCESS and at least one non-empty part-*.jsonl; with snapshot partitions
+# (Hadoop), each must sit under snapshot=<resume snapshot>.
+resume_dataset() {
+  local dirs dir parent
+  dirs=$(find "$1/curated/$2" -type d -name "run=$3" 2>/dev/null || true)
+  [[ -n $dirs ]] || resume_refuse "$4-part-missing" "no run=$3 partition of $2 under $1"
+  while IFS= read -r dir; do
+    if [[ $5 == 1 ]]; then
+      parent=${dir%/*}
+      [[ ${parent##*/} == "snapshot=$resume_snapshot" ]] ||
+        resume_refuse snapshot-mismatch "$2 partition $dir is not under snapshot=$resume_snapshot"
+    fi
+    [[ -f $dir/_SUCCESS ]] || resume_refuse "$4-marker-missing" "no _SUCCESS in $dir"
+    [[ -n $(find "$dir" -maxdepth 1 -type f -name 'part-*.jsonl' -size +0c -print -quit) ]] ||
+      resume_refuse "$4-part-missing" "no non-empty part-*.jsonl in $dir"
+  done <<<"$dirs"
+}
+if ((resume == 1)); then
+  printf 'STEP resume-validate hadoop=%s er=%s snapshot=%s upstream=%s\n' \
+    "$resume_hadoop_run" "$resume_er_run" "$resume_snapshot" "$upstream_nonce"
+  # The staged inputs must still derive the snapshot the upstream runs were built from.
+  [[ $snapshot == "$resume_snapshot" ]] ||
+    resume_refuse snapshot-mismatch "staged inputs derive $snapshot, not $resume_snapshot"
+  upstream="curated/phase12/$upstream_nonce/hadoop"
+  aws s3 sync --only-show-errors "s3://$bucket/$upstream/" "$work/hadoop/"
+  # Hadoop: run ID, nonce, snapshot and the exact manifest bytes (SHA-256).
+  resume_manifest "$work/hadoop" "$resume_hadoop_run" hadoop
+  hadoop_manifest=$rm_file
+  got=$(jq -er '.runId' "$hadoop_manifest" 2>/dev/null || true)
+  [[ $got == "run:v1:${resume_hadoop_run#v1-}" ]] || resume_refuse hadoop-run-mismatch "Hadoop manifest runId is '$got', not $resume_hadoop_run"
+  jq -e --arg n "$upstream_nonce" '.nonce == $n' "$hadoop_manifest" >/dev/null 2>&1 ||
+    resume_refuse upstream-nonce-mismatch "Hadoop manifest nonce is not $upstream_nonce"
+  jq -e --arg s "$resume_snapshot" '(.inputs | length) > 0 and ([.inputs[].snapshot] | unique) == [$s]' "$hadoop_manifest" >/dev/null 2>&1 ||
+    resume_refuse snapshot-mismatch "Hadoop manifest inputs are not all snapshot $resume_snapshot"
+  got=$(sha256sum "$hadoop_manifest" | cut -c1-64)
+  [[ $got == "$resume_manifest_sha" ]] || resume_refuse hadoop-manifest-sha256-mismatch "Hadoop manifest sha256 is $got, not $resume_manifest_sha"
+  for ds in normalized-works author-mentions publication-teams coauthor-pairs; do
+    resume_dataset "$work/hadoop" "$ds" "$resume_hadoop_run" hadoop 1
+  done
+  # ER (EFS only): run ID, nonce, lineage to exactly this Hadoop manifest, and snapshot.
+  resume_manifest "$shared/entity" "$resume_er_run" er
+  er_manifest=$rm_file
+  got=$(jq -er '.runId' "$er_manifest" 2>/dev/null || true)
+  [[ $got == "run:v1:${resume_er_run#v1-}" ]] || resume_refuse er-run-mismatch "ER manifest runId is '$got', not $resume_er_run"
+  jq -e --arg n "$upstream_nonce" '.nonce == $n' "$er_manifest" >/dev/null 2>&1 ||
+    resume_refuse upstream-nonce-mismatch "ER manifest nonce is not $upstream_nonce"
+  jq -e --arg h "$resume_manifest_sha" '[.inputs[] | select(.dataset == "hadoop-run-manifest")] | length == 1 and .[0].checksumSha256 == $h' \
+    "$er_manifest" >/dev/null 2>&1 || resume_refuse lineage-mismatch "ER manifest does not reference Hadoop manifest sha256 $resume_manifest_sha"
+  jq -e --arg s "$resume_snapshot" '([.inputs[] | select(.dataset != "er-policy") | .snapshot] | unique) == [$s]' "$er_manifest" >/dev/null 2>&1 ||
+    resume_refuse snapshot-mismatch "ER manifest inputs are not all snapshot $resume_snapshot"
+  for ds in match-decisions canonical-researchers authorships; do
+    resume_dataset "$shared/entity" "$ds" "$resume_er_run" er 0
+  done
+  hadoop_run=$resume_hadoop_run entity_run=$resume_er_run
+  printf 'STEP resume-validated hadoop=%s er=%s (no Hadoop or ER job runs)\n' "$hadoop_run" "$entity_run"
+else
 printf 'STEP hadoop-distributed inputs=%s snapshot=%s\n' "${#inputs[@]}" "$snapshot"
 hadoop jar hadoop.jar \
   "${input_args[@]}" --snapshot "$snapshot" \
@@ -99,6 +195,7 @@ printf 'STEP entity-resolution-bounded\n'
   --created-at "$created_at" | tee entity.log
 entity_run=$(sed -nE 's/^run run:(v1):([a-f0-9]{64}) complete;.*$/\1-\2/p' entity.log)
 [[ $entity_run =~ ^v1-[a-f0-9]{64}$ ]]
+fi # The Hadoop and ER block above is kept unindented so its existing static checks still match.
 printf 'STEP spark-yarn-a1\n'
 staging_fs=$(HADOOP_CONF_DIR=/etc/hadoop/conf hdfs getconf -confKey fs.defaultFS)
 if [[ ! $staging_fs =~ ^hdfs://[a-zA-Z0-9][a-zA-Z0-9.-]*(:[0-9]{1,5})?/?$ ]]; then
@@ -122,11 +219,23 @@ JAVA_HOME="$JAVA17" HADOOP_CONF_DIR=/etc/hadoop/conf /opt/scholarchain-spark/bin
   --conf spark.dynamicAllocation.enabled=false --num-executors 1 \
   --driver-memory 2g --executor-memory 2g --executor-cores 1 \
   "$work/spark.jar" --master yarn --partitions 4 \
+  --checkpoint-dir "${staging_fs%/}/tmp/scholarchain-$nonce/checkpoints" \
   --hadoop-root "$work/hadoop" --hadoop-run "$hadoop_run" \
   --er-root "$shared/entity" --er-run "$entity_run" --out "$shared/graph" \
   --nonce "$nonce" --created-at "$created_at" --code-version "$revision" | tee spark.log
 spark_run=$(sed -nE 's/^[[:space:]]*"runId"[[:space:]]*:[[:space:]]*"run:(v1):([a-f0-9]{64})".*$/\1-\2/p' spark.log)
 [[ $spark_run =~ ^v1-[a-f0-9]{64}$ ]]
+# Resume provenance: the upstream runs this Spark run was resumed from, published before the run
+# manifests. Spark's own run manifest also lists both upstream manifests by SHA-256.
+if ((resume == 1)); then
+  jq -n --arg n "$nonce" --arg u "$upstream_nonce" --arg h "$hadoop_run" --arg e "$entity_run" --arg s "$spark_run" \
+    --arg snap "$resume_snapshot" --arg hm "$resume_manifest_sha" --arg r "$revision" --arg c "$created_at" \
+    '{schemaVersion: 1, kind: "spark-resume", nonce: $n, createdAt: $c, codeVersion: $r, snapshot: $snap,
+      upstream: {nonce: $u, hadoopRun: $h, hadoopManifestSha256: $hm, entityResolutionRun: $e,
+                 hadoopRoot: ("curated/phase12/" + $u + "/hadoop/")},
+      sparkRun: $s}' >"$work/resume-provenance.json"
+  aws s3 cp --only-show-errors "$work/resume-provenance.json" "s3://$bucket/graph/phase12/$nonce/resume/provenance.json"
+fi
 # Publish only this run's partition paths. The service reads the equivalent EFS paths.
 for stage in entity graph; do
   token=$entity_run
@@ -142,4 +251,4 @@ for stage in entity graph; do
     --exclude "$manifest_key" "$shared/$stage/" "$target/"
   aws s3 cp --only-show-errors "$manifest" "$target/$manifest_key"
 done
-printf 'STEP pipeline-complete hadoop=%s entity=%s spark=%s\n' "$hadoop_run" "$entity_run" "$spark_run"
+printf 'STEP pipeline-complete hadoop=%s entity=%s spark=%s resume=%s\n' "$hadoop_run" "$entity_run" "$spark_run" "$resume"
