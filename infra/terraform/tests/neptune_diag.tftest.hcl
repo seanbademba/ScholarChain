@@ -217,6 +217,19 @@ run "diag_on" {
     ])
     error_message = "Every integration must name the ALB in integrationTarget, never integration-target."
   }
+
+  # Recovery repair 3: every one of the ten route/method responses is keyed "200", never default.
+  assert {
+    condition = (
+      length(flatten([for path, ops in jsondecode(aws_api_gateway_rest_api.api[0].body).paths : [for method, op in ops : method]])) == 10 &&
+      alltrue(flatten([
+        for path, ops in jsondecode(aws_api_gateway_rest_api.api[0].body).paths : [
+          for method, op in ops : keys(op.responses) == ["200"] && !contains(keys(op.responses), "default")
+        ]
+      ]))
+    )
+    error_message = "All ten route/method responses must be keyed \"200\" and none may use default."
+  }
 }
 
 # Loader disabled (runtime off): no diagnostic task definition.

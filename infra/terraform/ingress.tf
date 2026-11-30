@@ -87,7 +87,7 @@ resource "aws_api_gateway_rest_api" "api" {
           parameters = strcontains(route.path, "{id}") ? [
             { name = "id", in = "path", required = true, type = "string" }
           ] : []
-          responses = { default = { description = "ScholarChain service response" } }
+          responses = { "200" = { description = "ScholarChain service response" } }
           "x-amazon-apigateway-integration" = {
             type                = "http_proxy"
             httpMethod          = route.method
