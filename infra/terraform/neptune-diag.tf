@@ -58,7 +58,9 @@ resource "aws_ecs_task_definition" "neptune_diag" {
     privileged             = false
     readonlyRootFilesystem = true
     stopTimeout            = 10
-    linuxParameters        = { initProcessEnabled = true, capabilities = { drop = ["ALL"] } }
+    linuxParameters        = { initProcessEnabled = true, capabilities = { add = [], drop = ["ALL"] } }
+    systemControls         = []
+    volumesFrom            = []
     portMappings           = []
     environment = [
       { name = "LOAD_ID", value = local.neptune_diag_default_load_id },

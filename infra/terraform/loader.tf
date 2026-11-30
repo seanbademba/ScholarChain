@@ -197,7 +197,9 @@ resource "aws_ecs_task_definition" "loader" {
     privileged             = false
     readonlyRootFilesystem = true
     stopTimeout            = 30
-    linuxParameters        = { initProcessEnabled = true, capabilities = { drop = ["ALL"] } }
+    linuxParameters        = { initProcessEnabled = true, capabilities = { add = [], drop = ["ALL"] } }
+    systemControls         = []
+    volumesFrom            = []
     portMappings           = []
     mountPoints            = [{ sourceVolume = "snapshot", containerPath = "/snapshots", readOnly = true }]
     environment = [

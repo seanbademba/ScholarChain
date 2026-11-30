@@ -221,7 +221,9 @@ resource "aws_ecs_task_definition" "role" {
     privileged             = false
     readonlyRootFilesystem = true
     stopTimeout            = 30
-    linuxParameters        = { initProcessEnabled = true, capabilities = { drop = ["ALL"] } }
+    linuxParameters        = { initProcessEnabled = true, capabilities = { add = [], drop = ["ALL"] } }
+    systemControls         = []
+    volumesFrom            = []
     portMappings           = [{ containerPort = each.value, protocol = "tcp" }]
     mountPoints = each.key == "read" ? [] : [{
       sourceVolume = "snapshot", containerPath = "/snapshots", readOnly = true
